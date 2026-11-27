@@ -76,7 +76,9 @@ vi.mock('@ska-telescope/ska-gui-components', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   return {
     ...actual,
-    AppWrapper: () => <div data-testid="app-wrapper" />
+    AppWrapper: ({ footerChildren }: { footerChildren?: React.ReactNode }) => (
+      <div data-testid="app-wrapper">{footerChildren}</div>
+    )
   };
 });
 
@@ -170,6 +172,13 @@ describe('<PHT />', () => {
 
   test('renders correctly', () => {
     renderPHT();
+  });
+
+  test('shows the submission ID and when it was last saved in the footer', () => {
+    mockApplicationContent2.current = { id: 'prsl-123', lastUpdated: '2026-11-20T09:00:00Z' };
+    renderPHT();
+    expect(screen.getByTestId('app-wrapper')).toHaveTextContent('Submission ID: prsl-123');
+    expect(screen.getByTestId('lastSaved')).toBeInTheDocument();
   });
 
   test('renders the footer notification when a notification message is present', () => {

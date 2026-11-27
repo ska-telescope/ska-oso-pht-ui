@@ -8,7 +8,9 @@ import { presentDate, presentTime } from '@/utils/present/present';
 const mockLastSaved = vi.hoisted(() => ({ savedOn: undefined as string | undefined }));
 
 vi.mock('@/services/i18n/useScopedTranslation', () => ({
-  useScopedTranslation: () => ({ t: (key: string) => key })
+  useScopedTranslation: () => ({
+    t: (key: string, options?: { value: string }) => `${key} ${options?.value}`
+  })
 }));
 
 vi.mock('@/services/saveDraft/LastSavedContext', () => ({
@@ -38,14 +40,17 @@ describe('<LastSaved />', () => {
   test('shows only the time for a save today', () => {
     const savedOn = '2026-11-25T14:32:00Z';
     renderSavedOn(savedOn);
-    expect(screen.getByText('saveBtn.lastSaved')).toBeInTheDocument();
-    expect(screen.getByText(presentTime(savedOn))).toBeInTheDocument();
+    expect(screen.getByTestId('lastSaved')).toHaveTextContent(
+      `(saveBtn.lastSaved ${presentTime(savedOn)})`
+    );
   });
 
   test('shows the date and time for a save on an earlier day', () => {
     const savedOn = '2026-11-20T09:00:00Z';
     renderSavedOn(savedOn);
-    expect(screen.getByText(`${presentDate(savedOn)} ${presentTime(savedOn)}`)).toBeInTheDocument();
+    expect(screen.getByTestId('lastSaved')).toHaveTextContent(
+      `(saveBtn.lastSaved ${presentDate(savedOn)} ${presentTime(savedOn)})`
+    );
   });
 
   test.each([undefined, '', 'not a date'])('shows nothing for %j', (savedOn) => {

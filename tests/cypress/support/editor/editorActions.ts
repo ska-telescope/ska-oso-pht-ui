@@ -40,10 +40,10 @@ export const createProposal = (
   cy.findByRole('button', { name: 'Create' }).click();
   // Waits on the real backend creating the proposal, so allow longer than the default
   cy.findByText(cycle.createdMessage, { timeout: BACKEND_TIMEOUT });
-  // The footer shows the new proposal's ID once it has been created
+  // The footer shows the new proposal's ID once it has been created, followed by when it was saved
   cy.findByText(/^Submission ID: \S+/)
     .invoke('text')
-    .then((text) => text.replace('Submission ID:', '').trim())
+    .then((text) => text.match(/^Submission ID:\s*(\S+)/)![1])
     .as('proposalId');
   verifyOnPage(cycle.pageAfterCreate);
 };

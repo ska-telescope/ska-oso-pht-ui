@@ -19,7 +19,6 @@ import { Proposal } from '@utils/types/proposal.tsx';
 import PostProposalValidate from '@services/axios/post/postProposalValidate/postProposalValidate';
 import HomeButton from '../../button/Home/Home';
 import SaveButton from '../../button/Save/Save';
-import LastSaved from '../../display/lastSaved/LastSaved';
 import StatusArray from '../../statusArray/StatusArray';
 import SubmitButton from '../../button/Submit/Submit';
 import ProposalDisplay from '../../alerts/proposalDisplay/ProposalDisplay';
@@ -172,16 +171,11 @@ export default function PageBannerPPT({ pageNo, backPage }: PageBannerPPTProps) 
         )}
         {!backPage && <HomeButton />}
       </Grid>
-      {isSavePage(pageNo) && (
-        <>
-          <Grid>
-            <SaveButton testId={'saveBtn'} disabled={isSaveBlocked()} action={handleSave} />
-          </Grid>
-          <Grid>
-            <LastSaved />
-          </Grid>
-        </>
-      )}
+      <Grid>
+        {isSavePage(pageNo) && (
+          <SaveButton testId={'saveBtn'} disabled={isSaveBlocked()} action={handleSave} />
+        )}
+      </Grid>
     </Grid>
   );
 

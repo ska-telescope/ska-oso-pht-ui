@@ -64,6 +64,7 @@ import { useCopySlicesToStore } from '@/models/proposals/useCopySlicesToStore';
 import { SensitivityService } from '@/services/sensitivityCalculator/useSensitivityService';
 import { LastSavedProvider } from '@/services/saveDraft/LastSavedContext';
 import { AutoSaveService } from '@/services/saveDraft/AutoSaveService';
+import LastSaved from '@/components/display/lastSaved/LastSaved';
 
 const ROUTES = [
   { path: PATH[0], element: <LandingPage /> },
@@ -308,45 +309,51 @@ export default function PHT({
   return (
     <CssVarsProvider theme={theme}>
       <CssBaseline enableColorScheme />
-      <AppWrapper
-        accessibility
-        accessibilityColor={getAccessibilityColors()}
-        application={t(belowLg ? 'pht.short' : 'pht.title')}
-        footerChildren={
-          <Typography
-            variant="body1"
-            sx={{
-              pt: 1
-            }}
-          >
-            {loggedIn ? (getProposal()?.id ? `Submission ID: ${getProposal()?.id}` : '') : ''}
-          </Typography>
-        }
-        headerChildren={headerCountdown()}
-        iconDocsLabel={t('docs.label')}
-        iconDocsToolTip={t('docs.toolTip')}
-        iconDocsURL={t('docs.URL', { version: packageJson.version })}
-        iconSensCalcURL={t('sensCalc.url')}
-        iconSensCalcToolTip={t('sensCalc.tooltip')}
-        iconSensCalcLabel={t('sensCalc.headerLabel')}
-        iconFeedbackLabel={''}
-        iconFeedbackToolTip={''}
-        iconFeedbackURL={''}
-        loginComponent={signIn()}
-        mainChildren={
-          <Paper
-            sx={{
-              backgroundColor: 'background.default',
-              borderRadius: '0px',
-              border: '0px solid transparent',
-              minHeight: '100vh'
-            }}
-          >
-            {/* TODO: REMOVE  */}
-            {/* Global form provider for proposal form management */}
-            <FormProvider {...formMethods}>
-              <SensitivityService />
-              <LastSavedProvider>
+      <LastSavedProvider>
+        <AppWrapper
+          accessibility
+          accessibilityColor={getAccessibilityColors()}
+          application={t(belowLg ? 'pht.short' : 'pht.title')}
+          footerChildren={
+            <Typography
+              variant="body1"
+              sx={{
+                pt: 1
+              }}
+            >
+              {loggedIn && getProposal()?.id ? (
+                <>
+                  Submission ID: {getProposal()?.id} <LastSaved />
+                </>
+              ) : (
+                ''
+              )}
+            </Typography>
+          }
+          headerChildren={headerCountdown()}
+          iconDocsLabel={t('docs.label')}
+          iconDocsToolTip={t('docs.toolTip')}
+          iconDocsURL={t('docs.URL', { version: packageJson.version })}
+          iconSensCalcURL={t('sensCalc.url')}
+          iconSensCalcToolTip={t('sensCalc.tooltip')}
+          iconSensCalcLabel={t('sensCalc.headerLabel')}
+          iconFeedbackLabel={''}
+          iconFeedbackToolTip={''}
+          iconFeedbackURL={''}
+          loginComponent={signIn()}
+          mainChildren={
+            <Paper
+              sx={{
+                backgroundColor: 'background.default',
+                borderRadius: '0px',
+                border: '0px solid transparent',
+                minHeight: '100vh'
+              }}
+            >
+              {/* TODO: REMOVE  */}
+              {/* Global form provider for proposal form management */}
+              <FormProvider {...formMethods}>
+                <SensitivityService />
                 <AutoSaveService />
                 {REQUIRED_WIDTH ? (
                   <Routes>
@@ -357,26 +364,26 @@ export default function PHT({
                 ) : (
                   mediaSizeNotSupported()
                 )}
-              </LastSavedProvider>
-            </FormProvider>
-          </Paper>
-        }
-        selectTelescope={false}
-        storageAccessibility={accessibilityMode}
-        storageAccessibilityUpdate={accessibilityUpdate}
-        storageHelp={help}
-        storageColorLabel={t('colors.label')}
-        storageHelpLabel={t('help')}
-        storageHelpToggle={helpToggle}
-        storageThemeMode={themeMode}
-        storageToggleTheme={themeToggle}
-        storageButtonVariant={buttonVariant}
-        storageSetButtonVariant={variantToggle}
-        storageFlatten={flatten}
-        storageSetFlatten={setFlatten}
-        version={packageJson.version}
-        versionTooltip={versionToolTip()}
-      />
+              </FormProvider>
+            </Paper>
+          }
+          selectTelescope={false}
+          storageAccessibility={accessibilityMode}
+          storageAccessibilityUpdate={accessibilityUpdate}
+          storageHelp={help}
+          storageColorLabel={t('colors.label')}
+          storageHelpLabel={t('help')}
+          storageHelpToggle={helpToggle}
+          storageThemeMode={themeMode}
+          storageToggleTheme={themeToggle}
+          storageButtonVariant={buttonVariant}
+          storageSetButtonVariant={variantToggle}
+          storageFlatten={flatten}
+          storageSetFlatten={setFlatten}
+          version={packageJson.version}
+          versionTooltip={versionToolTip()}
+        />
+      </LastSavedProvider>
       {footerNotification()}
     </CssVarsProvider>
   );

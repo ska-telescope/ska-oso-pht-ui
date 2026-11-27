@@ -1,4 +1,4 @@
-import { Box, Typography } from '@mui/material';
+import { Typography } from '@mui/material';
 import { storageObject } from '@utils/storage/store';
 import { Proposal } from '@utils/types/proposal.tsx';
 import { presentDate, presentTime } from '@/utils/present/present';
@@ -20,18 +20,9 @@ export default function LastSaved() {
   const date = presentDate(savedOn);
   const value = date === presentDate(new Date().toISOString()) ? time : `${date} ${time}`;
 
-  // "Last saved:" above the time, centred on each other and closely spaced
   return (
-    <Box
-      data-testid="lastSaved"
-      sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1.2 }}
-    >
-      <Typography variant="caption" sx={{ lineHeight: 'inherit' }}>
-        {t('saveBtn.lastSaved')}
-      </Typography>
-      <Typography variant="caption" sx={{ lineHeight: 'inherit' }}>
-        {value}
-      </Typography>
-    </Box>
+    <Typography component="span" variant="inherit" data-testid="lastSaved">
+      ({t('saveBtn.lastSaved', { value })})
+    </Typography>
   );
 }
