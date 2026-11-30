@@ -265,6 +265,7 @@ export default function GridObservationSummary({
           columns={getColumns()}
           getRowHeight={() => 'auto'}
           height={height}
+          autoHeight={isScienceVerification}
           hideFooter={isScienceVerification}
           onRowClick={rowClick}
           testId="investigatorsTableId"

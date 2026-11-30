@@ -7,24 +7,16 @@ import GetPresignedDownloadUrl from '@services/axios/get/getPresignedDownloadUrl
 import CancelButton from '../../button/Cancel/Cancel';
 import ConfirmButton from '../../button/Confirm/Confirm';
 import { ProposalType } from '@/models/proposals/proposal';
-import { OBSERVING_MODE_TRANSLATION_KEY } from '@/models/proposals/observations';
-import {
-  NOT_SPECIFIED,
-  PAGE_CYCLE,
-  PAGE_OBSERVATION,
-  PAGE_TITLE_ADD,
-  PROPOSAL_TYPE
-} from '../../../utils/constants';
+import { TELESCOPE_NUMBER } from '@/models/proposals/observations';
+import { NOT_SPECIFIED, PAGE_CYCLE, PAGE_OBSERVATION, PROPOSAL_TYPE } from '../../../utils/constants';
 import DownloadButton from '../../button/Download/Download';
 import Alert from '../../alerts/standardAlert/StandardAlert';
 import DownloadIcon from '../../icon/downloadIcon/downloadIcon';
 import GridMembers from '../../grid/members/GridMembers';
-import skaoIcon from '../../../components/icon/skaoIcon/skaoIcon';
 import GridObservationSummary from '../../../components/grid/observationSummary/GridObservationSummary';
 import emptyCell from '../../../components/fields/emptyCell/emptyCell';
 import useAxiosAuthClient from '@/services/axios/axiosAuthClient/axiosAuthClient';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
-import ObservingType from '@/components/display/observingType/observingType';
 
 interface ProposalDisplayProps {
   proposal: ProposalType | null;
@@ -99,13 +91,12 @@ export default function ProposalDisplay({
 
   const isScienceVerification = proposal?.proposalType?.type === PROPOSAL_TYPE.SCIENCE_VERIFICATION;
 
-  const observationType = () => {
-    const mode = proposal?.observations?.[0]?.observingMode;
-    if (!mode) return NOT_SPECIFIED;
-    return <ObservingType type={OBSERVING_MODE_TRANSLATION_KEY[mode]} />;
+  const telescope = () => {
+    const telescope = proposal?.observations?.[0]?.telescope;
+    return telescope ? t(`telescopes.name.${TELESCOPE_NUMBER[telescope]}`) : NOT_SPECIFIED;
   };
 
-  const title = (inLabel: string, inValue: string) => {
+  const title = (inValue: string) => {
     return (
       <Box
         id={'title-box'}
@@ -125,9 +116,6 @@ export default function ProposalDisplay({
           style={{ fontWeight: getFont(BOLD_LABEL) }}
           sx={{ display: 'flex', alignItems: 'baseline', gap: 0.5, width: '100%' }}
         >
-          <Box component="span" sx={{ flexShrink: 0 }}>
-            {inLabel}
-          </Box>
           <Box
             component="span"
             data-testid="proposal-title-latex"
@@ -237,22 +225,6 @@ export default function ProposalDisplay({
           {typeof inValue === 'number' ||
             (typeof inValue === 'string' && element(inValue, optional))}
         </Grid>
-      </Grid>
-    );
-  };
-
-  const entryObject = (inLabel: string, inValue: React.ReactNode) => {
-    return (
-      <Grid
-        container
-        direction="row"
-        sx={{
-          justifyContent: 'space-around',
-          alignItems: 'center'
-        }}
-      >
-        <Grid size={{ xs: 7 }}>{label(inLabel)}</Grid>
-        <Grid size={{ xs: 5 }}>{inValue}</Grid>
       </Grid>
     );
   };
@@ -389,9 +361,8 @@ export default function ProposalDisplay({
           alignItems: 'center'
         }}
       >
-        <Grid size={{ xs: 2 }}>{skaoIcon({ useSymbol: false })}</Grid>
-        <Grid size={{ xs: 6 }}>
-          {title(t('page.' + PAGE_TITLE_ADD + '.title') + '  ', proposal?.title ?? '')}
+        <Grid size={{ xs: 8 }}>
+          {title(proposal?.title ?? '')}
         </Grid>
         <Grid size={{ xs: 4 }}>
           <Grid
@@ -430,7 +401,7 @@ export default function ProposalDisplay({
       >
         <Grid size={{ xs: 6 }}>{entry(t('proposalType.label'), proposalType())}</Grid>
         {isScienceVerification && (
-          <Grid size={{ xs: 6 }}>{entryObject(t('observationType.label'), observationType())}</Grid>
+          <Grid size={{ xs: 6 }}>{entry(t('telescopes.label'), telescope())}</Grid>
         )}
         {!isScienceVerification && (
           <>
@@ -454,7 +425,21 @@ export default function ProposalDisplay({
       <Grid>
         <Grid>{label(t('page.' + PAGE_OBSERVATION + '.title'))}</Grid>
       </Grid>
-      <Grid>{proposal && <GridObservationSummary height={GRID_HEIGHT} proposal={proposal} />}</Grid>
+      <Grid
+        sx={
+          isScienceVerification && proposal?.observations.length
+            ? { borderBottom: 1, borderColor: 'divider', mb: 1 }
+            : undefined
+        }
+      >
+        {proposal && (
+          <GridObservationSummary
+            height={GRID_HEIGHT}
+            proposal={proposal}
+            isScienceVerification={isScienceVerification}
+          />
+        )}
+      </Grid>
     </>
   );
 
