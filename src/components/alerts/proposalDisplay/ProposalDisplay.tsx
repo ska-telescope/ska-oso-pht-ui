@@ -134,9 +134,7 @@ export default function ProposalDisplay({
             sx={{
               minWidth: 0,
               flex: '1 1 auto',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap'
+              overflowX: 'auto'
             }}
           >
             {presentLatex(inValue)}

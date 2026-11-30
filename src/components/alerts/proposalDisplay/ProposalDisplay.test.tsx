@@ -83,5 +83,7 @@ describe('<ProposalDisplay />', () => {
 
     const titleContainer = screen.getByTestId('proposal-title-latex');
     expect(titleContainer).not.toHaveStyle({ textOverflow: 'ellipsis' });
+    expect(titleContainer).not.toHaveStyle({ whiteSpace: 'nowrap' });
+    expect(titleContainer).toHaveStyle({ overflowX: 'auto' });
   });
 });
