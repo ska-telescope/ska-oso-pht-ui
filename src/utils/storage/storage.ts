@@ -1,6 +1,12 @@
 // storage.ts
 import { GetColorsSettings, ThemeA11ySettings } from '@utils/types/colors';
-import { STORAGE_KEYS } from './storageKeys';
+import type { ProposalType } from '@/models/proposals/proposal';
+
+export const STORAGE_KEYS = {
+  appColors: 'app:getColors:v1',
+  themeA11y: 'app:themeA11y:v1',
+  proposalDraft: (prslId: string) => `pht:proposalDraft:${prslId}`
+} as const;
 
 function readJSON<T>(key: string): T | null {
   try {
@@ -50,4 +56,15 @@ export function loadThemeA11y(): ThemeA11ySettings {
 
 export function saveThemeA11y(value: ThemeA11ySettings) {
   writeJSON(STORAGE_KEYS.themeA11y, value);
+}
+
+export interface ProposalDraft {
+  savedAt: string;
+  values: ProposalType;
+}
+
+/** Stores the open proposal's form values, keyed by its ID. */
+export function saveProposalDraft(prslId: string, values: ProposalType) {
+  const draft: ProposalDraft = { savedAt: new Date().toISOString(), values };
+  writeJSON(STORAGE_KEYS.proposalDraft(prslId), draft);
 }
