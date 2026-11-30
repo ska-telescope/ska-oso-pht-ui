@@ -38,7 +38,8 @@ describe('<LastSaved />', () => {
   });
 
   test('shows only the time for a save today', () => {
-    const savedOn = '2026-11-25T14:32:00Z';
+    // Saved at the current time, so it is the same local day whatever the host time zone
+    const savedOn = NOW;
     renderSavedOn(savedOn);
     expect(screen.getByTestId('lastSaved')).toHaveTextContent(
       `(saveBtn.lastSaved ${presentTime(savedOn)})`
