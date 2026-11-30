@@ -153,7 +153,6 @@ export default function GridObservationSummary({
     return valueWithUnits(value, unit);
   };
 
-  // The weighted sensitivities of the observation's links, as the Data Products page shows them
   const getSensitivities = (rec: Observation): string[] => {
     if (rec.type === TYPE_PST) return [];
     const parts: Array<'continuum' | 'spectral'> =
@@ -194,7 +193,6 @@ export default function GridObservationSummary({
     }
   };
 
-  // Non-PST observations always have images and visibilities; PST shows its mode
   const getDataProducts = (rec: Observation): string[] =>
     rec.type === TYPE_PST
       ? [t('pstMode.options.' + (rec.pstMode ?? FLOW_THROUGH_VALUE))]
