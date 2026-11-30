@@ -6,13 +6,13 @@ import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import { StoreProvider } from '@utils/storage/store';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
-import TargetEntry from './TargetEntry';
+import TargetEntry, { getEntrySchema } from './TargetEntry';
 import { useFormContext, UseFormReturn } from 'react-hook-form';
 import { ProposalType } from '@/models/proposals/proposal';
 import { linkTarget } from '@/utils/autoLinking/AutoLinking';
 import GetCoordinates from '@services/axios/get/getCoordinates/getCoordinates';
 import phtTranslations from '@/locales/en/pht.json';
-import { newTarget, REFERENCE_COORDINATE_KIND } from '@/models/proposals/targets';
+import { newTarget, REFERENCE_COORDINATE_KIND, TargetInput } from '@/models/proposals/targets';
 
 // Exposes the global form, which holds the entry and the targets
 let formProbe: UseFormReturn<ProposalType>;
@@ -239,7 +239,7 @@ describe('<TargetEntry /> resolving and clearing', { timeout: 10000 }, () => {
     vi.clearAllMocks();
   });
 
-  it('shows a loading state and disables editing and clearing while coordinates are resolving', async () => {
+  it('shows a loading state and disables editing while coordinates are resolving', async () => {
     const mockedGetCoordinates = vi.mocked(GetCoordinates);
     mockedGetCoordinates.mockReturnValue(new Promise(() => {}) as never);
 
@@ -257,8 +257,38 @@ describe('<TargetEntry /> resolving and clearing', { timeout: 10000 }, () => {
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: 'resolve.label' })).not.toBeInTheDocument();
       expect(nameField).toBeDisabled();
-      expect(clearButton()).toBeDisabled();
     });
+  });
+
+  it('drops a lookup still running when the entry is cleared', async () => {
+    let resolveLookup: ((value: unknown) => void) | undefined;
+    vi.mocked(GetCoordinates).mockReturnValue(
+      new Promise((resolve) => {
+        resolveLookup = resolve;
+      }) as never
+    );
+    const user = userEvent.setup();
+
+    await act(async () => {
+      wrapper(<TargetEntry />);
+    });
+
+    await user.type(nameInput(), 'Resolving target');
+    await user.click(resolveButton());
+    await user.click(clearButton());
+
+    await waitFor(() => expect(nameInput()).toBeEnabled());
+    expect(nameInput()).toHaveValue('');
+
+    await act(async () => {
+      resolveLookup?.({
+        reference_coordinate: { kind: 'icrs', ra_str: '01:02:03', dec_str: '04:05:06' },
+        radial_velocity: { quantity: { value: 5 }, redshift: 0 }
+      });
+    });
+
+    expect(raInput()).toHaveValue('');
+    expect(decInput()).toHaveValue('');
   });
 
   it('ignores stale resolution responses after the form changes', async () => {
@@ -306,6 +336,21 @@ describe('<TargetEntry /> resolving and clearing', { timeout: 10000 }, () => {
 
     const nameField = nameInput();
     await user.type(nameField, 'Temporary target');
+
+    await waitFor(() => {
+      expect(clearButton()).toBeInTheDocument();
+    });
+  });
+
+  it('shows clear button once the coordinate system is changed', async () => {
+    await act(async () => {
+      wrapper(<TargetEntry />);
+    });
+
+    expect(screen.queryByRole('button', { name: 'clearBtn.label' })).not.toBeInTheDocument();
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'referenceCoordinates.label' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Galactic' }));
 
     await waitFor(() => {
       expect(clearButton()).toBeInTheDocument();
@@ -396,6 +441,28 @@ describe('<TargetEntry /> auto-linking route', () => {
     expect(nameInput()).toHaveValue('');
   }, 15000);
 
+  it('adds an ICRS target with lead zeros on its coordinates', async () => {
+    mockOSD.autoLink = false;
+    const user = userEvent.setup();
+    await act(async () => {
+      wrapper(<TargetEntry />);
+    });
+
+    await user.type(nameInput(), 'My Target');
+    await user.type(raInput(), '2:34:56');
+    await user.type(decInput(), '-5:00:00');
+    await waitFor(() => expect(addButton()).not.toBeDisabled());
+    await user.click(addButton());
+
+    await waitFor(() =>
+      expect(formProbe.getValues('targets')[0]?.referenceCoordinate).toEqual({
+        kind: REFERENCE_COORDINATE_KIND.ICRS,
+        raStr: '02:34:56',
+        decStr: '-05:00:00'
+      })
+    );
+  }, 15000);
+
   it("names a solar system object's target after the object", async () => {
     mockOSD.autoLink = false;
     await act(async () => {
@@ -482,4 +549,64 @@ describe('<TargetEntry /> resolve errors', () => {
       );
     });
   }, 15000);
+});
+
+// The target rules themselves are tested with the target schema (targets.test.tsx)
+const icrsTarget: TargetInput = {
+  ...newTarget('target-1', REFERENCE_COORDINATE_KIND.ICRS),
+  name: 'M2',
+  referenceCoordinate: {
+    kind: REFERENCE_COORDINATE_KIND.ICRS,
+    raStr: '21:33:27.02',
+    decStr: '-00:49:23.7'
+  }
+};
+
+// The field errors the schema gives an entry, by path
+// Another of the proposal's targets, with the name given
+const otherTarget = (id: string, name: string): TargetInput => ({
+  ...newTarget(id, REFERENCE_COORDINATE_KIND.ICRS),
+  name
+});
+
+const errorsFor = (values: TargetInput, targets: TargetInput[] = []) =>
+  Object.fromEntries(
+    (getEntrySchema(targets).safeParse({ targets: [values] }).error?.issues ?? []).map((issue) => [
+      issue.path.join('.'),
+      issue.message
+    ])
+  );
+
+describe('target entry schema', () => {
+  test('has the target rules', () => {
+    expect(errorsFor(newTarget('target-1', REFERENCE_COORDINATE_KIND.ICRS))).toEqual({
+      'targets.0.name': phtTranslations.addTarget.valueError,
+      'targets.0.referenceCoordinate.raStr': phtTranslations.skyDirection.error[1][0],
+      'targets.0.referenceCoordinate.decStr': phtTranslations.skyDirection.error[2][0]
+    });
+    expect(errorsFor(icrsTarget)).toEqual({});
+  });
+
+  test("rejects another target's name, ignoring case", () => {
+    expect(errorsFor(icrsTarget, [otherTarget('target-2', 'm2')])).toEqual({
+      'targets.0.name': phtTranslations.addTarget.error
+    });
+    expect(errorsFor(icrsTarget, [otherTarget('target-2', 'M1')])).toEqual({});
+  });
+
+  test('lets an edited target keep its own name', () => {
+    expect(errorsFor(icrsTarget, [otherTarget('target-1', 'M2')])).toEqual({});
+  });
+
+  test("shows a solar system object's repeated name on the object too", () => {
+    const sso: TargetInput = {
+      ...newTarget('target-1', REFERENCE_COORDINATE_KIND.SPECIAL),
+      name: 'Mars',
+      referenceCoordinate: { kind: REFERENCE_COORDINATE_KIND.SPECIAL, name: 'Mars' }
+    };
+    expect(errorsFor(sso, [otherTarget('target-2', 'Mars')])).toEqual({
+      'targets.0.name': phtTranslations.addTarget.error,
+      'targets.0.referenceCoordinate.name': phtTranslations.addTarget.error
+    });
+  });
 });

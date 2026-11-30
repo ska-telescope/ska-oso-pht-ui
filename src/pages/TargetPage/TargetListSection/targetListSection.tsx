@@ -1,9 +1,8 @@
 import React from 'react';
 import { Box, Grid, Stack, Tab, Tabs, Typography, useTheme } from '@mui/material';
-import { useFormContext, useFormState, useWatch } from 'react-hook-form';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { AlertColorTypes } from '@ska-telescope/ska-gui-components';
 import { ProposalType } from '@/models/proposals/proposal';
-import { useTargetEntryForm } from '@/models/proposals/targetEntry';
 import {
   RADIAL_MOTION_TYPE,
   REFERENCE_COORDINATE_KIND,
@@ -11,7 +10,6 @@ import {
 } from '@/models/proposals/targets';
 import { legacyTargetsFromForm } from '@/models/proposals/legacyTargets';
 import { REFERENCE_COORDINATE_TYPE_ICRS } from '@utils/constants.ts';
-import { leadZero } from '@utils/helpers.ts';
 import { removeTarget } from '@/models/proposals/targetOperations';
 import TargetEntry from '../../entry/TargetEntry/TargetEntry';
 import Alert from '../../../components/alerts/standardAlert/StandardAlert';
@@ -32,10 +30,6 @@ export default function TargetListSection() {
   const theme = useTheme();
   const form = useFormContext<ProposalType>();
   const targets = useWatch({ control: form.control, name: 'targets' }) ?? [];
-  // The edit dialog's entry is a local form, so it is not saved. The edited target can't take
-  // another target's name.
-  const editEntryForm = useTargetEntryForm(targets);
-  const { isValid: editIsValid } = useFormState({ control: editEntryForm.control });
   const [openEditDialog, setOpenEditDialog] = React.useState(false);
   const [openDeleteDialog, setOpenDeleteDialog] = React.useState(false);
   const [rowTarget, setRowTarget] = React.useState<TargetInput | null>(null);
@@ -69,34 +63,9 @@ export default function TargetListSection() {
     if (!target) {
       return;
     }
-    editEntryForm.reset(target);
     setRowTarget(target);
     setOpenEditDialog(true);
   };
-
-  // The edit as the schema parsed it, so its text is trimmed. An edited ICRS coordinate gets its
-  // lead zero.
-  const editConfirmed = () =>
-    editEntryForm.handleSubmit((edited: TargetInput) => {
-      const coord = edited.referenceCoordinate;
-      const withLeadZero: TargetInput =
-        coord.kind === REFERENCE_COORDINATE_KIND.ICRS
-          ? {
-              ...edited,
-              referenceCoordinate: {
-                ...coord,
-                raStr: leadZero(coord.raStr),
-                decStr: leadZero(coord.decStr)
-              }
-            }
-          : edited;
-      form.setValue(
-        'targets',
-        targets.map((rec) => (rec.id === withLeadZero.id ? withLeadZero : rec))
-      );
-      setRowTarget(null);
-      closeDialog();
-    })();
 
   const alertDeleteContent = () => {
     const LABEL_WIDTH = 6;
@@ -249,7 +218,7 @@ export default function TargetListSection() {
               {!isSV && <Tab label={t('importFromFile.label')} {...a11yProps(1)} />}
               {!isSV && <Tab label={t('spatialImaging.label')} {...a11yProps(2)} />}
             </Tabs>
-            {value === 0 && <TargetEntry textAlign="left" />}
+            {value === 0 && <TargetEntry />}
             {value === 1 && (
               <TargetFileImport referenceCoordinateType={REFERENCE_COORDINATE_KIND.ICRS} />
             )}
@@ -290,18 +259,7 @@ export default function TargetListSection() {
           {alertDeleteContent()}
         </AlertDialog>
       )}
-      {openEditDialog && (
-        <AlertDialog
-          maxWidth="lg"
-          open={openEditDialog}
-          onClose={closeDialog}
-          onDialogResponse={editConfirmed}
-          disabled={!editIsValid}
-          title="editTarget.label"
-        >
-          <TargetEntry entryForm={editEntryForm} target={rowTarget ? rowTarget : undefined} />
-        </AlertDialog>
-      )}
+      {openEditDialog && rowTarget && <TargetEntry target={rowTarget} onClose={closeDialog} />}
     </Box>
   );
 }
