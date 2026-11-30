@@ -3,28 +3,21 @@ import { Box, Grid, Typography } from '@mui/material';
 import { AlertColorTypes, DataGrid } from '@ska-telescope/ska-gui-components';
 import { isLoggedIn } from '@ska-telescope/ska-login-page';
 import {
-  FLOW_THROUGH_VALUE,
-  FREQUENCY_HZ,
-  FREQUENCY_UNITS,
   NOT_SPECIFIED,
+  PST_MODES,
   SENSITIVITY_STATE,
-  SUPPLIED_TYPE_INTEGRATION,
-  TIME_HOURS,
-  TYPE_CONTINUUM,
-  TYPE_CONTINUUM_SPECTRAL,
-  TYPE_CONTINUUM_SPECTRAL_LONG,
-  TYPE_PST
+  type FrequencyUnit
 } from '@utils/constants.ts';
-import {
-  frequencyConversion,
-  getBandwidthOrFrequencyUnitsLabel,
-  getBandwidthZoom,
-  timeConversion
-} from '@utils/helpers';
+import { convertFrequency } from '@utils/helpers';
 import { presentUnits, presentValue } from '@utils/present/present';
 import Alert from '../../alerts/standardAlert/StandardAlert';
-import Observation from '../../../utils/types/observation';
-import Proposal from '../../../utils/types/proposal';
+import type { ProposalType } from '@/models/proposals/proposal';
+import {
+  INTEGRATION_TIME_UNIT_HOURS,
+  OBSERVING_MODE,
+  OBSERVING_MODE_TRANSLATION_KEY,
+  type ObservationInput
+} from '@/models/proposals/observations';
 import emptyCell from '../../../components/fields/emptyCell/emptyCell';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import ObservingType from '@/components/display/observingType/observingType';
@@ -37,12 +30,6 @@ interface GridObservationSummaryProps {
   isScienceVerification?: boolean;
 }
 
-const CONTINUUM_TYPES: string[] = [
-  TYPE_CONTINUUM,
-  TYPE_CONTINUUM_SPECTRAL,
-  TYPE_CONTINUUM_SPECTRAL_LONG,
-  TYPE_PST
-];
 const NO_VALUE = '-';
 const DP_IMAGES = 1;
 const DP_VISIBILITIES = 2;
@@ -107,58 +94,34 @@ export default function GridObservationSummary({
     );
   };
 
-  const integrationTimeHours = (rec: {
-    supplied?: { type?: number; value?: number; units?: number };
-  }) =>
-    rec.supplied?.type !== SUPPLIED_TYPE_INTEGRATION || rec.supplied?.value == null
+  const integrationTimeHours = (rec: ObservationInput) =>
+    rec.integrationTime.value == null || rec.integrationTime.unit == null
       ? null
-      : timeConversion(rec.supplied.value, rec.supplied.units ?? TIME_HOURS, TIME_HOURS);
+      : rec.integrationTime.value * INTEGRATION_TIME_UNIT_HOURS[rec.integrationTime.unit];
 
-  const integrationTime = (rec: {
-    supplied?: { type?: number; value?: number; units?: number };
-  }) => {
+  const integrationTime = (rec: ObservationInput) => {
     const hours = integrationTimeHours(rec);
     return hours == null ? NO_VALUE : `${hours} h`;
   };
 
-  const valueWithUnits = (value?: string | number | null, units?: string) =>
+  const valueWithUnits = (value?: string | number | null, units?: string | null) =>
     value == null ? NO_VALUE : `${presentValue(value)} ${units ? presentUnits(units) : ''}`.trim();
 
-  const centralFrequency = (rec: { centralFrequency?: number; centralFrequencyUnits?: number }) => {
-    if (rec.centralFrequency == null) return NO_VALUE;
-    const units = getBandwidthOrFrequencyUnitsLabel(rec.centralFrequencyUnits as number);
-    return `${rec.centralFrequency} ${units ? presentUnits(units) : ''}`.trim();
+  const centralFrequency = (rec: ObservationInput) => {
+    const { value, unit } = rec.centralFrequency;
+    if (value == null) return NO_VALUE;
+    return `${value} ${unit ? presentUnits(unit) : ''}`.trim();
   };
 
-  const bandwidthValue = (rec: Observation) => {
-    if (CONTINUUM_TYPES.includes(rec.type)) {
-      return {
-        value: rec.continuumBandwidth,
-        unit: FREQUENCY_UNITS[(rec.continuumBandwidthUnits ?? 0) - 1]?.label
-      };
-    }
-    return getBandwidthZoom(rec);
-  };
+  const frequencyHz = ({ value, unit }: { value: number | null; unit: FrequencyUnit | null }) =>
+    value != null && unit != null ? convertFrequency(value, unit) : value;
 
-  const bandwidthHz = (rec: Observation) => {
-    const { value, unit } = bandwidthValue(rec);
-    const frequencyUnit = FREQUENCY_UNITS.find((entry) => entry.label === unit);
-    return value != null && frequencyUnit
-      ? frequencyConversion(value, frequencyUnit.value, FREQUENCY_HZ)
-      : value;
-  };
-
-  const bandwidth = (rec: Observation) => {
-    const { value, unit } = bandwidthValue(rec);
-    return valueWithUnits(value, unit);
-  };
-
-  const getSensitivities = (rec: Observation): string[] => {
-    if (rec.type === TYPE_PST) return [];
+  const getSensitivities = (rec: ObservationInput): string[] => {
+    if (rec.observingMode === OBSERVING_MODE.PST) return [];
     const parts: Array<'continuum' | 'spectral'> =
-      rec.type === TYPE_CONTINUUM
+      rec.observingMode === OBSERVING_MODE.CONTINUUM
         ? ['continuum']
-        : [TYPE_CONTINUUM_SPECTRAL, TYPE_CONTINUUM_SPECTRAL_LONG].includes(rec.type)
+        : rec.observingMode === OBSERVING_MODE.CONTINUUM_SPECTRAL
           ? ['continuum', 'spectral']
           : ['spectral'];
     return (proposal?.targetObservation ?? []).flatMap((link) => {
@@ -193,13 +156,16 @@ export default function GridObservationSummary({
     }
   };
 
-  const getDataProducts = (rec: Observation): string[] =>
-    rec.type === TYPE_PST
-      ? [t('pstMode.options.' + (rec.pstMode ?? FLOW_THROUGH_VALUE))]
-      : [
-          t('observatoryDataProduct.options.' + DP_IMAGES),
-          t('observatoryDataProduct.options.' + DP_VISIBILITIES)
-        ];
+  const getDataProducts = (rec: ObservationInput): string[] => {
+    if (rec.observingMode === OBSERVING_MODE.PST) {
+      const mode = PST_MODES.find((entry) => entry.mapping === rec.pstMode);
+      return mode ? [t('pstMode.options.' + mode.value)] : [NO_VALUE];
+    }
+    return [
+      t('observatoryDataProduct.options.' + DP_IMAGES),
+      t('observatoryDataProduct.options.' + DP_VISIBILITIES)
+    ];
+  };
 
   const colObservationId = {
     field: 'id',
@@ -232,12 +198,8 @@ export default function GridObservationSummary({
     renderHeader: () => headerDisplay('centralFrequency.label'),
     flex: 1,
     disableClickEventBubbling: true,
-    valueGetter: (_value: unknown, row: Observation) =>
-      row.centralFrequency != null &&
-      FREQUENCY_UNITS.some((unit) => unit.value === row.centralFrequencyUnits)
-        ? frequencyConversion(row.centralFrequency, row.centralFrequencyUnits, FREQUENCY_HZ)
-        : row.centralFrequency,
-    renderCell: (e: { row: Observation }) => element(centralFrequency(e.row))
+    valueGetter: (_value: unknown, row: ObservationInput) => frequencyHz(row.centralFrequency),
+    renderCell: (e: { row: ObservationInput }) => element(centralFrequency(e.row))
   };
 
   const colBandwidth = {
@@ -246,8 +208,9 @@ export default function GridObservationSummary({
     renderHeader: () => headerDisplay('bandwidth.label'),
     flex: 1,
     disableClickEventBubbling: true,
-    valueGetter: (_value: unknown, row: Observation) => bandwidthHz(row),
-    renderCell: (e: { row: Observation }) => element(bandwidth(e.row))
+    valueGetter: (_value: unknown, row: ObservationInput) => frequencyHz(row.bandwidth),
+    renderCell: (e: { row: ObservationInput }) =>
+      element(valueWithUnits(e.row.bandwidth.value, e.row.bandwidth.unit))
   };
 
   const colIntegrationTime = {
@@ -256,8 +219,8 @@ export default function GridObservationSummary({
     renderHeader: () => headerDisplay('sensitivityCalculatorResults.integrationTime'),
     flex: 1,
     disableClickEventBubbling: true,
-    valueGetter: (_value: unknown, row: Observation) => integrationTimeHours(row),
-    renderCell: (e: { row: Observation }) => element(integrationTime(e.row))
+    valueGetter: (_value: unknown, row: ObservationInput) => integrationTimeHours(row),
+    renderCell: (e: { row: ObservationInput }) => element(integrationTime(e.row))
   };
 
   const colSensitivity = {
@@ -265,7 +228,7 @@ export default function GridObservationSummary({
     renderHeader: () => headerDisplay('sensitivityCalculatorResults.sensitivity'),
     flex: 1.5,
     disableClickEventBubbling: true,
-    renderCell: (e: { row: Observation }) => {
+    renderCell: (e: { row: ObservationInput }) => {
       const sensitivities = getSensitivities(e.row);
       return sensitivities.length ? elementArray(sensitivities) : element(NO_VALUE);
     }
@@ -276,7 +239,7 @@ export default function GridObservationSummary({
     renderHeader: () => headerDisplay('page.7.plural'),
     flex: 1.5,
     disableClickEventBubbling: true,
-    renderCell: (e: { row: Observation }) => elementArray(getDataProducts(e.row))
+    renderCell: (e: { row: ObservationInput }) => elementArray(getDataProducts(e.row))
   };
 
   const basicColumns = [
@@ -308,14 +271,13 @@ export default function GridObservationSummary({
           testId="investigatorsTableId"
         />
       )}
-      {!proposal?.observations ||
-        (proposal?.observations?.length === 0 && (
-          <Alert
-            color={AlertColorTypes.Error}
-            text={loggedIn ? t('error.noObservations') : t('error.noObservationsLoggedOut')}
-            testId="noObservationsNotification"
-          />
-        ))}
+      {(!proposal?.observations || proposal.observations.length === 0) && (
+        <Alert
+          color={AlertColorTypes.Error}
+          text={loggedIn ? t('error.noObservations') : t('error.noObservationsLoggedOut')}
+          testId="noObservationsNotification"
+        />
+      )}
     </>
   );
 }
