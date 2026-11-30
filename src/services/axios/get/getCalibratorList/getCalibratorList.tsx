@@ -1,11 +1,11 @@
 import { OSO_SERVICES_CALIBRATORS_PATH, SKA_OSO_SERVICES_URL } from '@utils/constants.ts';
 import { AxiosAuthClient } from '../../axiosAuthClient/axiosAuthClient.ts';
 import {
-  CalibrationIntent,
-  Calibrator,
-  CalibratorBackend,
-  SelectionStrategy
-} from '@/utils/types/calibrationStrategy.tsx';
+  CalibrationWhen,
+  CalibratorChoice,
+  type Target as TargetTransport
+} from '@/generated/models';
+import type { CalibratorInput } from '@/models/proposals/calibrationStrategy';
 import {
   INTEGRATION_TIME_UNIT_HOURS,
   type ObservationInput
@@ -16,19 +16,24 @@ import {
   targetsToPdm
 } from '@/models/proposals/targets';
 
+// One calibrator as the calibrator endpoint returns it
+export type CalibratorBackend = {
+  calibrator: TargetTransport;
+  when: CalibrationWhen;
+};
+
 /*****************************************************************************************************************************/
 /*********************************************************** mapping *********************************************************/
 
 // at least duration should eventually come from the backend in future
-const DEFAULT_CALIBRATION_INTENT: CalibrationIntent = 'flux';
-const DEFAULT_SELECTION_STRATEGY: SelectionStrategy = 'highest_elevation';
+const DEFAULT_SELECTION_STRATEGY = CalibratorChoice.HighestElevation;
 const DEFAULT_DURATION_SECS = 600;
 
-function calibratorMapping(data: CalibratorBackend): Calibrator {
+function calibratorMapping(data: CalibratorBackend): CalibratorInput {
   return {
     targetId: data.calibrator.target_id as string,
     name: data.calibrator.name as string,
-    calibrationIntent: DEFAULT_CALIBRATION_INTENT,
+    calibrationIntent: 'flux',
     durationSeconds: DEFAULT_DURATION_SECS,
     selectionStrategy: DEFAULT_SELECTION_STRATEGY,
     notes: null,
@@ -42,7 +47,7 @@ async function GetCalibratorList(
   authAxiosClient: AxiosAuthClient,
   observation: ObservationInput,
   target: TargetInput
-): Promise<Calibrator[] | string> {
+): Promise<CalibratorInput[] | string> {
   if (target.referenceCoordinate.kind === REFERENCE_COORDINATE_KIND.SPECIAL) {
     return 'error.CALIBRATOR_NOT_SUPPORTED_FOR_SSO';
   }

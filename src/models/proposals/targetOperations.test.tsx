@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import TargetObservation from '@utils/types/targetObservation.tsx';
-import { CalibrationStrategy } from '@utils/types/calibrationStrategy.tsx';
+import type { CalibrationStrategyInput } from './calibrationStrategy';
 import type { TargetInput } from './targets';
 import type { ProposalFormAccess } from './proposal';
 import { removeTarget } from './targetOperations';
@@ -20,7 +20,7 @@ describe('removeTarget', () => {
       calibrationStrategy: [
         { observationIdRef: 'o1' },
         { observationIdRef: 'o2' }
-      ] as CalibrationStrategy[]
+      ] as CalibrationStrategyInput[]
     };
     form = {
       getValues: vi.fn((name: string) => values[name]),

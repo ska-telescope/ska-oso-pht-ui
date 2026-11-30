@@ -1,7 +1,7 @@
 import GetCalibratorList from '@services/axios/get/getCalibratorList/getCalibratorList';
 import { AxiosAuthClient } from '@services/axios/axiosAuthClient/axiosAuthClient';
 import { generateCalibrationId } from '@/utils/helpers';
-import { CalibrationStrategy, Calibrator } from '@/utils/types/calibrationStrategy';
+import type { CalibrationStrategyInput, CalibratorInput } from './calibrationStrategy';
 import type { ObservationInput } from './observations';
 import { REFERENCE_COORDINATE_KIND, type TargetInput } from './targets';
 
@@ -17,7 +17,7 @@ export const lookupCalibrators = async (
   authAxiosClient: AxiosAuthClient,
   observation: ObservationInput,
   target: TargetInput
-): Promise<Calibrator[] | null> => {
+): Promise<CalibratorInput[] | null> => {
   if (target.referenceCoordinate.kind === REFERENCE_COORDINATE_KIND.SPECIAL) {
     return null;
   }
@@ -40,7 +40,7 @@ export const buildCalibrationStrategy = async (
     target: TargetInput;
     notes?: string | null;
   }
-): Promise<CalibrationStrategy> => ({
+): Promise<CalibrationStrategyInput> => ({
   observatoryDefined: true,
   id: generateCalibrationId(),
   observationIdRef: observation.id,
@@ -54,9 +54,9 @@ export const buildCalibrationStrategy = async (
  * edited the notes while it ran.
  */
 export const withCalibrationFor = (
-  strategies: CalibrationStrategy[],
-  strategy: CalibrationStrategy
-): CalibrationStrategy[] => {
+  strategies: CalibrationStrategyInput[],
+  strategy: CalibrationStrategyInput
+): CalibrationStrategyInput[] => {
   const current = strategies.find((cal) => cal.observationIdRef === strategy.observationIdRef);
   return [
     ...strategies.filter((cal) => cal.observationIdRef !== strategy.observationIdRef),
@@ -65,5 +65,7 @@ export const withCalibrationFor = (
 };
 
 /** The notes already given for an observation's calibration, so a new strategy keeps them. */
-export const calibrationNotesFor = (strategies: CalibrationStrategy[], observationId: string) =>
-  strategies.find((cal) => cal.observationIdRef === observationId)?.notes ?? null;
+export const calibrationNotesFor = (
+  strategies: CalibrationStrategyInput[],
+  observationId: string
+) => strategies.find((cal) => cal.observationIdRef === observationId)?.notes ?? null;

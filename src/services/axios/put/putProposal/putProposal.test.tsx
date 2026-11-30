@@ -7,7 +7,7 @@ import '@testing-library/jest-dom';
 import { PROPOSAL_STATUS } from '@utils/constants.ts';
 import { MockProposalBackend } from './mockProposalBackend.tsx';
 import PutProposal from './putProposal.tsx';
-import { CalibrationStrategy } from '@utils/types/calibrationStrategy.tsx';
+import type { CalibrationStrategyType } from '@/models/proposals/calibrationStrategy';
 import { AxiosError } from 'axios';
 
 const { mockUpdateProposal } = vi.hoisted(() => ({ mockUpdateProposal: vi.fn() }));
@@ -113,7 +113,7 @@ describe('PutProposal Service', () => {
 
 describe('calibrationStrategyToPdm', () => {
   test('should map calibration strategies with calibrators', () => {
-    const input: CalibrationStrategy[] = [
+    const input: CalibrationStrategyType = [
       {
         observatoryDefined: true,
         id: '1',
@@ -165,7 +165,7 @@ describe('calibrationStrategyToPdm', () => {
   });
 
   test('should return null calibrators when input strategy has none', () => {
-    const input: CalibrationStrategy[] = [
+    const input: CalibrationStrategyType = [
       {
         observatoryDefined: false,
         id: '2',

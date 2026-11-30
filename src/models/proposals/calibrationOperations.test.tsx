@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { MockCalibratorBackendList } from '@services/axios/get/getCalibratorList/mockCalibratorListBackend.tsx';
 import { AxiosAuthClient } from '@services/axios/axiosAuthClient/axiosAuthClient';
 import * as helpers from '@/utils/helpers';
-import { CalibrationStrategy } from '@/utils/types/calibrationStrategy';
+import type { CalibrationStrategyInput } from './calibrationStrategy';
 import { mockTarget } from '@/utils/autoLinking/mockTarget';
 import { newSvObservation, OBSERVING_MODE } from './observations';
 import { REFERENCE_COORDINATE_KIND } from './targets';
@@ -18,7 +18,10 @@ const mockObservation = { ...newSvObservation(OBSERVING_MODE.CONTINUUM, 15), id:
 const authClient = { post: vi.fn() };
 const client = authClient as unknown as AxiosAuthClient;
 
-const strategy = (observationIdRef: string, notes: string | null = null): CalibrationStrategy => ({
+const strategy = (
+  observationIdRef: string,
+  notes: string | null = null
+): CalibrationStrategyInput => ({
   observatoryDefined: true,
   id: `cal-${observationIdRef}`,
   observationIdRef,

@@ -1,4 +1,3 @@
-import { getFormCalibration, getFormLinks } from './formSlices';
 import type { ProposalFormAccess } from './proposal';
 import type { TargetInput } from './targets';
 
@@ -10,7 +9,7 @@ import type { TargetInput } from './targets';
  * it was linked to.
  */
 export const removeTarget = (form: ProposalFormAccess, target: TargetInput) => {
-  const links = getFormLinks(form);
+  const links = form.getValues('targetObservation');
   const observationId = links.find((link) => link.targetId === target.id)?.observationId;
 
   form.setValue(
@@ -23,6 +22,6 @@ export const removeTarget = (form: ProposalFormAccess, target: TargetInput) => {
   );
   form.setValue(
     'calibrationStrategy',
-    getFormCalibration(form).filter((cal) => cal.observationIdRef !== observationId)
+    form.getValues('calibrationStrategy').filter((cal) => cal.observationIdRef !== observationId)
   );
 };

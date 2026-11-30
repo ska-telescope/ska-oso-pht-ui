@@ -2,7 +2,6 @@ import { lookupCalibrators } from '@/models/proposals/calibrationOperations';
 import type { ProposalFormAccess, ProposalType } from '@/models/proposals/proposal';
 import { PROPOSAL_TYPE, SENSITIVITY_STATE } from '../constants';
 import { generateCalibrationId, generateDataProductId } from '../helpers';
-import { CalibrationStrategy } from '../types/calibrationStrategy';
 import {
   DATA_PRODUCT_KIND,
   DataProductInput,
@@ -19,6 +18,7 @@ import {
   OBSERVING_MODE
 } from '@/models/proposals/observations';
 import type { TargetInput } from '@/models/proposals/targets';
+import type { CalibrationStrategyInput } from '@/models/proposals/calibrationStrategy';
 import TargetObservation from '@utils/types/targetObservation.tsx';
 import { AxiosAuthClient } from '@services/axios/axiosAuthClient/axiosAuthClient.ts';
 import { PstMode } from '@/generated/models';
@@ -93,7 +93,7 @@ const linkObservation = async (
     dataProductsSDPId: mainDataProduct.id,
     sensitivity: { state: SENSITIVITY_STATE.CALCULATING }
   };
-  const calibrationStrategy: CalibrationStrategy = {
+  const calibrationStrategy: CalibrationStrategyInput = {
     observatoryDefined: true,
     id: generateCalibrationId(),
     observationIdRef: observation.id,

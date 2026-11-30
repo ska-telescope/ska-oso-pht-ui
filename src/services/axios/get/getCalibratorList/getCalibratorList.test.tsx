@@ -3,7 +3,7 @@ import '@testing-library/jest-dom';
 import { MockCalibratorFrontendList } from './mockCalibratorListFrontend';
 import { MockCalibratorBackendList } from './mockCalibratorListBackend';
 import { BAND_1_STR, SA_AA2 } from '@utils/constants.ts';
-import { Calibrator } from '@/utils/types/calibrationStrategy';
+import type { CalibratorInput } from '@/models/proposals/calibrationStrategy';
 import {
   newTarget,
   RADIAL_MOTION_TYPE,
@@ -70,7 +70,7 @@ describe('GetCalibratorList Service', () => {
       mockedAuthClient,
       mockObservation,
       mockTarget
-    )) as Calibrator[];
+    )) as CalibratorInput[];
 
     expect(result).to.deep.equal(MockCalibratorFrontendList);
   });
