@@ -1,10 +1,10 @@
 import React from 'react';
 import { Box, Stack } from '@mui/material';
-import { storageObject } from '@utils/storage/store';
 import { TextEntry, TickBox, ButtonSizeTypes } from '@ska-telescope/ska-gui-components';
 import PostSendEmailInvite from '@services/axios/post/postSendEmailInvite/postSendEmailInvite';
 import { useProposalOda } from '@/models/proposals/useProposalOda';
-import { Proposal, ProposalBackend } from '@utils/types/proposal.tsx';
+import { ProposalBackend } from '@utils/types/proposal.tsx';
+import type { ApiResult } from '@/services/axios/apiResult/apiResult';
 import { generateId, helpers } from '@utils/helpers.ts';
 import {
   LAB_POS_TICK,
@@ -37,12 +37,9 @@ interface MemberEntryProps {
 
 export default function MemberEntry({ invitationBtnClicked = () => {} }: MemberEntryProps) {
   const { t } = useScopedTranslation();
-  const { application, updateAppContent2 } = storageObject.useStore();
   const form = useFormContext<ProposalType>();
   const { setHelp } = useHelp();
 
-  const getProposal = () => application.content2 as Proposal;
-  const setProposal = (proposal: Proposal) => updateAppContent2(proposal);
   const { axiosClient: authClient } = useAxiosAuthClient();
   const { saveToOda } = useProposalOda();
   const { notifyError, notifyWarning, notifySuccess } = useNotify();
@@ -157,19 +154,16 @@ export default function MemberEntry({ invitationBtnClicked = () => {} }: MemberE
     setPi(event.target.checked);
   };
 
-  const updateProposalResponse = (response: ProposalBackend | { error: string }) => {
-    if (response && !('error' in response)) {
+  const updateProposalResponse = (response: ApiResult<ProposalBackend>) => {
+    if (!response.error) {
       notifySuccess(t('saveBtn.success'));
     } else {
-      notifyError(
-        'error' in response ? response.error : 'An unknown error occurred',
-        NOTIFICATION_DELAY_IN_SECONDS
-      );
+      notifyError(response.error, NOTIFICATION_DELAY_IN_SECONDS);
     }
   };
 
-  const updateProposal = async (rec: Proposal) => {
-    const response = await saveToOda(rec, PROPOSAL_STATUS.DRAFT);
+  const updateProposal = async () => {
+    const response = await saveToOda(PROPOSAL_STATUS.DRAFT);
     updateProposalResponse(response);
   };
 
@@ -194,16 +188,12 @@ export default function MemberEntry({ invitationBtnClicked = () => {} }: MemberE
     currentInvestigators: Investigator[] | undefined,
     newInvestigator: Investigator
   ) {
-    const record = {
-      ...getProposal(),
-      investigators: [...(currentInvestigators ?? []), newInvestigator]
-    };
-    form.setValue('investigators', getTeamValues(record).investigators, {
+    const investigators = [...(currentInvestigators ?? []), newInvestigator];
+    form.setValue('investigators', getTeamValues({ investigators }).investigators, {
       shouldValidate: true
     });
-    setProposal(record);
     // save the proposal with new investigators as email has been sent & access rights have been created
-    await updateProposal(record);
+    await updateProposal();
   }
 
   const getInvestigator = (currentInvestigators: Investigator[] | undefined): Investigator => {

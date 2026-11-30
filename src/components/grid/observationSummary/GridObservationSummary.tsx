@@ -31,7 +31,7 @@ import ObservingType from '@/components/display/observingType/observingType';
 
 interface GridObservationSummaryProps {
   height?: number;
-  proposal: Proposal | null;
+  proposal: ProposalType | null;
   rowClick?: Function;
   // Only one observation is possible, so its ID, paging and sorting add nothing
   isScienceVerification?: boolean;
@@ -176,7 +176,7 @@ export default function GridObservationSummary({
     });
   };
 
-  const getObservationTargets = (rec: { type?: number; id?: any }) => {
+  const getObservationTargets = (rec: { id: string }) => {
     const array =
       proposal &&
       proposal.targetObservation &&
@@ -213,7 +213,7 @@ export default function GridObservationSummary({
     renderHeader: () => headerDisplay('page.4.label'),
     flex: 0.75,
     disableClickEventBubbling: true,
-    renderCell: (e: { row: { type: number } }) => elementArray(getObservationTargets(e.row))
+    renderCell: (e: { row: ObservationInput }) => elementArray(getObservationTargets(e.row))
   };
 
   const colObservingType = {
@@ -221,7 +221,9 @@ export default function GridObservationSummary({
     renderHeader: () => headerDisplay('observationType.short'),
     flex: 1,
     disableClickEventBubbling: true,
-    renderCell: (e: { row: { type: number } }) => <ObservingType type={String(e.row.type)} />
+    renderCell: (e: { row: ObservationInput }) => (
+      <ObservingType type={OBSERVING_MODE_TRANSLATION_KEY[e.row.observingMode]} />
+    )
   };
 
   const colCentralFrequency = {
