@@ -25,11 +25,11 @@ describe('ProposalWriterContext', () => {
       expect(result.current.queue).toBe(queue);
     });
 
-    test('keeps which proposals have been submitted across renders', () => {
+    test('keeps the submissions across renders', () => {
       const { result, rerender } = renderHook(() => useProposalWriter(), { wrapper: provider });
-      result.current.submitted.add('prsl-1');
+      result.current.submissions.set('prsl-1', Promise.resolve({ error: 'unused' }));
       rerender();
-      expect(result.current.submitted.has('prsl-1')).toBe(true);
+      expect(result.current.submissions.has('prsl-1')).toBe(true);
     });
 
     test('is a separate queue for each provider', () => {

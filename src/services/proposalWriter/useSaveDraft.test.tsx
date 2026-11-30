@@ -18,10 +18,10 @@ const mockPrepareSaveToOda = vi.hoisted(() =>
         mockSaveToOda(...args)
   )
 );
-// The provider's queue, submitted proposals and save recording; each test gets fresh ones
+// The provider's queue, submissions and save recording; each test gets fresh ones
 const mockWriter = vi.hoisted(() => ({
   queue: undefined as unknown as WriteQueue<boolean>,
-  submitted: new Set<string>(),
+  submissions: new Map<string, Promise<unknown>>(),
   recordSave: vi.fn()
 }));
 
@@ -57,7 +57,7 @@ describe('useSaveDraft', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockWriter.queue = createWriteQueue<boolean>();
-    mockWriter.submitted = new Set<string>();
+    mockWriter.submissions = new Map<string, Promise<unknown>>();
   });
 
   afterEach(() => {
@@ -81,7 +81,7 @@ describe('useSaveDraft', () => {
     });
 
     test('does not save a proposal that has been submitted', async () => {
-      mockWriter.submitted.add(proposal.id);
+      mockWriter.submissions.set(proposal.id, new Promise(() => {}));
       await expect(renderWith().saveDraft()).resolves.toEqual(SKIPPED);
       expect(mockSaveToOda).not.toHaveBeenCalled();
     });

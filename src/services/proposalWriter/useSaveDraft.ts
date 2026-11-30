@@ -10,13 +10,13 @@ export function useSaveDraft() {
   const { prepareSaveToOda } = useProposalOda();
   const { proposal, takeSnapshot } = useProposalSnapshot();
   // Every caller (Save button, timer, navigation) shares the provider's queue
-  const { queue, submitted, recordSave } = useProposalWriter();
+  const { queue, submissions, recordSave } = useProposalWriter();
 
   const canSaveDraft = isDraftSaveable(proposal);
 
   // Resolves once the save ahead of it has finished and this one has run
   const saveDraft = (): Promise<WriteResult> => {
-    if (!canSaveDraft || submitted.has(proposal.id)) {
+    if (!canSaveDraft || submissions.has(proposal.id)) {
       return Promise.resolve({ status: 'skipped' });
     }
     const { proposal: saved, values } = takeSnapshot();

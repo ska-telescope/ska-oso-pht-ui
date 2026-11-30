@@ -16,10 +16,10 @@ const mockPrepareSaveToOda = vi.hoisted(() =>
         mockSaveToOda(...args)
   )
 );
-// The provider's queue and submitted proposals, shared by both hooks; each test gets fresh ones
+// The provider's queue and submissions, shared by both hooks; each test gets fresh ones
 const mockWriter = vi.hoisted(() => ({
   queue: undefined as unknown as WriteQueue<boolean>,
-  submitted: new Set<string>(),
+  submissions: new Map<string, Promise<unknown>>(),
   recordSave: vi.fn()
 }));
 
@@ -45,7 +45,7 @@ describe('useSubmitProposal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockWriter.queue = createWriteQueue<boolean>();
-    mockWriter.submitted = new Set<string>();
+    mockWriter.submissions = new Map<string, Promise<unknown>>();
   });
 
   afterEach(() => {
@@ -88,6 +88,38 @@ describe('useSubmitProposal', () => {
       PROPOSAL_STATUS.DRAFT,
       PROPOSAL_STATUS.SUBMITTED
     ]);
+  });
+
+  test('gives a second request the first submission, sending it once', async () => {
+    let finishFirst: (value: object) => void = () => {};
+    const response = { prsl_id: proposal.id };
+    mockSaveToOda
+      .mockReturnValueOnce(new Promise((resolve) => (finishFirst = resolve)))
+      .mockResolvedValue(response);
+    const { saveDraft, submitProposal } = render();
+    const running = saveDraft();
+    // e.g. clicking Confirm twice while a slow save runs, then the timer saving
+    const first = submitProposal();
+    const second = submitProposal();
+    const autoSave = saveDraft();
+
+    expect(second).toBe(first);
+    finishFirst({ prsl_id: proposal.id });
+    await running;
+    await expect(first).resolves.toBe(response);
+    await expect(autoSave).resolves.toEqual({ status: 'skipped' });
+    expect(mockSaveToOda.mock.calls.map(([, status]) => status)).toEqual([
+      PROPOSAL_STATUS.DRAFT,
+      PROPOSAL_STATUS.SUBMITTED
+    ]);
+  });
+
+  test('submits again after a failed submission', async () => {
+    const response = { prsl_id: proposal.id };
+    mockSaveToOda.mockResolvedValueOnce({ error: 'Submit failed' }).mockResolvedValueOnce(response);
+    const { submitProposal } = render();
+    await expect(submitProposal()).resolves.toEqual({ error: 'Submit failed' });
+    await expect(submitProposal()).resolves.toBe(response);
   });
 
   test('saves no drafts once submitted', async () => {
