@@ -174,6 +174,29 @@ describe('useSaveDraft', () => {
       expect(mockNotifyError).toHaveBeenCalledOnce();
     });
 
+    test('keeps a waiting save of one proposal when another proposal is saved', async () => {
+      let finishFirst: (value: object) => void = () => {};
+      mockSaveToOda
+        .mockReturnValueOnce(new Promise((resolve) => (finishFirst = resolve)))
+        .mockResolvedValue({ prsl_id: 'prsl-1' });
+      const first = renderWith().saveDraft();
+      // e.g. leaving proposal A, then opening and saving proposal B, while A's first save runs
+      const proposalA = renderWith({ title: 'Latest A' }).saveDraft();
+      const proposalB = renderWith({ id: 'prsl-other', title: 'Latest B' }).saveDraft();
+
+      finishFirst({ prsl_id: 'prsl-1' });
+      await expect(first).resolves.toBe(true);
+      await expect(proposalA).resolves.toBe(true);
+      await expect(proposalB).resolves.toBe(true);
+      expect(mockSaveToOda).toHaveBeenCalledTimes(3);
+      // In the order they were asked for
+      expect(mockSaveToOda.mock.calls.map(([saved]) => saved.title)).toEqual([
+        proposal.title,
+        'Latest A',
+        'Latest B'
+      ]);
+    });
+
     test('runs a save straight away once the previous one has finished', async () => {
       mockSaveToOda.mockResolvedValue({ prsl_id: 'prsl-1' });
       await renderWith().saveDraft();

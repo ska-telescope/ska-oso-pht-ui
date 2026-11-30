@@ -16,20 +16,27 @@ import { useLastSaved } from './LastSavedContext';
 
 type Save = () => Promise<boolean>;
 
+type Waiting = {
+  proposalId: string;
+  save: Save;
+  begin: (save: Save) => void;
+  result: Promise<boolean>;
+};
+
 // Every caller (Save button, timer, navigation) shares this queue. One save runs at a time, so an
-// older snapshot can never land after, and overwrite, a newer one. At most one save waits: a newer
-// save replaces it, as its snapshot holds everything the waiting one would have sent
+// older snapshot can never land after, and overwrite, a newer one. At most one save waits for each
+// proposal: a newer save of that proposal replaces it, as its snapshot holds everything the waiting
+// one would have sent. A save of another proposal waits behind it instead
 let running = false;
-let waiting: { save: Save; begin: (save: Save) => void; result: Promise<boolean> } | null = null;
+const waiting: Waiting[] = [];
 
 const runSave = (save: Save): Promise<boolean> => {
   running = true;
   const result = save();
-  // Whether this save succeeds or fails, start the one waiting behind it
+  // Whether this save succeeds or fails, start the one that has waited longest
   const next = () => {
     running = false;
-    const queued = waiting;
-    waiting = null;
+    const queued = waiting.shift();
     queued?.begin(queued.save);
   };
   result.then(next, next);
@@ -37,19 +44,20 @@ const runSave = (save: Save): Promise<boolean> => {
 };
 
 // Resolves with the result of the save that ran: this one, or a newer one that replaced it
-const queueSave = (save: Save): Promise<boolean> => {
+const queueSave = (proposalId: string, save: Save): Promise<boolean> => {
   if (!running) {
     return runSave(save);
   }
-  if (waiting) {
-    waiting.save = save;
-    return waiting.result;
+  const sameProposal = waiting.find((queued) => queued.proposalId === proposalId);
+  if (sameProposal) {
+    sameProposal.save = save;
+    return sameProposal.result;
   }
   let begin: (save: Save) => void = () => {};
   const result = new Promise<boolean>((resolve, reject) => {
     begin = (queued) => runSave(queued).then(resolve, reject);
   });
-  waiting = { save, begin, result };
+  waiting.push({ proposalId, save, begin, result });
   return result;
 };
 
@@ -85,7 +93,7 @@ export function useSaveDraft() {
     // Read the form now: by the time this save runs, the form may have moved on (e.g. leaving the
     // editor resets it)
     const values = form?.getValues();
-    return queueSave(async () => {
+    return queueSave(proposal.id, async () => {
       const response = await saveToOda(proposal, PROPOSAL_STATUS.DRAFT, values);
       if (!response || 'error' in response) {
         notifyError(response?.error ?? 'An unknown error occurred');
