@@ -230,7 +230,6 @@ describe('clone proposal', () => {
     proposalType: 'standard_proposal',
     proposalSubType: ['coordinated_proposal'],
     abstract: 'Detailed science abstract about the cosmos and beyond',
-    targets: [{ id: 'target-1', name: 'NGC 1275', ra: '03:19:48', dec: '+41:30:42' } as any],
     observations: [{ id: 'obs-1', telescope: 'SKA-LOW' } as any],
     investigators: originalInvestigators,
     dataProducts: [{ id: 'dp-1' } as any],

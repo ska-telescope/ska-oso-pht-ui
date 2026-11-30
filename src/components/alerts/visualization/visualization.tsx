@@ -1,11 +1,11 @@
 import React from 'react';
 import { Box } from '@mui/material';
-import Target from '@/utils/types/target';
+import { REFERENCE_COORDINATE_KIND, TargetInput } from '@/models/proposals/targets';
 import GetVisibility from '@services/axios/get/getVisibilitySVG/getVisibilitySVG.tsx';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 
 interface VisualizationProps {
-  target: Target | undefined;
+  target: TargetInput | undefined;
   show?: boolean;
 }
 
@@ -21,15 +21,14 @@ export default function Visualization({ target, show }: VisualizationProps) {
       return;
     }
 
-    const { raStr: ra, decStr: dec } = target;
+    // The visibility is looked up by an ICRS target's coordinates
+    const coord = target.referenceCoordinate;
+    if (coord.kind !== REFERENCE_COORDINATE_KIND.ICRS) {
+      return;
+    }
+    const { raStr: ra, decStr: dec } = coord;
 
-    if (
-      show &&
-      typeof ra === 'string' &&
-      typeof dec === 'string' &&
-      ra.length > 0 &&
-      dec.length > 0
-    ) {
+    if (show && ra.length > 0 && dec.length > 0) {
       setVisibilitySVG(null); // reset while loading
 
       GetVisibility(ra, dec, 'LOW').then((response) => {

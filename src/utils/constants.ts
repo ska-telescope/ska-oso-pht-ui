@@ -1,5 +1,4 @@
 import { LABEL_POSITION } from '@ska-telescope/ska-gui-components';
-import Target from './types/target';
 import Observation from './types/observation';
 import { env } from '@/env';
 
@@ -477,10 +476,6 @@ export const SUPPLIED_INTEGRATION_TIME_MAX_HOURS = 4;
 export const SUPPLIED_INTEGRATION_TIME_STEP_HOURS = 0.1;
 export const SUPPLIED_INTEGRATION_TIME_STEP_MINS = 1;
 
-export const REFERENCE_COORDINATE_TYPE_ICRS = { value: 0, label: 'icrs' };
-export const REFERENCE_COORDINATE_TYPE_GALACTIC = { value: 1, label: 'galactic' };
-export const REFERENCE_COORDINATE_TYPE_SSO = { value: 2, label: 'special' };
-
 export const SSO_OPTIONS = [
   { label: 'Mercury', value: 'Mercury' },
   { label: 'Venus', value: 'Venus' },
@@ -595,13 +590,6 @@ export const TEXT_ENTRY_PARAMS = {
 };
 
 /** Whether a target's radial motion is entered as a velocity or a redshift (PHT only, not a PDM field) */
-export const VELOCITY_TYPE = {
-  VELOCITY: 0,
-  REDSHIFT: 1
-} as const;
-
-export type VelocityType = (typeof VELOCITY_TYPE)[keyof typeof VELOCITY_TYPE];
-
 export const WRAPPER_HEIGHT = '75px';
 
 export const PDF_NAME_PREFIXES = {
@@ -610,20 +598,6 @@ export const PDF_NAME_PREFIXES = {
 };
 
 /***************************************************************/
-
-export const DEFAULT_TARGETS: Target = {
-  kind: REFERENCE_COORDINATE_TYPE_ICRS.value,
-  decStr: '123',
-  id: 1,
-  b: 123,
-  l: 123,
-  name: 'DUMMY',
-  raStr: '123',
-  redshift: '123',
-  vel: '123',
-  velType: 0,
-  velUnit: 0
-};
 
 export const DEFAULT_CONTINUUM_OBSERVATION_LOW: Observation = {
   id: 'obs-0000000',

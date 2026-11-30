@@ -2,7 +2,6 @@ import { ProposalSubTypeType, ProposalTypeType } from '../constants';
 import { DocumentPDF } from './document';
 import GroupObservation from './groupObservation';
 import Observation from './observation';
-import Target from './target';
 import TargetObservation from './targetObservation';
 import Investigator from './investigator';
 import { Metadata } from './metadata';
@@ -34,7 +33,6 @@ export type Proposal = {
   sciencePDF: DocumentPDF | null;
   scienceLoadStatus?: number;
   targetOption?: number;
-  targets?: Target[];
   observations?: Observation[];
   groupObservations?: GroupObservation[];
   targetObservation?: TargetObservation[];

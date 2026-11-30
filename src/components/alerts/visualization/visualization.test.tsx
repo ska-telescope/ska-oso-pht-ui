@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import Visualization from './visualization';
 import GetVisibility from '@services/axios/get/getVisibilitySVG/getVisibilitySVG.tsx';
+import { newTarget, REFERENCE_COORDINATE_KIND } from '@/models/proposals/targets';
 
 // Mock async API call
 vi.mock('@services/axios/get/getVisibilitySVG/getVisibilitySVG.tsx', () => ({
@@ -17,18 +18,13 @@ vi.mock('@/services/i18n/useScopedTranslation', () => ({
 
 describe('Visualization', () => {
   const mockTarget = {
-    id: 1,
+    ...newTarget('target-1', REFERENCE_COORDINATE_KIND.ICRS),
     name: 'Test Target',
-    raStr: '12:34:56',
-    decStr: '-45:67:89',
-    redshift: '0.5',
-    velType: 1,
-    sourceType: 'galaxy',
-    longitude: 188.685,
-    latitude: -45.0,
-    vel: '0',
-    velUnit: 0,
-    kind: 0
+    referenceCoordinate: {
+      kind: REFERENCE_COORDINATE_KIND.ICRS,
+      raStr: '12:34:56',
+      decStr: '-45:00:00'
+    }
   };
 
   it('shows loading placeholder while fetching', () => {
@@ -54,6 +50,26 @@ describe('Visualization', () => {
   it('renders nothing when show=false', () => {
     render(<Visualization target={mockTarget} show={false} />);
     expect(screen.queryByText('visualization.loading')).toBeNull();
+  });
+
+  it("looks up the visibility by an ICRS target's coordinates", async () => {
+    (GetVisibility as any).mockResolvedValue({ data: '<svg>test</svg>' });
+
+    render(<Visualization target={mockTarget} show={true} />);
+
+    await waitFor(() => expect(GetVisibility).toHaveBeenCalledWith('12:34:56', '-45:00:00', 'LOW'));
+  });
+
+  it('does not look up the visibility of a Galactic target', () => {
+    vi.mocked(GetVisibility).mockClear();
+    const galactic = {
+      ...newTarget('target-2', REFERENCE_COORDINATE_KIND.GALACTIC),
+      referenceCoordinate: { kind: REFERENCE_COORDINATE_KIND.GALACTIC, l: 10, b: 20 }
+    };
+
+    render(<Visualization target={galactic} show={true} />);
+
+    expect(GetVisibility).not.toHaveBeenCalled();
   });
 
   it('renders nothing when target is undefined', () => {

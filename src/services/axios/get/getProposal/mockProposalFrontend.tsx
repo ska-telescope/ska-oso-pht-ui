@@ -5,7 +5,6 @@ import {
   SA_AA2,
   TYPE_CONTINUUM
 } from '@utils/constants.ts';
-import { REFERENCE_COORDINATE_TYPE_ICRS } from '@utils/constants.ts';
 import Proposal from '@utils/types/proposal.tsx';
 import { DATA_PRODUCT_KIND } from '@/models/proposals/dataProducts';
 
@@ -36,53 +35,6 @@ export const MockProposalFrontend: Proposal = {
   sciencePDF: null,
   scienceLoadStatus: 9,
   targetOption: 1,
-  targets: [
-    {
-      kind: REFERENCE_COORDINATE_TYPE_ICRS.value,
-      decStr: '00:00:00.0',
-      id: 'target-123',
-      name: 'target',
-      b: undefined,
-      l: undefined,
-      raStr: '00:00:00.0',
-      redshift: '0',
-      referenceFrame: 'LSRK',
-      velocityDefinition: 'RADIO',
-      velType: 0,
-      vel: '0',
-      velUnit: 0
-    },
-    {
-      kind: REFERENCE_COORDINATE_TYPE_ICRS.value,
-      decStr: '+22:00:53.000',
-      id: 'target-456',
-      name: 'target2',
-      b: undefined,
-      l: undefined,
-      raStr: '05:34:30.900',
-      redshift: '0',
-      referenceFrame: 'LSRK',
-      velocityDefinition: 'RADIO',
-      velType: 0,
-      vel: '0',
-      velUnit: 0
-    },
-    {
-      kind: REFERENCE_COORDINATE_TYPE_ICRS.value,
-      decStr: '-00:49:23.700',
-      id: 'target-789',
-      name: 'M2',
-      b: undefined,
-      l: undefined,
-      raStr: '21:33:27.0200',
-      redshift: '0',
-      referenceFrame: 'LSRK',
-      velocityDefinition: 'RADIO',
-      velType: 0,
-      vel: '0',
-      velUnit: 0
-    }
-  ],
   observations: [
     {
       id: 'obs-obR1Ej',

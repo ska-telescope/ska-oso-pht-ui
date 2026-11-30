@@ -8,14 +8,11 @@ import {
   REFERENCE_COORDINATE_KIND,
   TargetInput
 } from '@/models/proposals/targets';
-import { legacyTargetsFromForm } from '@/models/proposals/legacyTargets';
-import { REFERENCE_COORDINATE_TYPE_ICRS } from '@utils/constants.ts';
 import { removeTarget } from '@/models/proposals/targetOperations';
 import TargetEntry from '../../entry/TargetEntry/TargetEntry';
 import Alert from '../../../components/alerts/standardAlert/StandardAlert';
 import AlertDialog from '../../../components/alerts/alertDialog/AlertDialog';
 import FieldWrapper from '../../../components/wrappers/fieldWrapper/FieldWrapper';
-import Target from '../../../utils/types/target';
 import GridTargets from '../../../components/grid/targets/GridTargets';
 import SpatialImaging from './SpatialImaging/SpatialImaging';
 import TargetFileImport from './TargetFileImport/TargetFileImport';
@@ -37,11 +34,8 @@ export default function TargetListSection() {
 
   const maxTargets = osdCyclePolicy?.maxTargets ?? null;
 
-  // The grid shows the targets in the legacy shape, so its rows are found in the form by ID
-  const formTarget = (row: Target) => targets.find((rec) => rec.id === row.id) ?? null;
-
-  const deleteIconClicked = (row: Target) => {
-    setRowTarget(formTarget(row));
+  const deleteIconClicked = (target: TargetInput) => {
+    setRowTarget(target);
     setOpenDeleteDialog(true);
   };
 
@@ -58,11 +52,7 @@ export default function TargetListSection() {
     closeDialog();
   };
 
-  const editIconClicked = (row: Target) => {
-    const target = formTarget(row);
-    if (!target) {
-      return;
-    }
+  const editIconClicked = (target: TargetInput) => {
     setRowTarget(target);
     setOpenEditDialog(true);
   };
@@ -142,17 +132,6 @@ export default function TargetListSection() {
     setValue(newValue);
   };
 
-  // The grid and the visualisation still take the legacy shape
-  const legacyTargets = legacyTargetsFromForm(targets);
-  const rows = legacyTargets.map((t) => {
-    const isICRS = t.kind === REFERENCE_COORDINATE_TYPE_ICRS.value;
-    return {
-      ...t,
-      coord1: isICRS ? t.raStr : t.l,
-      coord2: isICRS ? t.decStr : t.b
-    };
-  });
-
   const displayRow1 = () => {
     const isSSO = targets[0]?.referenceCoordinate.kind === REFERENCE_COORDINATE_KIND.SPECIAL;
 
@@ -187,10 +166,10 @@ export default function TargetListSection() {
                 deleteClicked={deleteIconClicked}
                 editClicked={editIconClicked}
                 height={maxTargets === 1 ? '15vh' : '60vh'}
-                rows={rows}
+                targets={targets}
               />
             </Box>
-            {!isSSO && <Visualization target={legacyTargets[0]} show={maxTargets === 1} />}
+            {!isSSO && <Visualization target={targets[0]} show={maxTargets === 1} />}
           </Stack>
         </Grid>
         <Grid

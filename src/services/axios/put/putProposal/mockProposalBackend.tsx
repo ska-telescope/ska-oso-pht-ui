@@ -1,11 +1,5 @@
 import { ProposalBackend } from '@utils/types/proposal.tsx';
-import {
-  SA_AA2,
-  BAND_LOW_STR,
-  PROPOSAL_STATUS,
-  REFERENCE_COORDINATE_TYPE_ICRS,
-  TYPE_ZOOM_LONG
-} from '@utils/constants.ts';
+import { SA_AA2, BAND_LOW_STR, PROPOSAL_STATUS, TYPE_ZOOM_LONG } from '@utils/constants.ts';
 
 export const MockProposalBackend = {
   prsl_id: 'prsl-t0001-20250613-00002',
@@ -30,7 +24,7 @@ export const MockProposalBackend = {
         target_id: 'target-123',
         name: 'target1',
         reference_coordinate: {
-          kind: REFERENCE_COORDINATE_TYPE_ICRS.label,
+          kind: 'icrs',
           ra_str: '00:00:00.0',
           dec_str: '00:00:00.0'
         },
@@ -54,7 +48,7 @@ export const MockProposalBackend = {
         target_id: 'target-456',
         name: 'target2',
         reference_coordinate: {
-          kind: REFERENCE_COORDINATE_TYPE_ICRS.label,
+          kind: 'icrs',
           ra_str: '05:34:30.900',
           dec_str: '+22:00:53.000'
         },
@@ -78,7 +72,7 @@ export const MockProposalBackend = {
         target_id: 'target-789',
         name: 'M2',
         reference_coordinate: {
-          kind: REFERENCE_COORDINATE_TYPE_ICRS.label,
+          kind: 'icrs',
           ra_str: '21:33:27.0200',
           dec_str: '-00:49:23.700'
         },
@@ -235,7 +229,7 @@ export const MockProposalBackendZoom = {
         target_id: 'target-123',
         name: 'target1',
         reference_coordinate: {
-          kind: REFERENCE_COORDINATE_TYPE_ICRS.label,
+          kind: 'icrs',
           ra_str: '21:33:27.0200',
           dec_str: '-00:49:23.700'
         },

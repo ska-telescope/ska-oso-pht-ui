@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { StoreProvider } from '@utils/storage/store';
 import '@testing-library/jest-dom';
 import GridTargets from './GridTargets';
-import { REFERENCE_COORDINATE_TYPE_ICRS } from '@/utils/constants';
+import { newTarget, REFERENCE_COORDINATE_KIND } from '@/models/proposals/targets';
 
 // This test is kept separate from GridTargets.test.tsx because it needs module-level mocks
 // for DataGrid and i18n. In Vitest those mocks are hoisted and would otherwise change what
@@ -47,18 +47,8 @@ describe('<GridTargets /> localization', () => {
   test('does not display localisation IDs in velocity column headers', () => {
     wrapper(
       <GridTargets
-        rows={[
-          {
-            kind: REFERENCE_COORDINATE_TYPE_ICRS.value,
-            id: 1,
-            decStr: '-45:00:00.0',
-            name: 'ICRS target',
-            raStr: '12:30:00.0',
-            redshift: '',
-            velType: 0,
-            vel: '',
-            velUnit: 0
-          }
+        targets={[
+          { ...newTarget('target-1', REFERENCE_COORDINATE_KIND.ICRS), name: 'ICRS target' }
         ]}
       />
     );
