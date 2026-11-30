@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { InteractionRequiredAuthError } from '@azure/msal-browser';
 import { env } from '@/env';
-import { createRefreshAuthToken, getRequestTimeoutMs, mapAxiosError, silentRequest } from './auth';
+import { createRefreshAuthToken, mapAxiosError, silentRequest } from './auth';
 
 vi.stubGlobal('window', {
   location: { hostname: 'localhost', origin: 'http://localhost:3000' },
@@ -200,26 +200,6 @@ describe('silentRequest', () => {
   it('only forces a refresh when asked to', () => {
     expect(silentRequest(account)).not.toHaveProperty('forceRefresh');
     expect(silentRequest(account, true)).toHaveProperty('forceRefresh', true);
-  });
-});
-
-describe('getRequestTimeoutMs', () => {
-  afterEach(() => {
-    delete env.REQUEST_TIMEOUT_MS;
-  });
-
-  it('defaults to 20 seconds when REQUEST_TIMEOUT_MS is not set', () => {
-    expect(getRequestTimeoutMs()).toBe(20000);
-  });
-
-  it('uses REQUEST_TIMEOUT_MS when it is set', () => {
-    env.REQUEST_TIMEOUT_MS = '60000';
-    expect(getRequestTimeoutMs()).toBe(60000);
-  });
-
-  it.each(['', 'abc', '0', '-5'])('defaults when REQUEST_TIMEOUT_MS is %j', (value) => {
-    env.REQUEST_TIMEOUT_MS = value;
-    expect(getRequestTimeoutMs()).toBe(20000);
   });
 });
 

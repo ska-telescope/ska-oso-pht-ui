@@ -93,7 +93,7 @@ describe('updateProposal', () => {
   });
 
   test.each([PROPOSAL_STATUS.DRAFT, PROPOSAL_STATUS.SUBMITTED])(
-    'sends the PDM with the save metadata for %s',
+    'sends the PDM with the status for %s',
     async (status) => {
       vi.useFakeTimers({ toFake: ['Date'] });
       mockUpdate.mockResolvedValue({ data: pdm });
@@ -104,8 +104,8 @@ describe('updateProposal', () => {
       expect(mockUpdate).toHaveBeenCalledExactlyOnceWith(pdm.prsl_id, {
         ...pdm,
         status,
-        submitted_on: submitted ? new Date().toISOString() : null,
-        submitted_by: submitted ? getUserId() : ''
+        // Only a submission records when and by whom
+        ...(submitted && { submitted_on: new Date().toISOString(), submitted_by: getUserId() })
       });
     }
   );
@@ -121,7 +121,7 @@ describe('createProposal', () => {
     mockCreate.mockResolvedValue({ data: pdm });
 
     await expect(createProposal(pdm)).resolves.toEqual({ data: pdm });
-    expect(mockCreate).toHaveBeenCalledExactlyOnceWith({ ...pdm, ...draftMetadata });
+    expect(mockCreate).toHaveBeenCalledExactlyOnceWith({ ...pdm, status: PROPOSAL_STATUS.DRAFT });
   });
 });
 

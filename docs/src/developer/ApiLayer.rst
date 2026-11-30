@@ -49,7 +49,7 @@ Proposal editor
 
 The proposal editor's calls (``getProposal``, ``updateProposal``, ``createProposal`` and
 ``validateProposal`` in ``proposals.ts``) send and receive the proposal's PDM. The services add
-only the save metadata (status, submitted on / by).
+only the status, plus ``submitted_on`` / ``submitted_by`` when submitting.
 
 Mapping between the form and the PDM is done by ``useProposalOda``
 (``src/models/proposals/useProposalOda.ts``), using ``pdmMapper``. This includes the rules for a

@@ -50,7 +50,6 @@ export default function PageBannerPPT({
   const { isSV } = useOSDAccessors();
   const validateProposal = useValidateProposal();
   const form = useFormContext<ProposalType>();
-  // The open proposal, for the Save/Submit checks and the dialogs
   const proposal = useWatch({ control: form.control }) as ProposalType;
   const LG = useMediaQuery(theme.breakpoints.down('lg'), {
     defaultMatches: false,
@@ -90,7 +89,6 @@ export default function PageBannerPPT({
     }
   };
 
-  // Checks each page of the form, then the proposal as the backend would validate it
   const validateTheProposal = async (): Promise<boolean> => {
     let result = false;
     setValidationResults([]);
@@ -149,7 +147,8 @@ export default function PageBannerPPT({
     if (!response.error) {
       notifySuccess(t('submitBtn.success'));
       setOpenProposalDisplay(false);
-      navigate(PATH[0]);
+      // The proposal was just saved as submitted, so PHT mustn't save it again as a draft
+      navigate(PATH[0], { state: { skipDraftSave: true } });
     } else {
       notifyError(response.error);
       setOpenProposalDisplay(false);

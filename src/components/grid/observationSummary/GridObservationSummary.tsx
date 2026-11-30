@@ -80,7 +80,6 @@ export default function GridObservationSummary({
     );
   };
 
-  // The integration time with its unit, or NOT_SPECIFIED while it's missing
   const integrationTime = ({ integrationTime }: ObservationInput) =>
     integrationTime.value === null
       ? NOT_SPECIFIED
@@ -129,12 +128,12 @@ export default function GridObservationSummary({
     renderHeader: () => headerDisplay('observingBand.label'),
     flex: 1,
     disableClickEventBubbling: true,
-    renderCell: (e: { row: ObservationInput }) => (
-      <ObservingBand
-        telescope={TELESCOPE_NUMBER[e.row.telescope]}
-        band={e.row.observingBand ?? undefined}
-      />
-    )
+    renderCell: (e: { row: ObservationInput }) =>
+      e.row.observingBand ? (
+        <ObservingBand telescope={TELESCOPE_NUMBER[e.row.telescope]} band={e.row.observingBand} />
+      ) : (
+        emptyCell()
+      )
   };
 
   const colObservingType = {

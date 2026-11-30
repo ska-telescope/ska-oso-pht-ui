@@ -12,7 +12,7 @@ import {
   PPTAPIProposalPreparationApiFactory
 } from '@/generated';
 import { SKA_OSO_SERVICES_URL } from '@utils/constants';
-import { getRequestTimeoutMs } from './auth';
+import { getRequestTimeoutMs } from './requestTimeout';
 import { getLocalToken, isLocalhost } from './localAuthToken';
 
 // TODO: come back to this and consolidate with the ODT UI. The ODT passes window.env.BACKEND_URL

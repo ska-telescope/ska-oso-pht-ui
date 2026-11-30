@@ -15,13 +15,13 @@ import { ProposalType } from '@/models/proposals/proposal';
 const mockNavigate = vi.fn();
 const mockSetHelp = vi.fn();
 const mockPathname = { current: PATH[0] };
-// The form values of the proposal open when PHT mounts, over the defaults of a new proposal
+const mockLocationState: { current: unknown } = { current: null };
 const mockOpenProposal: { current: Partial<ProposalType> } = { current: { prslId: 'prp-123' } };
 const mockApplicationContent5 = { current: { message: '', level: '', delay: 0 } as any };
 
 vi.mock('react-router', () => ({
   useNavigate: () => mockNavigate,
-  useLocation: () => ({ pathname: mockPathname.current }),
+  useLocation: () => ({ pathname: mockPathname.current, state: mockLocationState.current }),
   MemoryRouter: ({ children }: React.PropsWithChildren) => <>{children}</>,
   Routes: () => null,
   Route: () => null
@@ -121,7 +121,6 @@ const { mockProposal } = vi.hoisted(() => ({
   }
 }));
 
-// PHT's form, opened on mockOpenProposal as a load would leave it
 const realUseProposalForm = proposalForm.useProposalForm;
 let formSpy: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
@@ -180,6 +179,7 @@ describe('<PHT />', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockPathname.current = PATH[0];
+    mockLocationState.current = null;
     mockOpenProposal.current = { prslId: 'prp-123' };
     mockApplicationContent5.current = { message: '', level: '', delay: 0 };
   });
@@ -262,7 +262,20 @@ describe('<PHT />', () => {
         PROPOSAL_STATUS.DRAFT
       );
     });
-    // Returning home closes the proposal, after its values were taken for the save
+    expect(currentForm().getValues()).toEqual(proposalForm.getProposalFormDefaults());
+  });
+
+  test('does not save a draft when going home straight after a submit', async () => {
+    const { rerenderPHT } = renderPHT();
+
+    mockPathname.current = NAV[3];
+    rerenderPHT();
+
+    mockPathname.current = PATH[0];
+    mockLocationState.current = { skipDraftSave: true };
+    rerenderPHT();
+
+    expect(saveValuesToOda).not.toHaveBeenCalled();
     expect(currentForm().getValues()).toEqual(proposalForm.getProposalFormDefaults());
   });
 

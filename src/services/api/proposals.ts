@@ -33,18 +33,19 @@ export const listReviewableProposals = (): Promise<ApiResult<ProposalSummary[]>>
  * and from it by useProposalOda (see models/proposals/pdmMapper).
  */
 
-/** The PDM with the save metadata for the given status. */
-const withSaveMetadata = (pdm: ProposalPDM, status: string): ProposalPDM => {
-  const submitted = status === PROPOSAL_STATUS.SUBMITTED;
-  return {
-    ...pdm,
-    // Save metadata, not proposal content. submitted_on is null when not submitted, as the ODA
-    // does not accept ''
-    status: status as ProposalPDM['status'],
-    submitted_on: submitted ? new Date().toISOString() : null,
-    submitted_by: submitted ? getUserId() : ''
-  };
-};
+/**
+ * The PDM with the given status. Submission also records when and by whom.
+ * TODO: revisit submission requirements (submitted_on / submitted_by) once the proposal statuses
+ *  have been refactored. For now the ODA needs them set on submission.
+ */
+const withStatus = (pdm: ProposalPDM, status: string): ProposalPDM => ({
+  ...pdm,
+  status: status as ProposalPDM['status'],
+  ...(status === PROPOSAL_STATUS.SUBMITTED && {
+    submitted_on: new Date().toISOString(),
+    submitted_by: getUserId()
+  })
+});
 
 /** Fetches the proposal from the ODA in its PDM shape. */
 export const getProposal = (id: string): Promise<ApiResult<ProposalPDM>> =>
@@ -56,7 +57,7 @@ export const updateProposal = (
   status: string = PROPOSAL_STATUS.DRAFT
 ): Promise<ApiResult<ProposalPDM>> =>
   callApi(() => {
-    const payload = withSaveMetadata(pdm, status);
+    const payload = withStatus(pdm, status);
     return api.proposals.updateProposalOsoApiV17PhtPrslsPrslIdPut(
       payload.prsl_id as string,
       payload
@@ -71,9 +72,7 @@ export const updateProposal = (
  */
 export const createProposal = (pdm: ProposalPDM): Promise<ApiResult<ProposalPDM>> =>
   callApi(() =>
-    api.proposals.createProposalOsoApiV17PhtPrslsCreatePost(
-      withSaveMetadata(pdm, PROPOSAL_STATUS.DRAFT)
-    )
+    api.proposals.createProposalOsoApiV17PhtPrslsCreatePost(withStatus(pdm, PROPOSAL_STATUS.DRAFT))
   );
 
 /** Whether the ODA finds the proposal valid, and if not, why. */
@@ -92,9 +91,12 @@ interface ValidateResponseData {
 export const validateProposal = (pdm: ProposalPDM): Promise<ApiResult<ProposalValidation>> =>
   callApi(
     () =>
-      api.proposals.validateProposalOsoApiV17PhtPrslsValidatePost(
-        withSaveMetadata(pdm, PROPOSAL_STATUS.DRAFT)
-      ),
+      // Validated as a draft. submitted_on is null, as the ODA does not accept ''
+      api.proposals.validateProposalOsoApiV17PhtPrslsValidatePost({
+        ...withStatus(pdm, PROPOSAL_STATUS.DRAFT),
+        submitted_on: null,
+        submitted_by: ''
+      }),
     (data) => {
       const response = data as unknown as ValidateResponseData;
       if (typeof response.result !== 'boolean') {

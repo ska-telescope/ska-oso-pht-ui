@@ -240,7 +240,6 @@ describe('clone proposal', () => {
     pi: true
   };
 
-  // The same original as the form holds it once loaded
   const originalValues = (): ProposalType => ({
     ...getProposalFormDefaults(),
     prslId: ORIGINAL_PROPOSAL_ID,
@@ -482,6 +481,26 @@ describe('clone proposal', () => {
     await waitFor(() => {
       expect(mockCreateInOda).toHaveBeenCalledWith(expect.objectContaining({ investigators: [] }));
     });
+  });
+
+  test('does not open another proposal while the clone is being created', async () => {
+    let finishCreate = () => {};
+    mockCreateInOda.mockImplementation(
+      (values: ProposalType) =>
+        new Promise((resolve) => {
+          finishCreate = () => resolve({ data: values });
+        })
+    );
+
+    await triggerCloneConfirm();
+    await waitFor(() => expect(mockCreateInOda).toHaveBeenCalledOnce());
+    const loads = mockLoadFromOda.mock.calls.length;
+
+    fireEvent.click(screen.getByTestId('editIcon'));
+    expect(mockLoadFromOda).toHaveBeenCalledTimes(loads);
+
+    finishCreate();
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith(NAV[0]));
   });
 
   test('opens the created clone, with the PI the backend added, on the Title page', async () => {
