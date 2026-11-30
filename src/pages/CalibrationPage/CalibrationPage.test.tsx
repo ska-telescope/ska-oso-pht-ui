@@ -2,16 +2,17 @@ import { afterEach, describe, expect, test } from 'vitest';
 import TestProposalFormProvider from '@/models/proposals/testing/TestProposalFormProvider';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { storageObject, StoreProvider } from '@utils/storage/store';
+import { StoreProvider } from '@utils/storage/store';
 import { MockCalibratorFrontendList } from '@services/axios/get/getCalibratorList/mockCalibratorListFrontend.tsx';
-import completeMockStore from '../../utils/MockStore';
+import { MockProposalFrontend } from '@/services/axios/put/putProposal/mockProposalFrontend';
+import { ProposalType } from '@/models/proposals/proposal';
 import CalibrationPage from './CalibrationPage';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
 
-const wrapper = (component: React.ReactElement) => {
+const wrapper = (component: React.ReactElement, values?: Partial<ProposalType>) => {
   return render(
     <StoreProvider>
-      <TestProposalFormProvider>
+      <TestProposalFormProvider values={values}>
         <ThemeA11yProvider>{component}</ThemeA11yProvider>
       </TestProposalFormProvider>
     </StoreProvider>
@@ -52,16 +53,13 @@ vi.mock('../entry/Calibration/CalibrationEntry', () => ({
   default: () => <div data-testid="calibrationEntryStub" />
 }));
 
-const renderWithProposal = (proposal: object) => {
-  vi.spyOn(storageObject, 'useStore').mockReturnValue({
-    ...completeMockStore,
-    application: {
-      ...completeMockStore.application,
-      content2: { ...completeMockStore.application.content2, ...proposal }
-    }
-  } as any);
-  wrapper(<CalibrationPage />);
-};
+const renderWithProposal = (values: Partial<ProposalType>) =>
+  wrapper(<CalibrationPage />, {
+    targets: MockProposalFrontend.targets as ProposalType['targets'],
+    targetObservation: MockProposalFrontend.targetObservation,
+    calibrationStrategy: MockProposalFrontend.calibrationStrategy,
+    ...values
+  });
 
 describe('<CalibrationPage />', () => {
   afterEach(() => {
@@ -74,7 +72,7 @@ describe('<CalibrationPage />', () => {
   });
 
   test('shows that no calibration was created when a target is linked without one', () => {
-    renderWithProposal({ calibrationStrategy: null });
+    renderWithProposal({ calibrationStrategy: [] });
 
     expect(screen.getByText('error.noCalibrationsLoggedOut')).toBeInTheDocument();
     expect(screen.queryByTestId('calibrationEntryStub')).not.toBeInTheDocument();

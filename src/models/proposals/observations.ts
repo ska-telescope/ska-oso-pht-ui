@@ -60,6 +60,28 @@ export const OBSERVING_MODE = {
 
 export type ObservingMode = (typeof OBSERVING_MODE)[keyof typeof OBSERVING_MODE];
 
+/**
+ * The observing modes a subarray's correlator (CBF) modes allow, in the order they are offered.
+ * Visibilities ('vis', or 'correlation' in older OSD data) allow every imaging mode; CBF modes
+ * with no observing mode are left out.
+ */
+export const observingModesFor = (cbfModes: string[]): ObservingMode[] =>
+  cbfModes.flatMap((cbfMode): ObservingMode[] => {
+    switch (cbfMode) {
+      case 'vis':
+      case 'correlation':
+        return [
+          OBSERVING_MODE.CONTINUUM,
+          OBSERVING_MODE.SPECTRAL,
+          OBSERVING_MODE.CONTINUUM_SPECTRAL
+        ];
+      case 'pst':
+        return [OBSERVING_MODE.PST];
+      default:
+        return [];
+    }
+  });
+
 /** The key of each observing mode's name in the observationType translations. */
 export const OBSERVING_MODE_TRANSLATION_KEY: Record<ObservingMode, string> = {
   [OBSERVING_MODE.CONTINUUM]: 'continuum',

@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { PROPOSAL_TYPE } from '@utils/constants.ts';
-import { ProposalBackend } from '@utils/types/proposal.tsx';
 import { getProposalSubTypesSchema, getProposalTypeSchema, ProposalType } from './proposal';
 import { titleFromPdm, titleToPdm } from './title';
 import { detailsFromPdm, detailsToPdm } from './details';
@@ -12,13 +11,13 @@ import { documentsFromPdm, documentsToPdm } from './documents';
 import { dataProductsFromPdm } from './dataProducts';
 import { observationInfoToSave } from './save';
 import { observationsFromPdm } from './observations';
-
+import type { Proposal as ProposalPDM } from '@/generated/models/proposal';
 /**
  * PDM (ODA) → RHF form values. Add migrated page as a slice here. What the PDM requires is read
  * as it is, so a proposal without it fails to load; what the PDM makes optional gets the form's
  * default.
  */
-export function mapPdmToForm(pdm: ProposalBackend): ProposalType {
+export function mapPdmToForm(pdm: ProposalPDM): ProposalType {
   const { proposal_info: proposalInfo, observation_info: observationInfo } = pdm;
   return {
     prslId: z.string().parse(pdm.prsl_id),
@@ -43,10 +42,10 @@ export function mapPdmToForm(pdm: ProposalBackend): ProposalType {
 }
 
 /**
- * RHF form values → PDM (ODA). `base` is the PDM for the rest of the proposal (fields not yet
- * migrated to the form); the form's slices are laid over it.
+ * RHF form values → PDM (ODA). The whole proposal comes from the form; the save metadata (status,
+ * submitted on/by) is added by the caller, as it is not form state.
  */
-export function mapFormToPdm(form: ProposalType, base: ProposalBackend): ProposalBackend {
+export function mapFormToPdm(form: ProposalType): ProposalPDM {
   const saved = observationInfoToSave({
     isSV: form.proposalType.type === PROPOSAL_TYPE.SCIENCE_VERIFICATION,
     observations: form.observations,
@@ -56,11 +55,9 @@ export function mapFormToPdm(form: ProposalType, base: ProposalBackend): Proposa
   });
 
   return {
-    ...base,
     prsl_id: form.prslId,
     cycle: form.cycle,
     proposal_info: {
-      ...base.proposal_info,
       ...titleToPdm(form.title),
       ...detailsToPdm(form),
       investigators: teamToPdm(form.investigators ?? []),
@@ -69,9 +66,7 @@ export function mapFormToPdm(form: ProposalType, base: ProposalBackend): Proposa
         attributes: form.proposalType.subTypes
       }
     },
-    investigator_refs: (form.investigators ?? []).map(({ id }) => id),
     observation_info: {
-      ...base.observation_info,
       targets: targetsToPdm(form.targets),
       observation_sets: saved.observationSets,
       calibration_strategy: calibrationStrategyToPdm(saved.calibrationStrategy),

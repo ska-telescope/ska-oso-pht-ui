@@ -47,9 +47,8 @@ import ReviewEntry from '../entry/ReviewEntry/ReviewEntry';
 import CalibrationPage from '../CalibrationPage/CalibrationPage';
 import LinkingPage from '../LinkingPage/LinkingPage';
 import CalibrationEntry from '../entry/Calibration/CalibrationEntry';
-import Proposal from '@/utils/types/proposal';
 import Notification from '@/utils/types/notification';
-import PutProposal from '@/services/axios/put/putProposal/putProposal';
+import { saveValuesToOda } from '@/models/proposals/useProposalOda';
 import ButtonUserMenu from '@/components/button/UserMenu/UserMenu';
 import Alert from '@/components/alerts/standardAlert/StandardAlert';
 import TimedAlert from '@/components/alerts/timedAlert/TimedAlert';
@@ -59,11 +58,12 @@ import { useHelp } from '@/utils/help/useHelp';
 import { useNotify } from '@/utils/notify/useNotify';
 import { linkTarget } from '@/utils/autoLinking/AutoLinking';
 import useAxiosAuthClient from '@/services/axios/axiosAuthClient/axiosAuthClient';
+import useAxiosInterceptor from '@/services/axios/useAxiosInterceptor/useAxiosInterceptor';
 import { Experimental_CssVarsProvider as CssVarsProvider } from '@mui/material/styles';
 import { useTheme } from '@mui/material/styles';
-import { useProposalForm } from '@/models/proposals/useProposalForm';
+import { getProposalFormDefaults, useProposalForm } from '@/models/proposals/useProposalForm';
+import { useProposalDraftStorage } from '@/models/proposals/useProposalDraftStorage';
 import { FormProvider, useWatch } from 'react-hook-form';
-import { useCopySlicesToStore } from '@/models/proposals/useCopySlicesToStore';
 import { SensitivityService } from '@/services/sensitivityCalculator/useSensitivityService';
 
 // The height AppWrapper leaves above the page for its fixed header (its SPACER_HEADER)
@@ -95,6 +95,11 @@ const ROUTES = [
   { path: PMT[6], element: <ReviewEntry reviewType={REVIEW_TYPE.TECHNICAL} /> },
   { path: PATH[PAGE_CALIBRATION_ENTRY], element: <CalibrationEntry /> }
 ];
+
+// The pages that work on the open proposal: the proposal pages, the new-proposal page and the
+// entry pages for observations, data products and calibration
+const isEditorPath = (path: string) =>
+  NAV.includes(path) || [PATH[1], PATH[2], PATH[3], PATH[4], PATH[5]].includes(path);
 
 interface PHTPropTypes {
   themeMode: string;
@@ -132,6 +137,7 @@ export default function PHT({
   const navigate = useNavigate();
   const location = useLocation();
   const { axiosClient: authClient } = useAxiosAuthClient();
+  useAxiosInterceptor();
   const { setHelp } = useHelp();
   const { notifyError } = useNotify();
   const theme = useTheme();
@@ -151,13 +157,11 @@ export default function PHT({
     setHelp('helpText.notAvailable');
   }, [navigate]);
 
-  const getProposal = () => application.content2 as Proposal;
-
   const autoRepairAttemptedForIdRef = React.useRef<string | undefined>(undefined);
 
-  const formMethods = useProposalForm(getProposal(), { low: osdLOW, mid: osdMID });
-  const { getValues } = formMethods;
-  useCopySlicesToStore(formMethods);
+  const formMethods = useProposalForm({ low: osdLOW, mid: osdMID });
+  useProposalDraftStorage(formMethods);
+  const { getValues, reset } = formMethods;
   const prslId = useWatch({ control: formMethods.control, name: 'prslId' });
   // The pages that edit the proposal open in the form, outside which it isn't shown: the
   // proposal pages and the entry pages for observations, data products and calibration
@@ -220,20 +224,30 @@ export default function PHT({
 
     const isProposalPageTransition =
       NAV.includes(previousPath) && (NAV.includes(currentPath) || currentPath === PATH[0]);
-    const proposal = getProposal();
-
-    if (isProposalPageTransition) {
+    // A navigation that has just saved the proposal itself (e.g. after submitting it) asks for no
+    // draft save, which would put a submitted proposal back to draft.
+    // TODO remove along with this effect once the form flow moves to the URL
+    const skipDraftSave =
+      (location.state as { skipDraftSave?: boolean } | null)?.skipDraftSave === true;
+    if (isProposalPageTransition && !skipDraftSave) {
       const values = getValues();
       void (async () => {
-        const response = await PutProposal(authClient, proposal, PROPOSAL_STATUS.DRAFT, values);
-        if ('error' in response) {
-          notifyError(response.error);
+        const { error } = await saveValuesToOda(values, PROPOSAL_STATUS.DRAFT);
+        if (error) {
+          notifyError(error);
         }
       })();
     }
 
+    // Leaving the editor (for the landing page or PMT) closes the proposal. The values for the
+    // save above are taken first. This runs after the new page's own effects, so the reset can't
+    // be done by that page.
+    if (!isEditorPath(currentPath)) {
+      reset(getProposalFormDefaults());
+    }
+
     previousPathRef.current = currentPath;
-  }, [location.pathname, application.content2, authClient, notifyError, getValues]);
+  }, [location.pathname, location.state, notifyError, getValues, reset]);
 
   const mediaSizeNotSupported = () => (
     <Alert color={AlertColorTypes.Error} text={t('mediaSize.notSupported')} testId="helpPanelId" />

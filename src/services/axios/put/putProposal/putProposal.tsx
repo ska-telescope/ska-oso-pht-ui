@@ -1,42 +1,37 @@
-import {
-  OSO_SERVICES_PROPOSAL_PATH,
-  PROPOSAL_STATUS,
-  SKA_OSO_SERVICES_URL
-} from '@utils/constants.ts';
-import Proposal, { ProposalBackend } from '@utils/types/proposal.tsx';
-import { AxiosAuthClient } from '../../axiosAuthClient/axiosAuthClient.ts';
-import MappingPutProposal from './putProposalMapping.tsx';
-import { MockProposalFrontend } from './mockProposalFrontend.tsx';
-import type { ProposalType } from '@/models/proposals/proposal';
-import { mapFormToPdm } from '@/models/proposals/pdmMapper';
+import { PROPOSAL_STATUS } from '@utils/constants.ts';
+import { getUserId } from '@utils/aaa/aaaUtils.tsx';
+import { type ApiResult, handleApiError, UNKNOWN_API_ERROR } from '../../apiResult/apiResult.ts';
+import { osoApiConfiguration } from '../../generatedClient/osoApiConfig.ts';
+import type { Proposal as ProposalPDM } from '@/generated/models/proposal';
+import { PPTAPIProposalPreparationApiFactory } from '@/generated';
 import { clearProposalFormBackup } from '@/models/proposals/proposalFormBackupStorage';
 
-export function mockPutProposal() {
-  return MappingPutProposal(MockProposalFrontend, PROPOSAL_STATUS.DRAFT);
-}
-
 async function PutProposal(
-  authAxiosClient: AxiosAuthClient,
-  proposal: Proposal,
-  status?: string,
-  formValues?: ProposalType
-): Promise<ProposalBackend | { error: string }> {
+  pdm: ProposalPDM,
+  status: string = PROPOSAL_STATUS.DRAFT
+): Promise<ApiResult<ProposalPDM>> {
   try {
-    const convertedProposal = MappingPutProposal(proposal, status as string);
-    const payload = formValues ? mapFormToPdm(formValues, convertedProposal) : convertedProposal;
-    const URL_PATH = `${OSO_SERVICES_PROPOSAL_PATH}/${payload.prsl_id}`;
+    // TODO: revisit submission requirements (submitted_on / submitted_by) once the proposal
+    //  statuses have been refactored. For now the ODA needs them set on submission.
+    const submitted = status === PROPOSAL_STATUS.SUBMITTED;
+    const payload: ProposalPDM = {
+      ...pdm,
+      status: status as ProposalPDM['status'],
+      ...(submitted && { submitted_on: new Date().toISOString(), submitted_by: getUserId() })
+    };
 
-    const result = await authAxiosClient.put(`${SKA_OSO_SERVICES_URL}${URL_PATH}`, payload);
-    if (!result || !result?.data) {
-      return { error: 'error.API_UNKNOWN_ERROR' };
+    const result = await PPTAPIProposalPreparationApiFactory(
+      osoApiConfiguration
+    ).updateProposalOsoApiV17PhtPrslsPrslIdPut(payload.prsl_id as string, payload);
+    if (!result?.data) {
+      return { error: UNKNOWN_API_ERROR };
     }
-    clearProposalFormBackup(proposal.id);
-    return result.data;
-  } catch (e) {
-    if (e instanceof Error) {
-      return { error: e.message };
+    if (payload.prsl_id) {
+      clearProposalFormBackup(payload.prsl_id);
     }
-    return { error: 'error.API_UNKNOWN_ERROR' };
+    return { data: result.data };
+  } catch (err) {
+    return handleApiError(err);
   }
 }
 

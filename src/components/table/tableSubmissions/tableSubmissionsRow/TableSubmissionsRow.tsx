@@ -6,7 +6,6 @@ import ViewIcon from '@/components/icon/viewIcon/viewIcon';
 import CloneIcon from '@/components/icon/cloneIcon/cloneIcon';
 import EditIcon from '@/components/icon/editIcon/editIcon';
 import { accessUpdate, useInitializeAccessStore } from '@/utils/aaa/aaaUtils';
-import Proposal from '@/utils/types/proposal';
 import { NOT_SPECIFIED, PROPOSAL_STATUS } from '@/utils/constants';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import { ProposalAccess } from '@/utils/types/proposalAccess';
@@ -15,7 +14,6 @@ import { presentDateTime, presentLatex } from '@/utils/present/present';
 interface TableSubmissionsRowProps {
   item: any;
   index: number;
-  proposal: Proposal;
   editClicked?: Function;
   cloneClicked?: Function;
   viewClicked?: Function;

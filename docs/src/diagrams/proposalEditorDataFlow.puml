@@ -1,5 +1,6 @@
 @startuml proposalEditorDataFlow
-' Proposal editor: data flow from creating a proposal to saving, refreshing and submitting it.
+' Proposal editor: data flow from creating or opening a proposal to saving, refreshing and
+' submitting it. Shows the target design, which is not fully implemented yet.
 ' Lifelines are where the data is held; arrows are how it moves and is transformed.
 
 hide footbox
@@ -7,6 +8,7 @@ skinparam sequenceMessageAlign center
 skinparam noteBackgroundColor #FEFECE
 
 actor User
+participant "URL" as Url
 participant "formState\n(ProposalFormInput)" as Form
 database "localStorage\n(proposal-scoped backup)" as Backup
 database "backend\n(proposal PDM)" as Backend
@@ -18,8 +20,23 @@ Form -> Backend : toPdm(values), POST
 
 alt created
   Backend --> Form : new proposal\nfromPdm(pdm), reset form
+  Form -> Backup : store ProposalFormInput
+  Form -> Url : editor URL with prsl_id
 else POST failed
   Form --> User : error message\n(stays on the Title page)
+end
+
+== Open ==
+
+User -> Form : open proposal from the landing page
+Form -> Backend : GET
+
+alt fetched
+  Backend --> Form : proposal\nfromPdm(pdm), reset form
+  Form -> Backup : store ProposalFormInput
+  Form -> Url : editor URL with prsl_id
+else fetch failed
+  Form --> User : "Something went wrong retrieving\nproposal with ID <prsl_id>"
 end
 
 == Editing ==
@@ -47,7 +64,8 @@ end
 
 == Refresh ==
 
-User -> Form : open editor URL with proposal ID
+User -> Url : open editor URL with proposal ID
+Url --> Form : proposal ID
 Form -> Backend : check update access, GET
 
 alt fetched
@@ -56,8 +74,8 @@ alt fetched
     Backup --> Form : load backup for proposal ID
     Form -> Form : apply ProposalFormInput on top
   end
-else fetch failed
-  Form --> User : "Something went wrong retrieving\nproposal with ID <prsl_id>"
+else access check or fetch failed
+  Form --> User : error message
 end
 
 ... more input and saves ...
