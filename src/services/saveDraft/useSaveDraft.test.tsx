@@ -253,5 +253,15 @@ describe('useSaveDraft', () => {
     test('is false before the proposal has an id', () => {
       expect(renderWith({ id: null }).isSavePage(PAGE_TEAM)).toBe(false);
     });
+
+    test('is false when there is no proposal', () => {
+      storageObject.useStore = () =>
+        ({
+          ...completeMockStore,
+          application: { ...completeMockStore.application, content2: null }
+        }) as unknown as ReturnType<typeof originalUseStore>;
+      const { isSavePage } = renderHook(() => useSaveDraft()).result.current;
+      expect(isSavePage(PAGE_TEAM)).toBe(false);
+    });
   });
 });

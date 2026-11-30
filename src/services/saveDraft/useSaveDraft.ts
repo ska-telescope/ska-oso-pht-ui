@@ -74,8 +74,10 @@ export function useSaveDraft() {
   // TODO: Get the proposal from the new form context
   const proposal = application.content2 as Proposal;
 
-  // Saving is offered on the proposal pages, once there is a proposal
+  // Saving is offered on the proposal pages, once there is a proposal. The landing page clears the
+  // proposal to null
   const isSavePage = (pageNo: number) =>
+    proposal != null &&
     proposal.id !== null &&
     (isSV ? STATUS_ARRAY_PAGES_SV : STATUS_ARRAY_PAGES_PROPOSAL).includes(pageNo);
 
