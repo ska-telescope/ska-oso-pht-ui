@@ -2,12 +2,13 @@
 import { FormProvider, UseFormReturn } from 'react-hook-form';
 import { ProposalType } from '@/models/proposals/proposal';
 import { useProposalForm } from '@/models/proposals/useProposalForm';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as papaModule from 'papaparse';
 import TargetFileImport from './TargetFileImport';
 import {
   getTargetsSchema,
+  newTarget,
   RADIAL_MOTION_TYPE,
   REFERENCE_COORDINATE_KIND,
   ReferenceCoordinateKind
@@ -163,6 +164,71 @@ describe('TargetFileImport', () => {
     screen.getByTestId('csvUpload').click();
 
     expect(notifyErrorMock).toHaveBeenCalled();
+  });
+
+  // Parses the rows given, as the file's rows under its header
+  const importRows = (fields: string[], data: Record<string, string>[]) => {
+    getParseMock().mockImplementation((_file, opts: any) => {
+      opts.complete({ meta: { fields }, data });
+    });
+    screen.getByTestId('csvUpload').click();
+  };
+
+  it('leaves out the rows that are not valid targets, and imports the rest', () => {
+    renderImport(REFERENCE_COORDINATE_KIND.ICRS);
+    importRows(
+      ['name', 'ra', 'dec'],
+      [
+        { name: 'Good', ra: '12:00:00', dec: '-45:00:00' },
+        { name: 'Bad RA', ra: '25:00:00', dec: '-45:00:00' },
+        { name: 'No Dec', ra: '12:00:00', dec: '' }
+      ]
+    );
+
+    expect(form.getValues('targets').map((target) => target.name)).toEqual(['Good']);
+    expect(notifyErrorMock).toHaveBeenCalled();
+    expect(notifySuccessMock).not.toHaveBeenCalled();
+  });
+
+  it("leaves out a row repeating a target's name, ignoring case", () => {
+    renderImport(REFERENCE_COORDINATE_KIND.ICRS);
+    act(() => {
+      form.setValue('targets', [
+        { ...newTarget('existing', REFERENCE_COORDINATE_KIND.ICRS), name: 'M2' }
+      ]);
+    });
+    importRows(
+      ['name', 'ra', 'dec'],
+      [
+        { name: 'm2', ra: '12:00:00', dec: '-45:00:00' },
+        { name: 'M3', ra: '12:00:00', dec: '-45:00:00' },
+        { name: 'm3', ra: '13:00:00', dec: '-40:00:00' }
+      ]
+    );
+
+    expect(form.getValues('targets').map((target) => target.name)).toEqual(['M2', 'M3']);
+    expect(notifyErrorMock).toHaveBeenCalled();
+  });
+
+  it('leaves out a Galactic row with an empty coordinate, rather than reading it as 0', () => {
+    renderImport(REFERENCE_COORDINATE_KIND.GALACTIC);
+    importRows(
+      ['name', 'longitude', 'latitude'],
+      [{ name: 'NoLat', longitude: '20', latitude: '' }]
+    );
+
+    expect(form.getValues('targets')).toEqual([]);
+    expect(notifyErrorMock).toHaveBeenCalled();
+  });
+
+  it('imports the names and coordinates trimmed', () => {
+    renderImport(REFERENCE_COORDINATE_KIND.ICRS);
+    importRows(['name', 'ra', 'dec'], [{ name: ' Spaced ', ra: ' 12:00:00 ', dec: '-45:00:00' }]);
+
+    expect(form.getValues('targets')[0]).toMatchObject({
+      name: 'Spaced',
+      referenceCoordinate: { raStr: '12:00:00', decStr: '-45:00:00' }
+    });
   });
 
   it('Parser error callback', () => {

@@ -6,6 +6,7 @@ import Papa from 'papaparse';
 import { ProposalType } from '@/models/proposals/proposal';
 import { UPLOAD_MAX_WIDTH_CSV, NOTIFICATION_DELAY_IN_SECONDS } from '../../../../utils/constants';
 import {
+  getUniqueTargetSchema,
   newTarget,
   REFERENCE_COORDINATE_KIND,
   ReferenceCoordinateKind,
@@ -20,6 +21,12 @@ interface TargetFileImportProps {
   referenceCoordinateType: ReferenceCoordinateKind;
 }
 
+// A row of the file, by its header. A value missing from a row is undefined.
+type CsvRow = { name?: string; ra?: string; dec?: string; longitude?: string; latitude?: string };
+
+// A coordinate left empty is null, so the schema finds it missing rather than 0
+const numberOrNull = (text?: string) => (text?.trim() ? Number(text) : null);
+
 export default function TargetFileImport({ referenceCoordinateType }: TargetFileImportProps) {
   const { t } = useScopedTranslation();
   const { notifyError, notifySuccess } = useNotify();
@@ -32,25 +39,25 @@ export default function TargetFileImport({ referenceCoordinateType }: TargetFile
     setHelp('targetImport.help');
   }, []);
 
-  // A new target's defaults, with the file's name and coordinates
-  const AddTheTargetGalactic = (
-    name: string,
-    latitude: string,
-    longitude: string
-  ): TargetInput => ({
+  // A new target's defaults, with the row's name and coordinates
+  const galacticTarget = (row: CsvRow): TargetInput => ({
     ...newTarget(generateTargetId(), REFERENCE_COORDINATE_KIND.GALACTIC),
-    name,
+    name: row.name ?? '',
     referenceCoordinate: {
       kind: REFERENCE_COORDINATE_KIND.GALACTIC,
-      l: Number(longitude),
-      b: Number(latitude)
+      l: numberOrNull(row.longitude),
+      b: numberOrNull(row.latitude)
     }
   });
 
-  const AddTheTargetEquatorial = (name: string, ra: string, dec: string): TargetInput => ({
+  const icrsTarget = (row: CsvRow): TargetInput => ({
     ...newTarget(generateTargetId(), REFERENCE_COORDINATE_KIND.ICRS),
-    name,
-    referenceCoordinate: { kind: REFERENCE_COORDINATE_KIND.ICRS, raStr: ra, decStr: dec }
+    name: row.name ?? '',
+    referenceCoordinate: {
+      kind: REFERENCE_COORDINATE_KIND.ICRS,
+      raStr: row.ra ?? '',
+      decStr: row.dec ?? ''
+    }
   });
 
   const isSameHeader = (header1: any, header2: string[]) => {
@@ -65,47 +72,32 @@ export default function TargetFileImport({ referenceCoordinateType }: TargetFile
       Papa.parse(theFile, {
         header: true,
         skipEmptyLines: true,
-        complete: (result: { meta: { fields?: any }; data: any[] }) => {
+        complete: (result: { meta: { fields?: any }; data: CsvRow[] }) => {
           setUploadButtonStatus(FileUploadStatus.PENDING);
           try {
-            let errorInRows = false;
-            let targets: TargetInput[];
-            if (referenceCoordinateType === REFERENCE_COORDINATE_KIND.ICRS) {
-              if (!isSameHeader(result.meta.fields, validEquatorialCsvHeader))
-                throw t('uploadCsvBtn.uploadErrorEquatorialNotValidMsg');
-              targets = result.data.reduce(
-                (result: TargetInput[], target: { name: string; ra: string; dec: string }) => {
-                  if (target.name && target.ra && target.dec) {
-                    result.push(AddTheTargetEquatorial(target.name, target.ra, target.dec));
-                  } else {
-                    errorInRows = true;
-                  }
-                  return result;
-                },
-                []
+            const isICRS = referenceCoordinateType === REFERENCE_COORDINATE_KIND.ICRS;
+            if (isICRS && !isSameHeader(result.meta.fields, validEquatorialCsvHeader))
+              throw t('uploadCsvBtn.uploadErrorEquatorialNotValidMsg');
+            if (!isICRS && !isSameHeader(result.meta.fields, validGalacticCsvHeader))
+              throw t('uploadCsvBtn.uploadErrorGalacticNotValidMsg');
+
+            const existing = form.getValues('targets') ?? [];
+            const imported: TargetInput[] = [];
+            const invalidLines: number[] = [];
+            result.data.forEach((row, index) => {
+              const parsed = getUniqueTargetSchema([...existing, ...imported]).safeParse(
+                isICRS ? icrsTarget(row) : galacticTarget(row)
               );
-            } else {
-              if (!isSameHeader(result.meta.fields, validGalacticCsvHeader))
-                throw t('uploadCsvBtn.uploadErrorGalacticNotValidMsg');
-              targets = result.data.reduce(
-                (
-                  result: TargetInput[],
-                  target: { name: string; latitude: string; longitude: string }
-                ) => {
-                  if (target.name && target.latitude && target.longitude) {
-                    result.push(
-                      AddTheTargetGalactic(target.name, target.latitude, target.longitude)
-                    );
-                  } else {
-                    errorInRows = true;
-                  }
-                  return result;
-                },
-                []
-              );
-            }
-            form.setValue('targets', [...(form.getValues('targets') ?? []), ...targets]);
-            if (errorInRows) throw t('uploadCsvBtn.uploadErrorPartialMsg');
+              if (parsed.success) {
+                imported.push(parsed.data);
+              } else {
+                invalidLines.push(index + 2);
+              }
+            });
+
+            form.setValue('targets', [...existing, ...imported]);
+            if (invalidLines.length > 0)
+              throw t('uploadCsvBtn.uploadErrorPartialMsg', { lines: invalidLines.join(', ') });
             setUploadButtonStatus(FileUploadStatus.OK);
             notifySuccess(t('uploadCsvBtn.uploadSuccessMsg'), NOTIFICATION_DELAY_IN_SECONDS);
           } catch (e) {

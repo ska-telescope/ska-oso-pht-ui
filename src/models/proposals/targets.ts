@@ -172,6 +172,30 @@ export function getTargetsSchema() {
   return z.array(getTargetSchema());
 }
 
+const isSameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+/**
+ * A target with the proposal's rules, and a name, ignoring case, that no other of `targets` has.
+ * A target with the same ID is the target itself. A solar system object's name is chosen in its
+ * coordinates, so a repeated one is shown there too.
+ */
+export function getUniqueTargetSchema(targets: TargetInput[]) {
+  return getTargetSchema().superRefine((target, ctx) => {
+    const name = target.name.trim();
+    const repeated = targets.some(
+      (other) => other.id !== target.id && isSameName(other.name, name)
+    );
+    if (!repeated) {
+      return;
+    }
+    const message = phtTranslations.addTarget.error;
+    ctx.addIssue({ code: 'custom', path: ['name'], message });
+    if (target.referenceCoordinate.kind === REFERENCE_COORDINATE_KIND.SPECIAL) {
+      ctx.addIssue({ code: 'custom', path: ['referenceCoordinate', 'name'], message });
+    }
+  });
+}
+
 // A target as the form holds it, which can be invalid
 export type TargetInput = z.input<ReturnType<typeof getTargetSchema>>;
 

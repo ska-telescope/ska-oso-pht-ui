@@ -15,7 +15,6 @@ import AddButton from '@/components/button/Add/Add';
 import CancelButton from '@/components/button/Cancel/Cancel';
 import AlertDialog from '@/components/alerts/alertDialog/AlertDialog';
 import { NOTIFICATION_DELAY_IN_SECONDS } from '@/utils/constants';
-import phtTranslations from '@/locales/en/pht.json';
 import { generateTargetId, leadZero } from '@/utils/helpers';
 import { useNotify } from '@/utils/notify/useNotify';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
@@ -23,40 +22,16 @@ import { linkTarget } from '@/utils/autoLinking/AutoLinking';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import { ProposalType } from '@/models/proposals/proposal';
 import {
-  getTargetSchema,
+  getUniqueTargetSchema,
   newTarget,
   REFERENCE_COORDINATE_KIND,
   TargetInput
 } from '@/models/proposals/targets';
 import TargetView, { TargetsForm } from '@/pages/TargetPage/TargetView';
 
-const isSameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
-
-/**
- * One target with the proposal's rules, and a name not used by another of the proposal's targets.
- * A solar system object's name is chosen in its coordinates, so a repeated one is shown there too.
- */
+/** One target, whose name another of the proposal's targets can't have. */
 export const getEntrySchema = (targets: TargetInput[]) =>
-  z.object({
-    targets: z
-      .array(
-        getTargetSchema().superRefine((entry, ctx) => {
-          const name = entry.name.trim();
-          const repeated = targets.some(
-            (other) => other.id !== entry.id && isSameName(other.name, name)
-          );
-          if (!repeated) {
-            return;
-          }
-          const message = phtTranslations.addTarget.error;
-          ctx.addIssue({ code: 'custom', path: ['name'], message });
-          if (entry.referenceCoordinate.kind === REFERENCE_COORDINATE_KIND.SPECIAL) {
-            ctx.addIssue({ code: 'custom', path: ['referenceCoordinate', 'name'], message });
-          }
-        })
-      )
-      .length(1)
-  });
+  z.object({ targets: z.array(getUniqueTargetSchema(targets)).length(1) });
 
 // A new ICRS target, as the entry starts with
 const emptyEntry = () => newTarget(generateTargetId(), REFERENCE_COORDINATE_KIND.ICRS);
