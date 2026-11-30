@@ -151,8 +151,6 @@ export default function PHT({
       navigate(PATH[0]);
     }
   }, []);
-  const loggedIn = isLoggedIn();
-
   React.useEffect(() => {
     setHelp('helpText.notAvailable');
   }, [navigate]);
@@ -168,9 +166,9 @@ export default function PHT({
   const isEditing =
     NAV.includes(location.pathname) ||
     [PATH[2], PATH[3], PATH[4], PATH[5]].includes(location.pathname);
-  useProposalFormBackup(formMethods, getProposal()?.id);
+  useProposalFormBackup(formMethods, prslId);
 
-  const editorProposalId = getProposal()?.id;
+  const editorProposalId = prslId;
   const proposalIdFromUrl =
     new URLSearchParams(location.search).get(PROPOSAL_ID_QUERY_PARAM) ??
     (NAV.includes(location.pathname) ? editorProposalId : null);

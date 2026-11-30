@@ -212,7 +212,7 @@ describe('<PHT />', () => {
       expect(mockNavigate).toHaveBeenCalledWith(
         {
           pathname: NAV[0],
-          search: `?${PROPOSAL_ID_QUERY_PARAM}=prsl-123`
+          search: `?${PROPOSAL_ID_QUERY_PARAM}=prp-123`
         },
         { replace: true }
       );
