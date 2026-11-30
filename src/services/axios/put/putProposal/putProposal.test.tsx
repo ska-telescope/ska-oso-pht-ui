@@ -13,16 +13,17 @@ import {
   PROPOSAL_SUBTYPE,
   PROPOSAL_TYPE
 } from '@utils/constants.ts';
-import { ProposalBackend } from '@utils/types/proposal.tsx';
+import Proposal, { ProposalBackend } from '@utils/types/proposal.tsx';
 import { MockProposalFrontend, MockProposalFrontendZoom } from './mockProposalFrontend.tsx';
 import { MockProposalBackend, MockProposalBackendZoom } from './mockProposalBackend.tsx';
-import PutProposal, { mockPutProposal } from './putProposal.tsx';
+import PutProposal, { mockPutProposal, preparePutProposal } from './putProposal.tsx';
 import MappingPutProposal, {
   getObservationTypeDetails,
   getReferenceCoordinate,
   mapCalibrationStrategyToBackend
 } from './putProposalMapping.tsx';
 import { CalibrationStrategy } from '@utils/types/calibrationStrategy.tsx';
+import type { ProposalType } from '@/models/proposals/proposal';
 
 // The form's other slices match the proposal being saved, as they do when seeded from the store
 const formSlices = getProposalFormValues(MockProposalFrontend);
@@ -206,6 +207,49 @@ describe('PutProposal Service', () => {
     mockedAuthClient.put.mockResolvedValue(null);
     const result = await PutProposal(mockedAuthClient, MockProposalFrontend, PROPOSAL_STATUS.DRAFT);
     expect(result).toStrictEqual({ error: 'error.API_UNKNOWN_ERROR' });
+  });
+
+  describe('preparePutProposal', () => {
+    test('builds the request when prepared, and sends that request when asked', async () => {
+      mockedAuthClient.put.mockResolvedValue({ data: MockProposalBackend });
+      const values: ProposalType = {
+        ...formSlices,
+        title: 'Title when prepared',
+        proposalType: { type: PROPOSAL_TYPE.STANDARD, subTypes: [] }
+      };
+
+      const send = preparePutProposal(
+        mockedAuthClient,
+        MockProposalFrontend,
+        PROPOSAL_STATUS.DRAFT,
+        values
+      );
+      // Later edits to the form, at the top level and inside a nested value
+      values.title = 'Title when sent';
+      values.proposalType.type = PROPOSAL_TYPE.KEY_SCIENCE;
+      expect(mockedAuthClient.put).not.toHaveBeenCalled();
+
+      await expect(send()).resolves.toEqual(MockProposalBackend);
+      expect(mockedAuthClient.put).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({
+          proposal_info: expect.objectContaining({
+            title: 'Title when prepared',
+            proposal_type: expect.objectContaining({ main_type: PROPOSAL_TYPE.STANDARD })
+          })
+        })
+      );
+    });
+
+    test('gives the error of a request it could not build, without sending anything', async () => {
+      const send = preparePutProposal(
+        mockedAuthClient,
+        null as unknown as Proposal,
+        PROPOSAL_STATUS.DRAFT
+      );
+      await expect(send()).resolves.toEqual({ error: expect.any(String) });
+      expect(mockedAuthClient.put).not.toHaveBeenCalled();
+    });
   });
 });
 

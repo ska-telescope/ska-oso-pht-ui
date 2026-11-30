@@ -8,7 +8,7 @@ import { useProposalSnapshot } from './useProposalSnapshot';
 /** Saves the proposal being edited as a draft. A failed save shows its error; a successful one
  * records when it was saved. */
 export function useSaveDraft() {
-  const { saveToOda } = useProposalOda();
+  const { prepareSaveToOda } = useProposalOda();
   const { proposal, takeSnapshot } = useProposalSnapshot();
   const { notifyError } = useNotify();
   // Every caller (Save button, timer, navigation) shares the provider's queue
@@ -22,8 +22,9 @@ export function useSaveDraft() {
       return Promise.resolve(false);
     }
     const { proposal: saved, values } = takeSnapshot();
+    const send = prepareSaveToOda(saved, PROPOSAL_STATUS.DRAFT, values);
     return queue.enqueue(saved.id, async () => {
-      const response = await saveToOda(saved, PROPOSAL_STATUS.DRAFT, values);
+      const response = await send();
       if (!response || 'error' in response) {
         notifyError(response?.error ?? 'An unknown error occurred');
         return false;

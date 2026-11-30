@@ -3,7 +3,7 @@ import { useFormContext, UseFormReturn } from 'react-hook-form';
 import Proposal, { ProposalBackend } from '@utils/types/proposal.tsx';
 import { PROPOSAL_STATUS } from '@utils/constants.ts';
 import { GetProposalPdm, mapping } from '@services/axios/get/getProposal/getProposal';
-import PutProposal from '@services/axios/put/putProposal/putProposal';
+import PutProposal, { preparePutProposal } from '@services/axios/put/putProposal/putProposal';
 import useAxiosAuthClient from '@/services/axios/axiosAuthClient/axiosAuthClient';
 import { ProposalType } from './proposal';
 import { mapPdmToForm } from './pdmMapper';
@@ -55,13 +55,21 @@ export function useProposalOda() {
   const saveToOda = React.useCallback(
     (
       proposal: Proposal,
-      status: string = PROPOSAL_STATUS.DRAFT,
-      // Defaults to the form as it is now; pass values read earlier to save that snapshot instead
-      values: ProposalType | undefined = form?.getValues()
+      status: string = PROPOSAL_STATUS.DRAFT
     ): Promise<ProposalBackend | { error: string }> =>
-      PutProposal(authClient, proposal, status, values),
+      PutProposal(authClient, proposal, status, form?.getValues()),
     [authClient, form]
   );
 
-  return { loadFromOda, saveToOda };
+  const prepareSaveToOda = React.useCallback(
+    (
+      proposal: Proposal,
+      status: string,
+      values: ProposalType | undefined
+    ): (() => Promise<ProposalBackend | { error: string }>) =>
+      preparePutProposal(authClient, proposal, status, values),
+    [authClient]
+  );
+
+  return { loadFromOda, saveToOda, prepareSaveToOda };
 }

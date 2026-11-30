@@ -8,6 +8,14 @@ import { useSaveDraft } from './useSaveDraft';
 import { createWriteQueue, WriteQueue } from './writeQueue';
 
 const mockSaveToOda = vi.hoisted(() => vi.fn());
+// Prepares a save and gives its send, which calls mockSaveToOda with what was prepared
+const mockPrepareSaveToOda = vi.hoisted(() =>
+  vi.fn(
+    (...args: unknown[]) =>
+      () =>
+        mockSaveToOda(...args)
+  )
+);
 // The provider's queue and submitted proposals, shared by both hooks; each test gets fresh ones
 const mockWriter = vi.hoisted(() => ({
   queue: undefined as unknown as WriteQueue<boolean>,
@@ -16,7 +24,7 @@ const mockWriter = vi.hoisted(() => ({
 }));
 
 vi.mock('@/models/proposals/useProposalOda', () => ({
-  useProposalOda: () => ({ saveToOda: mockSaveToOda })
+  useProposalOda: () => ({ prepareSaveToOda: mockPrepareSaveToOda })
 }));
 
 vi.mock('./ProposalWriterContext', () => ({
@@ -67,6 +75,12 @@ describe('useSubmitProposal', () => {
 
     await Promise.resolve();
     expect(mockSaveToOda).toHaveBeenCalledOnce();
+    // The submission is prepared straight away, while it waits to be sent
+    expect(mockPrepareSaveToOda).toHaveBeenLastCalledWith(
+      proposal,
+      PROPOSAL_STATUS.SUBMITTED,
+      undefined
+    );
     // e.g. leaving the page after submitting
     await expect(saveDraft()).resolves.toBe(false);
 

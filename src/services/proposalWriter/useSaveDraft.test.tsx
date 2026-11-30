@@ -11,6 +11,14 @@ import { PROPOSAL_STATUS } from '@/utils/constants';
 
 const mockNotifyError = vi.hoisted(() => vi.fn());
 const mockSaveToOda = vi.hoisted(() => vi.fn());
+// Prepares a save and gives its send, which calls mockSaveToOda with what was prepared
+const mockPrepareSaveToOda = vi.hoisted(() =>
+  vi.fn(
+    (...args: unknown[]) =>
+      () =>
+        mockSaveToOda(...args)
+  )
+);
 // The provider's queue, submitted proposals and save recording; each test gets fresh ones
 const mockWriter = vi.hoisted(() => ({
   queue: undefined as unknown as WriteQueue<boolean>,
@@ -23,7 +31,7 @@ vi.mock('@/utils/notify/useNotify', () => ({
 }));
 
 vi.mock('@/models/proposals/useProposalOda', () => ({
-  useProposalOda: () => ({ saveToOda: mockSaveToOda })
+  useProposalOda: () => ({ prepareSaveToOda: mockPrepareSaveToOda })
 }));
 
 vi.mock('./ProposalWriterContext', () => ({
@@ -131,6 +139,28 @@ describe('useSaveDraft', () => {
         PROPOSAL_STATUS.DRAFT,
         undefined
       );
+    });
+
+    test('prepares a save when it is asked for, and sends it when its turn comes', async () => {
+      let finishFirst: (value: object) => void = () => {};
+      mockSaveToOda
+        .mockReturnValueOnce(new Promise((resolve) => (finishFirst = resolve)))
+        .mockResolvedValueOnce({ prsl_id: 'prsl-1' });
+      const first = renderWith().saveDraft();
+      const second = renderWith({ title: 'Newer title' }).saveDraft();
+
+      expect(mockPrepareSaveToOda).toHaveBeenCalledTimes(2);
+      expect(mockPrepareSaveToOda).toHaveBeenLastCalledWith(
+        expect.objectContaining({ title: 'Newer title' }),
+        PROPOSAL_STATUS.DRAFT,
+        undefined
+      );
+      expect(mockSaveToOda).toHaveBeenCalledOnce();
+
+      finishFirst({ prsl_id: 'prsl-1' });
+      await first;
+      await second;
+      expect(mockSaveToOda).toHaveBeenCalledTimes(2);
     });
 
     test('saves the form as it was when the save was asked for, not when it runs', async () => {

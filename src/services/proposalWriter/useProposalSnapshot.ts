@@ -14,7 +14,8 @@ export function useProposalSnapshot() {
   const proposal = application.content2 as Proposal;
 
   // A write takes a snapshot of the form state when it is requested, as it may wait in the queue
-  // while the form moves on. The snapshot holds the store's proposal and a copy of the form values.
+  // while the form moves on. The snapshot holds the store's proposal and the form values, which the
+  // write builds its request from straight away.
   const takeSnapshot = (): ProposalSnapshot => ({ proposal, values: form?.getValues() });
 
   return { proposal, takeSnapshot };

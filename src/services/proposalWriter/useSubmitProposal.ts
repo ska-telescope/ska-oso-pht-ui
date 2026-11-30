@@ -8,7 +8,7 @@ type SubmitResponse = ProposalBackend | { error: string };
 
 /** Submits the proposal being edited. */
 export function useSubmitProposal() {
-  const { saveToOda } = useProposalOda();
+  const { prepareSaveToOda } = useProposalOda();
   const { takeSnapshot } = useProposalSnapshot();
   const { queue, submitted } = useProposalWriter();
 
@@ -17,13 +17,14 @@ export function useSubmitProposal() {
   const submitProposal = async (): Promise<SubmitResponse> => {
     const { proposal, values } = takeSnapshot();
     const proposalId = proposal.id;
+    const send = prepareSaveToOda(proposal, PROPOSAL_STATUS.SUBMITTED, values);
     submitted.add(proposalId);
     queue.cancelWaiting(proposalId, false);
 
     let response: SubmitResponse = { error: 'An unknown error occurred' };
     try {
       await queue.enqueue(proposalId, async () => {
-        response = await saveToOda(proposal, PROPOSAL_STATUS.SUBMITTED, values);
+        response = await send();
         return !!response && !('error' in response);
       });
     } finally {
