@@ -11,7 +11,7 @@ import { useProposalOda } from '@/models/proposals/useProposalOda';
 import { ProposalType } from '@/models/proposals/proposal';
 import { useNotify } from '@/utils/notify/useNotify';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
-import phtTranslations from '../../../public/locales/en/pht.json';
+import phtTranslations from '@/locales/en/pht.json';
 import { useLastSaved } from './LastSavedContext';
 
 type Save = () => Promise<boolean>;

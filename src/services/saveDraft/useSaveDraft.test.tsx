@@ -6,7 +6,7 @@ import { storageObject } from '@utils/storage/store';
 import completeMockStore from '@utils/MockStore';
 import { useSaveDraft } from './useSaveDraft';
 import { ProposalType } from '@/models/proposals/proposal';
-import phtTranslations from '../../../public/locales/en/pht.json';
+import phtTranslations from '@/locales/en/pht.json';
 import { PAGE_LANDING, PAGE_LINKING, PAGE_TEAM, PROPOSAL_STATUS } from '@/utils/constants';
 
 const mockNotifyError = vi.hoisted(() => vi.fn());

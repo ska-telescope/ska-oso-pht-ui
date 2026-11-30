@@ -13,7 +13,7 @@ import * as proposalForm from '@/models/proposals/useProposalForm';
 const mockNavigate = vi.fn();
 const mockSetHelp = vi.fn();
 const mockPathname = { current: PATH[0] };
-const mockApplicationContent2 = { current: { id: 'prsl-123' } as any };
+const mockApplicationContent2 = { current: { id: 'prp-123' } as any };
 const mockApplicationContent5 = { current: { message: '', level: '', delay: 0 } as any };
 
 vi.mock('react-router', () => ({
@@ -47,7 +47,7 @@ vi.mock('@utils/storage/store', () => ({
 }));
 
 vi.mock('@/services/axios/put/putProposal/putProposal', () => ({
-  default: vi.fn().mockResolvedValue({ id: 'prsl-123' })
+  default: vi.fn().mockResolvedValue({ id: 'prp-123' })
 }));
 
 vi.mock('@/services/axios/axiosAuthClient/axiosAuthClient', () => ({
@@ -110,7 +110,7 @@ const fullProps = {
 
 const { mockProposal, mockUpdateAppContent2 } = vi.hoisted(() => ({
   mockProposal: {
-    id: 'prsl-t0001-20250101-00001',
+    id: 'prp-123',
     scienceCategory: null,
     abstract: 'Test abstract',
     targets: [{ id: 1, name: 'Target 1' }],
@@ -166,7 +166,7 @@ describe('<PHT />', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockPathname.current = PATH[0];
-    mockApplicationContent2.current = { id: 'prsl-123' };
+    mockApplicationContent2.current = { id: 'prp-123' };
     mockApplicationContent5.current = { message: '', level: '', delay: 0 };
   });
 
@@ -175,9 +175,10 @@ describe('<PHT />', () => {
   });
 
   test('shows the submission ID and when it was last saved in the footer', () => {
-    mockApplicationContent2.current = { id: 'prsl-123', lastUpdated: '2026-11-20T09:00:00Z' };
+    mockApplicationContent2.current = { id: 'prp-123', lastUpdated: '2026-11-20T09:00:00Z' };
+    mockPathname.current = NAV[0];
     renderPHT();
-    expect(screen.getByTestId('app-wrapper')).toHaveTextContent('Submission ID: prsl-123');
+    expect(screen.getByTestId('app-wrapper')).toHaveTextContent('Submission ID: prp-123');
     expect(screen.getByTestId('lastSaved')).toBeInTheDocument();
   });
 
@@ -198,7 +199,7 @@ describe('<PHT />', () => {
     async (abstract) => {
       const formSpy = vi.spyOn(proposalForm, 'useProposalForm');
       try {
-        mockApplicationContent2.current = { id: 'prsl-123', abstract: 'Stale store summary' };
+        mockApplicationContent2.current = { id: 'prp-123', abstract: 'Stale store summary' };
         mockPathname.current = NAV[2];
         const { rerenderPHT } = renderPHT();
         const form = formSpy.mock.results[formSpy.mock.results.length - 1].value;
@@ -211,7 +212,7 @@ describe('<PHT />', () => {
 
         await waitFor(() => {
           expect(mockUpdateAppContent2).toHaveBeenCalledWith(
-            expect.objectContaining({ id: 'prsl-123', abstract })
+            expect.objectContaining({ id: 'prp-123', abstract })
           );
         });
       } finally {
@@ -240,10 +241,9 @@ describe('<PHT /> auto-repair for a linked target with no observation', () => {
 
     expect(vi.mocked(linkTarget)).toHaveBeenCalledWith(
       mockProposal.targets[0],
-      expect.any(Function),
-      expect.any(Function),
       expect.objectContaining({ getValues: expect.any(Function) }),
-      {}
+      {},
+      null
     );
   });
 

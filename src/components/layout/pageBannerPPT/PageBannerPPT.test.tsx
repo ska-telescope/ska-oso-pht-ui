@@ -22,7 +22,8 @@ vi.mock('@/services/saveDraft/useSaveDraft', () => ({
 }));
 
 vi.mock('react-router', () => ({
-  useNavigate: () => vi.fn()
+  useNavigate: () => vi.fn(),
+  useLocation: () => ({ pathname: '/' })
 }));
 
 vi.mock('@ska-telescope/ska-login-page', () => ({
