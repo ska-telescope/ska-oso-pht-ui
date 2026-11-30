@@ -52,9 +52,8 @@ function useSaveOnNavigation(saveDraft: SaveDraft, onSavePage: boolean, pathname
  */
 export function AutoSaveService() {
   const { pathname } = useLocation();
-  const { saveDraft, isSavePage } = useSaveDraft();
-  // NAV holds the proposal pages' routes in page number order; any other route gives -1
-  const onSavePage = isSavePage(NAV.indexOf(pathname));
+  const { saveDraft } = useSaveDraft();
+  const onSavePage = NAV.includes(pathname);
 
   useSaveOnTimer(saveDraft, onSavePage);
   useSaveOnNavigation(saveDraft, onSavePage, pathname);

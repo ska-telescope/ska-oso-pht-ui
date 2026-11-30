@@ -66,7 +66,7 @@ export default function PageBannerPPT({
   );
 
   const { axiosClient: authClient } = useAxiosAuthClient();
-  const { saveDraft, isSavePage, isSaveBlocked } = useSaveDraft();
+  const { saveDraft, canSaveDraft } = useSaveDraft();
   const { submitProposal } = useSubmitProposal();
   const { notifyError, notifySuccess } = useNotify();
 
@@ -175,8 +175,8 @@ export default function PageBannerPPT({
         {!backPage && <HomeButton />}
       </Grid>
       <Grid>
-        {!isNewProposal && isSavePage(pageNo) && (
-          <SaveButton testId={'saveBtn'} disabled={isSaveBlocked()} action={handleSave} />
+        {!isNewProposal && pages.includes(pageNo) && (
+          <SaveButton testId={'saveBtn'} disabled={!canSaveDraft} action={handleSave} />
         )}
       </Grid>
     </Grid>

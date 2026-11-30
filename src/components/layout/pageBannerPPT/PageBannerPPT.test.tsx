@@ -16,8 +16,7 @@ vi.mock('@/utils/notify/useNotify', () => ({
 vi.mock('@/services/proposalWriter/useSaveDraft', () => ({
   useSaveDraft: () => ({
     saveDraft: mockSaveDraft,
-    isSavePage: () => true,
-    isSaveBlocked: () => false
+    canSaveDraft: true
   })
 }));
 

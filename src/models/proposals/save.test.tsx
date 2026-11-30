@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { observationInfoToSave } from './save';
+import { isDraftSaveable, observationInfoToSave } from './save';
+import phtTranslations from '@/locales/en/pht.json';
 import {
   newSvObservation,
   observationsToPdm,
@@ -121,5 +122,33 @@ describe('observationInfoToSave', () => {
     expect(saved.dataProducts.map((dp) => dp.data_product_id)).toEqual(['dp1']);
     expect(saved.links).toEqual([link('o1', 'dp1')]);
     expect(saved.calibrationStrategy).toEqual([strategy('o1')]);
+  });
+});
+
+describe('isDraftSaveable', () => {
+  const proposal = { id: 'prsl-1', title: 'A title', abstract: 'An abstract' };
+  const maxTitleWords = Number(phtTranslations.title.maxWord);
+  const maxAbstractWords = Number(phtTranslations.abstract.maxWord);
+  const words = (n: number) => Array(n).fill('word').join(' ');
+
+  test('is saveable when created and titled, up to the word limits', () => {
+    expect(isDraftSaveable(proposal)).toBe(true);
+    expect(isDraftSaveable({ ...proposal, title: words(maxTitleWords) })).toBe(true);
+    expect(isDraftSaveable({ ...proposal, abstract: words(maxAbstractWords) })).toBe(true);
+  });
+
+  test.each([
+    ['an empty title', { title: '' }],
+    ['a blank title', { title: '   ' }],
+    ['no id', { id: null as unknown as string }],
+    ['an empty id', { id: '' }],
+    ['a title over the word limit', { title: words(maxTitleWords + 1) }],
+    ['an abstract over the word limit', { abstract: words(maxAbstractWords + 1) }]
+  ])('is not saveable with %s', (_, changes) => {
+    expect(isDraftSaveable({ ...proposal, ...changes })).toBe(false);
+  });
+
+  test.each([null, undefined])('is not saveable without a proposal (%s)', (missing) => {
+    expect(isDraftSaveable(missing)).toBe(false);
   });
 });

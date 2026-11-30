@@ -1,5 +1,21 @@
 import { dataProductsAndLinksToSave, type DataProductInput } from './dataProducts';
 import { getObservationSchema, observationsToPdm, type ObservationInput } from './observations';
+import { countWords } from '@utils/helpers.ts';
+import phtTranslations from '@/locales/en/pht.json';
+import { Proposal } from '@utils/types/proposal.tsx';
+
+/**
+ * A proposal can be saved as a draft once it has been created, and has a title, within the word
+ * limits of the title and abstract. Nothing can be saved without a proposal: the landing page
+ * clears it to null.
+ */
+export const isDraftSaveable = (
+  proposal: Pick<Proposal, 'id' | 'title' | 'abstract'> | null | undefined
+) =>
+  !!proposal?.id &&
+  proposal.title?.trim()?.length !== 0 &&
+  countWords(proposal.title ?? '') <= Number(phtTranslations.title.maxWord) &&
+  countWords(proposal.abstract ?? '') <= Number(phtTranslations.abstract.maxWord);
 
 /**
  * An observation is saved when it meets its own rules. The rules that need the OSD are left out,

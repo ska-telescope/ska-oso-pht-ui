@@ -27,10 +27,6 @@ vi.mock('@/utils/notify/useNotify', () => ({
   useNotify: () => ({ notifyError: vi.fn() })
 }));
 
-vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', () => ({
-  useOSDAccessors: () => ({ isSV: false })
-}));
-
 const proposal = completeMockStore.application.content2;
 const originalUseStore = storageObject.useStore;
 

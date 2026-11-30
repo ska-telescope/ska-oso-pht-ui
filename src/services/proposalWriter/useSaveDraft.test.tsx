@@ -7,8 +7,7 @@ import completeMockStore from '@utils/MockStore';
 import { useSaveDraft } from './useSaveDraft';
 import { createWriteQueue, WriteQueue } from './writeQueue';
 import { ProposalType } from '@/models/proposals/proposal';
-import phtTranslations from '@/locales/en/pht.json';
-import { PAGE_LANDING, PAGE_LINKING, PAGE_TEAM, PROPOSAL_STATUS } from '@/utils/constants';
+import { PROPOSAL_STATUS } from '@/utils/constants';
 
 const mockNotifyError = vi.hoisted(() => vi.fn());
 const mockSaveToOda = vi.hoisted(() => vi.fn());
@@ -18,7 +17,6 @@ const mockWriter = vi.hoisted(() => ({
   submitted: new Set<string>(),
   recordSave: vi.fn()
 }));
-const mockOSD = vi.hoisted(() => ({ isSV: false }));
 
 vi.mock('@/utils/notify/useNotify', () => ({
   useNotify: () => ({ notifyError: mockNotifyError })
@@ -30,10 +28,6 @@ vi.mock('@/models/proposals/useProposalOda', () => ({
 
 vi.mock('./ProposalWriterContext', () => ({
   useProposalWriter: () => mockWriter
-}));
-
-vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', () => ({
-  useOSDAccessors: () => ({ isSV: mockOSD.isSV })
 }));
 
 const proposal = completeMockStore.application.content2;
@@ -53,12 +47,9 @@ const renderWith = (changes: object = {}, form?: UseFormReturn<ProposalType>) =>
   return renderHook(() => useSaveDraft(), { wrapper }).result.current;
 };
 
-const words = (n: number) => Array(n).fill('word').join(' ');
-
 describe('useSaveDraft', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockOSD.isSV = false;
     mockWriter.queue = createWriteQueue<boolean>();
     mockWriter.submitted = new Set<string>();
   });
@@ -192,52 +183,25 @@ describe('useSaveDraft', () => {
     });
   });
 
-  describe('isSaveBlocked', () => {
-    const maxTitleWords = Number(phtTranslations.title.maxWord);
-    const maxAbstractWords = Number(phtTranslations.abstract.maxWord);
-
-    test('is not blocked for a valid proposal, up to the word limits', () => {
-      expect(renderWith().isSaveBlocked()).toBe(false);
-      expect(renderWith({ title: words(maxTitleWords) }).isSaveBlocked()).toBe(false);
-      expect(renderWith({ abstract: words(maxAbstractWords) }).isSaveBlocked()).toBe(false);
+  describe('canSaveDraft', () => {
+    test('is true for a proposal that can be saved', () => {
+      expect(renderWith().canSaveDraft).toBe(true);
     });
 
-    test.each([
-      ['an empty title', { title: '' }],
-      ['no id', { id: null }],
-      ['an empty id', { id: '' }],
-      ['a title over the word limit', { title: words(maxTitleWords + 1) }],
-      ['an abstract over the word limit', { abstract: words(maxAbstractWords + 1) }]
-    ])('is blocked with %s', (_, changes) => {
-      expect(renderWith(changes).isSaveBlocked()).toBe(true);
-    });
-  });
-
-  describe('isSavePage', () => {
-    test('is true on the proposal pages only', () => {
-      const { isSavePage } = renderWith();
-      expect(isSavePage(PAGE_TEAM)).toBe(true);
-      expect(isSavePage(PAGE_LINKING)).toBe(true);
-      expect(isSavePage(PAGE_LANDING)).toBe(false);
+    test('is false for one that cannot', () => {
+      expect(renderWith({ title: '' }).canSaveDraft).toBe(false);
     });
 
-    test('uses the SV pages for SV', () => {
-      mockOSD.isSV = true;
-      expect(renderWith().isSavePage(PAGE_LINKING)).toBe(false);
-    });
-
-    test('is false before the proposal has an id', () => {
-      expect(renderWith({ id: null }).isSavePage(PAGE_TEAM)).toBe(false);
-    });
-
-    test('is false when there is no proposal', () => {
+    test('is false, and saves nothing, when there is no proposal', async () => {
       storageObject.useStore = () =>
         ({
           ...completeMockStore,
           application: { ...completeMockStore.application, content2: null }
         }) as unknown as ReturnType<typeof originalUseStore>;
-      const { isSavePage } = renderHook(() => useSaveDraft()).result.current;
-      expect(isSavePage(PAGE_TEAM)).toBe(false);
+      const { canSaveDraft, saveDraft } = renderHook(() => useSaveDraft()).result.current;
+      expect(canSaveDraft).toBe(false);
+      await expect(saveDraft()).resolves.toBe(false);
+      expect(mockSaveToOda).not.toHaveBeenCalled();
     });
   });
 });

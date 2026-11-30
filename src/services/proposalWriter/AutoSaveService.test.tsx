@@ -6,13 +6,12 @@ import { AUTO_SAVE_INTERVAL, NAV, PAGE_DETAILS, PAGE_TEAM, PATH } from '@/utils/
 const mockSaveDraft = vi.hoisted(() => vi.fn());
 // The callback the hook returns; the real hook returns a new one on every render
 const mockHook = vi.hoisted(() => ({ saveDraft: vi.fn() }));
-const mockIsSavePage = vi.hoisted(() => vi.fn());
 const mockLocation = vi.hoisted(() => ({ pathname: '/' }));
 // The latest save, as the context gives it
 const mockLastSaved = vi.hoisted(() => ({ lastSave: null as object | null }));
 
 vi.mock('./useSaveDraft', () => ({
-  useSaveDraft: () => ({ saveDraft: mockHook.saveDraft, isSavePage: mockIsSavePage })
+  useSaveDraft: () => ({ saveDraft: mockHook.saveDraft })
 }));
 
 vi.mock('react-router', () => ({
@@ -38,7 +37,6 @@ describe('<AutoSaveService />', () => {
     vi.clearAllMocks();
     mockHook.saveDraft = mockSaveDraft;
     mockLastSaved.lastSave = null;
-    mockIsSavePage.mockImplementation((pageNo: number) => pageNo === PAGE_TEAM);
   });
 
   afterEach(() => {
@@ -114,7 +112,7 @@ describe('<AutoSaveService />', () => {
     });
 
     test('does not save when leaving a page that does not offer saving', () => {
-      navigate(NAV[PAGE_DETAILS], NAV[PAGE_TEAM]);
+      navigate('/review', NAV[PAGE_TEAM]);
       expect(mockSaveDraft).not.toHaveBeenCalled();
     });
 

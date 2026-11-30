@@ -1,24 +1,17 @@
 import { useFormContext, UseFormReturn } from 'react-hook-form';
 import { storageObject } from '@utils/storage/store';
 import { Proposal } from '@utils/types/proposal.tsx';
-import { countWords } from '@utils/helpers.ts';
-import {
-  PROPOSAL_STATUS,
-  STATUS_ARRAY_PAGES_PROPOSAL,
-  STATUS_ARRAY_PAGES_SV
-} from '@utils/constants.ts';
+import { PROPOSAL_STATUS } from '@utils/constants.ts';
 import { useProposalOda } from '@/models/proposals/useProposalOda';
 import { ProposalType } from '@/models/proposals/proposal';
+import { isDraftSaveable } from '@/models/proposals/save';
 import { useNotify } from '@/utils/notify/useNotify';
-import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
-import phtTranslations from '@/locales/en/pht.json';
 import { useProposalWriter } from './ProposalWriterContext';
 
 /** Saves the proposal being edited as a draft. A failed save shows its error; a successful one
  * records when it was saved. */
 export function useSaveDraft() {
   const { application } = storageObject.useStore();
-  const { isSV } = useOSDAccessors();
   const { saveToOda } = useProposalOda();
   const form = useFormContext<ProposalType>() as UseFormReturn<ProposalType> | null;
   const { notifyError } = useNotify();
@@ -28,22 +21,11 @@ export function useSaveDraft() {
   // TODO: Get the proposal from the new form context
   const proposal = application.content2 as Proposal;
 
-  // Saving is offered on the proposal pages, once there is a proposal. The landing page clears the
-  // proposal to null
-  const isSavePage = (pageNo: number) =>
-    proposal != null &&
-    proposal.id !== null &&
-    (isSV ? STATUS_ARRAY_PAGES_SV : STATUS_ARRAY_PAGES_PROPOSAL).includes(pageNo);
-
-  const isSaveBlocked = () =>
-    !proposal.id ||
-    proposal.title?.trim()?.length === 0 ||
-    countWords(proposal.title ?? '') > Number(phtTranslations.title.maxWord) ||
-    countWords(proposal.abstract ?? '') > Number(phtTranslations.abstract.maxWord);
+  const canSaveDraft = isDraftSaveable(proposal);
 
   // Resolves to whether the proposal was saved, once the save ahead of it has finished
   const saveDraft = (): Promise<boolean> => {
-    if (isSaveBlocked() || submitted.has(proposal.id)) {
+    if (!canSaveDraft || submitted.has(proposal.id)) {
       return Promise.resolve(false);
     }
     // Read the form now: by the time this save runs, the form may have moved on (e.g. leaving the
@@ -61,5 +43,5 @@ export function useSaveDraft() {
     });
   };
 
-  return { saveDraft, isSavePage, isSaveBlocked };
+  return { saveDraft, canSaveDraft };
 }
