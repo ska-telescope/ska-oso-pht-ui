@@ -26,7 +26,6 @@ interface GridObservationSummaryProps {
   height?: number;
   proposal: ProposalType | null;
   rowClick?: Function;
-  // Only one observation is possible, so its ID, paging and sorting add nothing
   isScienceVerification?: boolean;
 }
 
