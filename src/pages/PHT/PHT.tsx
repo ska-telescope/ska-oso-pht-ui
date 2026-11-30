@@ -61,8 +61,8 @@ import { useProposalForm } from '@/models/proposals/useProposalForm';
 import { FormProvider, useWatch } from 'react-hook-form';
 import { useCopySlicesToStore } from '@/models/proposals/useCopySlicesToStore';
 import { SensitivityService } from '@/services/sensitivityCalculator/useSensitivityService';
-import { LastSavedProvider } from '@/services/saveDraft/LastSavedContext';
-import { AutoSaveService } from '@/services/saveDraft/AutoSaveService';
+import { ProposalWriterProvider } from '@/services/proposalWriter/ProposalWriterContext';
+import { AutoSaveService } from '@/services/proposalWriter/AutoSaveService';
 import LastSaved from '@/components/display/lastSaved/LastSaved';
 
 // The height AppWrapper leaves above the page for its fixed header (its SPACER_HEADER)
@@ -327,7 +327,7 @@ export default function PHT({
   return (
     <CssVarsProvider theme={theme}>
       <CssBaseline enableColorScheme />
-      <LastSavedProvider>
+      <ProposalWriterProvider>
         <AppWrapper
           accessibility
           accessibilityColor={getAccessibilityColors()}
@@ -402,7 +402,7 @@ export default function PHT({
           version={packageJson.version}
           versionTooltip={versionToolTip()}
         />
-      </LastSavedProvider>
+      </ProposalWriterProvider>
       {footerNotification()}
     </CssVarsProvider>
   );

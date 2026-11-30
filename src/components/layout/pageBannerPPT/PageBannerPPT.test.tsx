@@ -13,7 +13,7 @@ vi.mock('@/utils/notify/useNotify', () => ({
   useNotify: () => ({ notifyError: vi.fn(), notifySuccess: mockNotifySuccess })
 }));
 
-vi.mock('@/services/saveDraft/useSaveDraft', () => ({
+vi.mock('@/services/proposalWriter/useSaveDraft', () => ({
   useSaveDraft: () => ({
     saveDraft: mockSaveDraft,
     isSavePage: () => true,

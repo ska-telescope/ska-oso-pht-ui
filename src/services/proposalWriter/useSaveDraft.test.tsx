@@ -5,13 +5,18 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { storageObject } from '@utils/storage/store';
 import completeMockStore from '@utils/MockStore';
 import { useSaveDraft } from './useSaveDraft';
+import { createWriteQueue, WriteQueue } from './writeQueue';
 import { ProposalType } from '@/models/proposals/proposal';
 import phtTranslations from '@/locales/en/pht.json';
 import { PAGE_LANDING, PAGE_LINKING, PAGE_TEAM, PROPOSAL_STATUS } from '@/utils/constants';
 
 const mockNotifyError = vi.hoisted(() => vi.fn());
 const mockSaveToOda = vi.hoisted(() => vi.fn());
-const mockRecordSave = vi.hoisted(() => vi.fn());
+// The provider's queue and save recording; each test gets a fresh queue
+const mockWriter = vi.hoisted(() => ({
+  queue: undefined as unknown as WriteQueue<boolean>,
+  recordSave: vi.fn()
+}));
 const mockOSD = vi.hoisted(() => ({ isSV: false }));
 
 vi.mock('@/utils/notify/useNotify', () => ({
@@ -22,8 +27,8 @@ vi.mock('@/models/proposals/useProposalOda', () => ({
   useProposalOda: () => ({ saveToOda: mockSaveToOda })
 }));
 
-vi.mock('./LastSavedContext', () => ({
-  useLastSaved: () => ({ recordSave: mockRecordSave })
+vi.mock('./ProposalWriterContext', () => ({
+  useProposalWriter: () => mockWriter
 }));
 
 vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', () => ({
@@ -53,6 +58,7 @@ describe('useSaveDraft', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockOSD.isSV = false;
+    mockWriter.queue = createWriteQueue<boolean>();
   });
 
   afterEach(() => {
@@ -71,13 +77,13 @@ describe('useSaveDraft', () => {
       mockSaveToOda.mockResolvedValue({ error: 'Save failed' });
       await expect(renderWith().saveDraft()).resolves.toBe(false);
       expect(mockNotifyError).toHaveBeenCalledWith('Save failed');
-      expect(mockRecordSave).not.toHaveBeenCalled();
+      expect(mockWriter.recordSave).not.toHaveBeenCalled();
     });
 
     test('does not save when blocked', async () => {
       await expect(renderWith({ title: '   ' }).saveDraft()).resolves.toBe(false);
       expect(mockSaveToOda).not.toHaveBeenCalled();
-      expect(mockRecordSave).not.toHaveBeenCalled();
+      expect(mockWriter.recordSave).not.toHaveBeenCalled();
     });
 
     test("records the backend's time for a successful save", async () => {
@@ -86,7 +92,10 @@ describe('useSaveDraft', () => {
         metadata: { last_modified_on: '2026-11-25T14:32:00Z' }
       });
       await renderWith().saveDraft();
-      expect(mockRecordSave).toHaveBeenCalledExactlyOnceWith(proposal.id, '2026-11-25T14:32:00Z');
+      expect(mockWriter.recordSave).toHaveBeenCalledExactlyOnceWith(
+        proposal.id,
+        '2026-11-25T14:32:00Z'
+      );
     });
 
     test('records the current time when the response does not give one', async () => {
@@ -94,7 +103,7 @@ describe('useSaveDraft', () => {
       try {
         mockSaveToOda.mockResolvedValue({ prsl_id: 'prsl-1' });
         await renderWith().saveDraft();
-        expect(mockRecordSave).toHaveBeenCalledExactlyOnceWith(
+        expect(mockWriter.recordSave).toHaveBeenCalledExactlyOnceWith(
           proposal.id,
           '2026-11-25T14:33:00.000Z'
         );

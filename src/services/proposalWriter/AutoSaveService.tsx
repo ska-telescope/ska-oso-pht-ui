@@ -2,7 +2,7 @@ import React from 'react';
 import { useLocation } from 'react-router';
 import { AUTO_SAVE_INTERVAL, NAV, PATH } from '@utils/constants.ts';
 import { useSaveDraft } from './useSaveDraft';
-import { useLastSaved } from './LastSavedContext';
+import { useLastSaved } from './ProposalWriterContext';
 
 type SaveDraft = ReturnType<typeof useSaveDraft>['saveDraft'];
 

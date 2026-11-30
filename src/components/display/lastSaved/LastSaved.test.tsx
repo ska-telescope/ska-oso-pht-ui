@@ -13,7 +13,7 @@ vi.mock('@/services/i18n/useScopedTranslation', () => ({
   })
 }));
 
-vi.mock('@/services/saveDraft/LastSavedContext', () => ({
+vi.mock('@/services/proposalWriter/ProposalWriterContext', () => ({
   useLastSaved: () => ({ lastSavedOn: () => mockLastSaved.savedOn })
 }));
 

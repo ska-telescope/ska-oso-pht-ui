@@ -19,7 +19,7 @@ vi.mock('react-router', () => ({
   useLocation: () => mockLocation
 }));
 
-vi.mock('./LastSavedContext', () => ({
+vi.mock('./ProposalWriterContext', () => ({
   useLastSaved: () => ({ lastSave: mockLastSaved.lastSave })
 }));
 

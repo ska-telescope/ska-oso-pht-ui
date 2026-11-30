@@ -12,11 +12,7 @@ import { ProposalType } from '@/models/proposals/proposal';
 import { useNotify } from '@/utils/notify/useNotify';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import phtTranslations from '@/locales/en/pht.json';
-import { useLastSaved } from './LastSavedContext';
-import { createWriteQueue } from './writeQueue';
-
-// Every caller (Save button, timer, navigation) shares this queue
-const queue = createWriteQueue<boolean>();
+import { useProposalWriter } from './ProposalWriterContext';
 
 /** Saves the proposal being edited as a draft. A failed save shows its error; a successful one
  * records when it was saved. */
@@ -26,7 +22,8 @@ export function useSaveDraft() {
   const { saveToOda } = useProposalOda();
   const form = useFormContext<ProposalType>() as UseFormReturn<ProposalType> | null;
   const { notifyError } = useNotify();
-  const { recordSave } = useLastSaved();
+  // Every caller (Save button, timer, navigation) shares the provider's queue
+  const { queue, recordSave } = useProposalWriter();
 
   // TODO: Get the proposal from the new form context
   const proposal = application.content2 as Proposal;

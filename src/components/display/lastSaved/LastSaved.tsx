@@ -3,7 +3,7 @@ import { storageObject } from '@utils/storage/store';
 import { Proposal } from '@utils/types/proposal.tsx';
 import { presentDate, presentTime } from '@/utils/present/present';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
-import { useLastSaved } from '@/services/saveDraft/LastSavedContext';
+import { useLastSaved } from '@/services/proposalWriter/ProposalWriterContext';
 
 /** When the proposal was last saved: the time for a save today, else the date and time. */
 export default function LastSaved() {
