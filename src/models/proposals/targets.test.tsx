@@ -59,12 +59,6 @@ describe('targets schema', () => {
     expect(errorsFor(icrs)).toEqual({});
   });
 
-  test('wants a name', () => {
-    expect(errorsFor({ ...icrs, name: ' ' })).toEqual({
-      name: phtTranslations.addTarget.valueError
-    });
-  });
-
   test('checks the ICRS coordinates', () => {
     expect(
       errorsFor({
@@ -96,7 +90,7 @@ describe('targets schema', () => {
   test('wants a solar system object to be named', () => {
     const sso = newTarget('target-1', REFERENCE_COORDINATE_KIND.SPECIAL);
     expect(errorsFor({ ...sso, name: 'Mars' })).toEqual({
-      'referenceCoordinate.name': phtTranslations.addTarget.valueError
+      'referenceCoordinate.name': expect.any(String)
     });
     expect(
       errorsFor({

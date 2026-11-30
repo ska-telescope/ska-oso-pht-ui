@@ -136,7 +136,7 @@ const referenceCoordinateSchema = z.discriminatedUnion('kind', [
   }),
   z.object({
     kind: z.literal(REFERENCE_COORDINATE_KIND.SPECIAL),
-    name: required(z.enum(SolarSystemObjectName, { error: phtTranslations.addTarget.valueError }))
+    name: required(z.enum(SolarSystemObjectName))
   })
 ]);
 
@@ -157,7 +157,7 @@ const radialMotionSchema = z.discriminatedUnion('type', [
 export function getTargetSchema() {
   return z.object({
     id: z.string(),
-    name: z.string().trim().min(1, phtTranslations.addTarget.valueError),
+    name: z.string().trim().min(1),
     referenceCoordinate: referenceCoordinateSchema,
     radialMotion: radialMotionSchema,
     velocityDefinition: z.enum(RadialVelocityDefinition),
@@ -188,7 +188,7 @@ export function getUniqueTargetSchema(targets: TargetInput[]) {
     if (!repeated) {
       return;
     }
-    const message = phtTranslations.addTarget.error;
+    const message = phtTranslations.addTarget.duplicateName;
     ctx.addIssue({ code: 'custom', path: ['name'], message });
     if (target.referenceCoordinate.kind === REFERENCE_COORDINATE_KIND.SPECIAL) {
       ctx.addIssue({ code: 'custom', path: ['referenceCoordinate', 'name'], message });

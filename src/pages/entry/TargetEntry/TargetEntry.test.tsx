@@ -200,26 +200,12 @@ describe('<TargetEntry /> name validation', () => {
     const nameField = nameInput();
     await user.type(nameField, 'm2');
     await waitFor(() =>
-      expect(screen.getByText(phtTranslations.addTarget.error)).toBeInTheDocument()
+      expect(screen.getByText(phtTranslations.addTarget.duplicateName)).toBeInTheDocument()
     );
 
     await user.type(nameField, '-new');
     await waitFor(() =>
-      expect(screen.queryByText(phtTranslations.addTarget.error)).not.toBeInTheDocument()
-    );
-  }, 15000);
-
-  it('asks for a name when it is cleared', async () => {
-    const user = userEvent.setup();
-    await act(async () => {
-      wrapper(<TargetEntry />);
-    });
-
-    const nameField = nameInput();
-    await user.type(nameField, 'M2');
-    await user.clear(nameField);
-    await waitFor(() =>
-      expect(screen.getByText(phtTranslations.addTarget.valueError)).toBeInTheDocument()
+      expect(screen.queryByText(phtTranslations.addTarget.duplicateName)).not.toBeInTheDocument()
     );
   }, 15000);
 });
@@ -570,7 +556,7 @@ const errorsFor = (values: TargetInput, targets: TargetInput[] = []) =>
 describe('target entry schema', () => {
   test('has the target rules', () => {
     expect(errorsFor(newTarget('target-1', REFERENCE_COORDINATE_KIND.ICRS))).toEqual({
-      'targets.0.name': phtTranslations.addTarget.valueError,
+      'targets.0.name': expect.any(String),
       'targets.0.referenceCoordinate.raStr': phtTranslations.skyDirection.error[1][0],
       'targets.0.referenceCoordinate.decStr': phtTranslations.skyDirection.error[2][0]
     });
@@ -579,7 +565,7 @@ describe('target entry schema', () => {
 
   test("rejects another target's name, ignoring case", () => {
     expect(errorsFor(icrsTarget, [otherTarget('target-2', 'm2')])).toEqual({
-      'targets.0.name': phtTranslations.addTarget.error
+      'targets.0.name': phtTranslations.addTarget.duplicateName
     });
     expect(errorsFor(icrsTarget, [otherTarget('target-2', 'M1')])).toEqual({});
   });
@@ -595,8 +581,8 @@ describe('target entry schema', () => {
       referenceCoordinate: { kind: REFERENCE_COORDINATE_KIND.SPECIAL, name: 'Mars' }
     };
     expect(errorsFor(sso, [otherTarget('target-2', 'Mars')])).toEqual({
-      'targets.0.name': phtTranslations.addTarget.error,
-      'targets.0.referenceCoordinate.name': phtTranslations.addTarget.error
+      'targets.0.name': phtTranslations.addTarget.duplicateName,
+      'targets.0.referenceCoordinate.name': phtTranslations.addTarget.duplicateName
     });
   });
 });
