@@ -7,10 +7,11 @@ import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
 import { PAGE_TEAM } from '@/utils/constants';
 
 const mockNotifySuccess = vi.hoisted(() => vi.fn());
+const mockNotifyError = vi.hoisted(() => vi.fn());
 const mockSaveDraft = vi.hoisted(() => vi.fn());
 
 vi.mock('@/utils/notify/useNotify', () => ({
-  useNotify: () => ({ notifyError: vi.fn(), notifySuccess: mockNotifySuccess })
+  useNotify: () => ({ notifyError: mockNotifyError, notifySuccess: mockNotifySuccess })
 }));
 
 vi.mock('@/services/proposalWriter/useSaveDraft', () => ({
@@ -61,16 +62,25 @@ describe('<PageBannerPPT />', () => {
     };
 
     test('confirms a successful save', async () => {
-      mockSaveDraft.mockResolvedValue(true);
+      mockSaveDraft.mockResolvedValue({ status: 'saved' });
       clickSave();
       await waitFor(() => expect(mockNotifySuccess).toHaveBeenCalledWith('saveBtn.success'));
+      expect(mockNotifyError).not.toHaveBeenCalled();
     });
 
-    test('does not confirm a save that did not happen', async () => {
-      mockSaveDraft.mockResolvedValue(false);
+    test('shows the error of a failed save', async () => {
+      mockSaveDraft.mockResolvedValue({ status: 'error', error: 'Save failed' });
+      clickSave();
+      await waitFor(() => expect(mockNotifyError).toHaveBeenCalledWith('Save failed'));
+      expect(mockNotifySuccess).not.toHaveBeenCalled();
+    });
+
+    test('shows nothing for a save that was skipped', async () => {
+      mockSaveDraft.mockResolvedValue({ status: 'skipped' });
       clickSave();
       await waitFor(() => expect(mockSaveDraft).toHaveBeenCalled());
       expect(mockNotifySuccess).not.toHaveBeenCalled();
+      expect(mockNotifyError).not.toHaveBeenCalled();
     });
   });
 });

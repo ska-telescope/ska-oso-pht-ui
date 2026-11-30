@@ -31,10 +31,6 @@ vi.mock('./ProposalWriterContext', () => ({
   useProposalWriter: () => mockWriter
 }));
 
-vi.mock('@/utils/notify/useNotify', () => ({
-  useNotify: () => ({ notifyError: vi.fn() })
-}));
-
 const proposal = completeMockStore.application.content2;
 const originalUseStore = storageObject.useStore;
 
@@ -82,11 +78,11 @@ describe('useSubmitProposal', () => {
       undefined
     );
     // e.g. leaving the page after submitting
-    await expect(saveDraft()).resolves.toBe(false);
+    await expect(saveDraft()).resolves.toEqual({ status: 'skipped' });
 
     finishFirst({ prsl_id: proposal.id });
-    await expect(running).resolves.toBe(true);
-    await expect(waitingDraft).resolves.toBe(false);
+    await expect(running).resolves.toEqual({ status: 'saved' });
+    await expect(waitingDraft).resolves.toEqual({ status: 'skipped' });
     await submit;
     expect(mockSaveToOda.mock.calls.map(([, status]) => status)).toEqual([
       PROPOSAL_STATUS.DRAFT,
@@ -98,7 +94,7 @@ describe('useSubmitProposal', () => {
     mockSaveToOda.mockResolvedValue({ prsl_id: proposal.id });
     const { saveDraft, submitProposal } = render();
     await submitProposal();
-    await expect(saveDraft()).resolves.toBe(false);
+    await expect(saveDraft()).resolves.toEqual({ status: 'skipped' });
     expect(mockSaveToOda).toHaveBeenCalledOnce();
   });
 
@@ -108,7 +104,7 @@ describe('useSubmitProposal', () => {
       .mockResolvedValueOnce({ prsl_id: proposal.id });
     const { saveDraft, submitProposal } = render();
     await expect(submitProposal()).resolves.toEqual({ error: 'Submit failed' });
-    await expect(saveDraft()).resolves.toBe(true);
+    await expect(saveDraft()).resolves.toEqual({ status: 'saved' });
   });
 
   test('saves drafts again after a submission that throws', async () => {
@@ -117,6 +113,6 @@ describe('useSubmitProposal', () => {
       .mockResolvedValueOnce({ prsl_id: proposal.id });
     const { saveDraft, submitProposal } = render();
     await expect(submitProposal()).rejects.toThrow('Network Error');
-    await expect(saveDraft()).resolves.toBe(true);
+    await expect(saveDraft()).resolves.toEqual({ status: 'saved' });
   });
 });

@@ -9,7 +9,6 @@ import { createWriteQueue, WriteQueue } from './writeQueue';
 import { ProposalType } from '@/models/proposals/proposal';
 import { PROPOSAL_STATUS } from '@/utils/constants';
 
-const mockNotifyError = vi.hoisted(() => vi.fn());
 const mockSaveToOda = vi.hoisted(() => vi.fn());
 // Prepares a save and gives its send, which calls mockSaveToOda with what was prepared
 const mockPrepareSaveToOda = vi.hoisted(() =>
@@ -26,10 +25,6 @@ const mockWriter = vi.hoisted(() => ({
   recordSave: vi.fn()
 }));
 
-vi.mock('@/utils/notify/useNotify', () => ({
-  useNotify: () => ({ notifyError: mockNotifyError })
-}));
-
 vi.mock('@/models/proposals/useProposalOda', () => ({
   useProposalOda: () => ({ prepareSaveToOda: mockPrepareSaveToOda })
 }));
@@ -37,6 +32,9 @@ vi.mock('@/models/proposals/useProposalOda', () => ({
 vi.mock('./ProposalWriterContext', () => ({
   useProposalWriter: () => mockWriter
 }));
+
+const SAVED = { status: 'saved' };
+const SKIPPED = { status: 'skipped' };
 
 const proposal = completeMockStore.application.content2;
 const originalUseStore = storageObject.useStore;
@@ -67,28 +65,29 @@ describe('useSaveDraft', () => {
   });
 
   describe('saveDraft', () => {
-    test('saves a draft and resolves true', async () => {
+    test('saves a draft', async () => {
       mockSaveToOda.mockResolvedValue({ prsl_id: 'prsl-1' });
-      await expect(renderWith().saveDraft()).resolves.toBe(true);
+      await expect(renderWith().saveDraft()).resolves.toEqual(SAVED);
       expect(mockSaveToOda).toHaveBeenCalledWith(proposal, PROPOSAL_STATUS.DRAFT, undefined);
-      expect(mockNotifyError).not.toHaveBeenCalled();
     });
 
-    test('shows the error and resolves false when the save fails', async () => {
+    test('gives the error of a failed save', async () => {
       mockSaveToOda.mockResolvedValue({ error: 'Save failed' });
-      await expect(renderWith().saveDraft()).resolves.toBe(false);
-      expect(mockNotifyError).toHaveBeenCalledWith('Save failed');
+      await expect(renderWith().saveDraft()).resolves.toEqual({
+        status: 'error',
+        error: 'Save failed'
+      });
       expect(mockWriter.recordSave).not.toHaveBeenCalled();
     });
 
     test('does not save a proposal that has been submitted', async () => {
       mockWriter.submitted.add(proposal.id);
-      await expect(renderWith().saveDraft()).resolves.toBe(false);
+      await expect(renderWith().saveDraft()).resolves.toEqual(SKIPPED);
       expect(mockSaveToOda).not.toHaveBeenCalled();
     });
 
     test('does not save when blocked', async () => {
-      await expect(renderWith({ title: '   ' }).saveDraft()).resolves.toBe(false);
+      await expect(renderWith({ title: '   ' }).saveDraft()).resolves.toEqual(SKIPPED);
       expect(mockSaveToOda).not.toHaveBeenCalled();
       expect(mockWriter.recordSave).not.toHaveBeenCalled();
     });
@@ -131,8 +130,8 @@ describe('useSaveDraft', () => {
       expect(mockSaveToOda).toHaveBeenCalledOnce();
 
       finishFirst({ prsl_id: 'prsl-1' });
-      await expect(first).resolves.toBe(true);
-      await expect(second).resolves.toBe(true);
+      await expect(first).resolves.toEqual(SAVED);
+      await expect(second).resolves.toEqual(SAVED);
       expect(mockSaveToOda).toHaveBeenCalledTimes(2);
       expect(mockSaveToOda).toHaveBeenLastCalledWith(
         expect.objectContaining({ title: 'Newer title' }),
@@ -198,18 +197,17 @@ describe('useSaveDraft', () => {
       const newest = renderWith({ title: 'Newest title' }).saveDraft();
 
       finishFirst({ prsl_id: 'prsl-1' });
-      await expect(first).resolves.toBe(true);
+      await expect(first).resolves.toEqual(SAVED);
       // The newest save ran in place of the replaced one, so both get its result
-      await expect(newest).resolves.toBe(false);
-      await expect(replaced).resolves.toBe(false);
+      const failed = { status: 'error', error: 'Save failed' };
+      await expect(newest).resolves.toEqual(failed);
+      await expect(replaced).resolves.toEqual(failed);
       expect(mockSaveToOda).toHaveBeenCalledTimes(2);
       expect(mockSaveToOda).toHaveBeenLastCalledWith(
         expect.objectContaining({ title: 'Newest title' }),
         PROPOSAL_STATUS.DRAFT,
         undefined
       );
-      // One save failed, so one error, however many asked for it
-      expect(mockNotifyError).toHaveBeenCalledOnce();
     });
   });
 
@@ -230,7 +228,7 @@ describe('useSaveDraft', () => {
         }) as unknown as ReturnType<typeof originalUseStore>;
       const { canSaveDraft, saveDraft } = renderHook(() => useSaveDraft()).result.current;
       expect(canSaveDraft).toBe(false);
-      await expect(saveDraft()).resolves.toBe(false);
+      await expect(saveDraft()).resolves.toEqual(SKIPPED);
       expect(mockSaveToOda).not.toHaveBeenCalled();
     });
   });

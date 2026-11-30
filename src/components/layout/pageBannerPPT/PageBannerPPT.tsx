@@ -152,8 +152,11 @@ export default function PageBannerPPT({
   );
 
   const handleSave = async () => {
-    if (await saveDraft()) {
+    const result = await saveDraft();
+    if (result.status === 'saved') {
       notifySuccess(t('saveBtn.success'));
+    } else if (result.status === 'error') {
+      notifyError(result.error);
     }
   };
 

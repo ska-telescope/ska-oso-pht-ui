@@ -19,13 +19,15 @@ export function useSubmitProposal() {
     const proposalId = proposal.id;
     const send = prepareSaveToOda(proposal, PROPOSAL_STATUS.SUBMITTED, values);
     submitted.add(proposalId);
-    queue.cancelWaiting(proposalId, false);
+    queue.cancelWaiting(proposalId, { status: 'skipped' });
 
     let response: SubmitResponse = { error: 'An unknown error occurred' };
     try {
       await queue.enqueue(proposalId, async () => {
         response = await send();
-        return !!response && !('error' in response);
+        return !response || 'error' in response
+          ? { status: 'error', error: response?.error ?? 'An unknown error occurred' }
+          : { status: 'saved' };
       });
     } finally {
       if (!response || 'error' in response) {

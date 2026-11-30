@@ -4,6 +4,11 @@ import { createWriteQueue, WriteQueue } from './writeQueue';
 
 type LastSave = { proposalId: string; savedOn: string };
 
+/** How a write ended: saved, skipped without being sent (e.g. a draft of a submitted proposal), or
+ * failed with an error to show. */
+export type WriteResult =
+  { status: 'saved' } | { status: 'skipped' } | { status: 'error'; error: string };
+
 // The later of two times; a missing or unreadable one loses to the other
 const later = (a?: string, b?: string) => {
   const aTime = a ? Date.parse(a) : NaN;
@@ -15,7 +20,7 @@ const later = (a?: string, b?: string) => {
 
 type ProposalWriterContextValue = {
   /** Every write of a proposal goes through this one queue, whoever asks for it */
-  queue: WriteQueue<boolean>;
+  queue: WriteQueue<WriteResult>;
   /** Proposals being or already submitted. A draft save would return a proposal to draft, and a
    * submitted proposal cannot be edited again, so no more drafts of these are saved */
   submitted: Set<string>;
@@ -30,7 +35,7 @@ type ProposalWriterContextValue = {
 // Without a provider writes still go one at a time, but saves are not remembered: the loaded time
 // is given
 const ProposalWriterContext = createContext<ProposalWriterContextValue>({
-  queue: createWriteQueue<boolean>(),
+  queue: createWriteQueue<WriteResult>(),
   submitted: new Set<string>(),
   recordSave: () => {},
   lastSave: null,
@@ -40,7 +45,7 @@ const ProposalWriterContext = createContext<ProposalWriterContextValue>({
 /** Writes the proposals edited below it one at a time, knows which have been submitted, and
  * remembers when each was last saved. */
 export const ProposalWriterProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [queue] = useState(() => createWriteQueue<boolean>());
+  const [queue] = useState(() => createWriteQueue<WriteResult>());
   const [submitted] = useState(() => new Set<string>());
   const [lastSave, setLastSave] = useState<LastSave | null>(null);
 

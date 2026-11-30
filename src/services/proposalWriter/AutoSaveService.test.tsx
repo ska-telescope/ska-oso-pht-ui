@@ -4,6 +4,7 @@ import { AutoSaveService } from './AutoSaveService';
 import { AUTO_SAVE_INTERVAL, NAV, PAGE_DETAILS, PAGE_TEAM, PATH } from '@/utils/constants';
 
 const mockSaveDraft = vi.hoisted(() => vi.fn());
+const mockNotifyError = vi.hoisted(() => vi.fn());
 // The callback the hook returns; the real hook returns a new one on every render
 const mockHook = vi.hoisted(() => ({ saveDraft: vi.fn() }));
 const mockLocation = vi.hoisted(() => ({ pathname: '/' }));
@@ -12,6 +13,10 @@ const mockLastSaved = vi.hoisted(() => ({ lastSave: null as object | null }));
 
 vi.mock('./useSaveDraft', () => ({
   useSaveDraft: () => ({ saveDraft: mockHook.saveDraft })
+}));
+
+vi.mock('@/utils/notify/useNotify', () => ({
+  useNotify: () => ({ notifyError: mockNotifyError })
 }));
 
 vi.mock('react-router', () => ({
@@ -35,6 +40,7 @@ describe('<AutoSaveService />', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.clearAllMocks();
+    mockSaveDraft.mockResolvedValue({ status: 'saved' });
     mockHook.saveDraft = mockSaveDraft;
     mockLastSaved.lastSave = null;
   });
@@ -76,7 +82,7 @@ describe('<AutoSaveService />', () => {
       const { rerender } = render(<AutoSaveService />);
 
       vi.advanceTimersByTime(INTERVAL_MS / 2);
-      const replacementSaveDraft = vi.fn();
+      const replacementSaveDraft = vi.fn().mockResolvedValue({ status: 'saved' });
       mockHook.saveDraft = replacementSaveDraft;
       rerender(<AutoSaveService />);
 
@@ -125,5 +131,24 @@ describe('<AutoSaveService />', () => {
       navigate(NAV[PAGE_TEAM], NAV[PAGE_TEAM]);
       expect(mockSaveDraft).not.toHaveBeenCalled();
     });
+  });
+
+  describe('what it shows', () => {
+    test('shows the error of a failed save', async () => {
+      mockSaveDraft.mockResolvedValue({ status: 'error', error: 'Save failed' });
+      navigate(NAV[PAGE_TEAM], PATH[0]);
+      await vi.waitFor(() => expect(mockNotifyError).toHaveBeenCalledWith('Save failed'));
+    });
+
+    test.each([{ status: 'saved' }, { status: 'skipped' }])(
+      'shows nothing for a save that is $status',
+      async (result) => {
+        mockSaveDraft.mockResolvedValue(result);
+        navigate(NAV[PAGE_TEAM], PATH[0]);
+        await vi.waitFor(() => expect(mockSaveDraft).toHaveBeenCalled());
+        await Promise.resolve();
+        expect(mockNotifyError).not.toHaveBeenCalled();
+      }
+    );
   });
 });
