@@ -1,23 +1,25 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { useFormContext } from 'react-hook-form';
 import ProposalUrlLoader from './ProposalUrlLoader';
+import TestProposalFormProvider from './testing/TestProposalFormProvider';
+import { getProposalFormDefaults } from './useProposalForm';
+import { ProposalType } from './proposal';
 
 const mocks = vi.hoisted(() => ({
   getAccess: vi.fn(),
   loadFromOda: vi.fn(),
-  updateAppContent2: vi.fn(),
-  updateAppContent4: vi.fn()
+  updateAppContent4: vi.fn(),
+  accounts: [{ localAccountId: 'user-1' }]
 }));
 
 vi.mock('@azure/msal-react', () => ({
-  useMsal: () => ({ accounts: [{ localAccountId: 'user-1' }] })
+  useMsal: () => ({ accounts: mocks.accounts })
 }));
 
 vi.mock('@/utils/storage/store', () => ({
   storageObject: {
     useStore: () => ({
-      application: { content2: {} },
-      updateAppContent2: mocks.updateAppContent2,
       updateAppContent4: mocks.updateAppContent4
     })
   }
@@ -38,23 +40,35 @@ vi.mock('./useProposalOda', () => ({
 describe('ProposalUrlLoader', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.accounts = [{ localAccountId: 'user-1' }];
   });
 
-  test('loads and renders a proposal after confirming update access', async () => {
-    mocks.getAccess.mockResolvedValue([
-      { prslId: 'proposal-1', userId: 'user-1', permissions: ['update'], role: 'Co-Investigator' }
-    ]);
-    mocks.loadFromOda.mockResolvedValue({ id: 'proposal-1' });
-
+  const renderLoader = (
+    proposalId: string,
+    values: Partial<ProposalType> = {},
+    children = <div data-testid="editor">Editor</div>
+  ) =>
     render(
-      <ProposalUrlLoader proposalId="proposal-1">
-        <div data-testid="editor">Editor</div>
-      </ProposalUrlLoader>
+      <TestProposalFormProvider values={values}>
+        <ProposalUrlLoader proposalId={proposalId}>{children}</ProposalUrlLoader>
+        <CurrentProposalId />
+      </TestProposalFormProvider>
     );
 
+  test('loads and renders a proposal after confirming update access', async () => {
+    const access = [
+      { prslId: 'proposal-1', userId: 'user-1', permissions: ['update'], role: 'Co-Investigator' }
+    ];
+    mocks.getAccess.mockResolvedValue(access);
+    mocks.loadFromOda.mockResolvedValue({
+      data: { ...getProposalFormDefaults(), prslId: 'proposal-1' }
+    });
+
+    renderLoader('proposal-1');
+
     expect(await screen.findByTestId('editor')).toBeInTheDocument();
-    expect(mocks.loadFromOda).toHaveBeenCalledWith('proposal-1');
-    expect(mocks.updateAppContent2).toHaveBeenCalledWith({ id: 'proposal-1' });
+    expect(mocks.loadFromOda).toHaveBeenCalledWith('proposal-1', expect.any(Function));
+    expect(mocks.updateAppContent4).toHaveBeenCalledWith(access);
   });
 
   test('does not load or render a proposal without update access', async () => {
@@ -62,16 +76,57 @@ describe('ProposalUrlLoader', () => {
       { prslId: 'proposal-1', userId: 'user-1', permissions: ['view'], role: 'Co-Investigator' }
     ]);
 
-    render(
-      <ProposalUrlLoader proposalId="proposal-1">
-        <div data-testid="editor">Editor</div>
-      </ProposalUrlLoader>
-    );
+    renderLoader('proposal-1', { prslId: 'previous-proposal' });
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'You do not have edit access to this proposal.'
     );
     expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
     expect(mocks.loadFromOda).not.toHaveBeenCalled();
+    expect(screen.getByTestId('current-proposal-id')).toBeEmptyDOMElement();
+    expect(mocks.updateAppContent4).toHaveBeenCalledWith([]);
+  });
+
+  test('does not load or render a proposal without a signed-in account', async () => {
+    mocks.accounts = [];
+
+    renderLoader('proposal-1', { prslId: 'previous-proposal' });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Sign in with an account that has edit access to this proposal.'
+    );
+    expect(mocks.getAccess).not.toHaveBeenCalled();
+    expect(mocks.loadFromOda).not.toHaveBeenCalled();
+    expect(screen.getByTestId('current-proposal-id')).toBeEmptyDOMElement();
+  });
+
+  test('shows a load error instead of rendering the editor', async () => {
+    mocks.getAccess.mockResolvedValue([
+      { prslId: 'proposal-1', userId: 'user-1', permissions: ['update'], role: 'Co-Investigator' }
+    ]);
+    mocks.loadFromOda.mockResolvedValue({ error: 'Could not load proposal.' });
+
+    renderLoader('proposal-1');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load proposal.');
+    expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
+  });
+
+  test('keeps the already loaded proposal after confirming update access', async () => {
+    const access = [
+      { prslId: 'proposal-1', userId: 'user-1', permissions: ['update'], role: 'Co-Investigator' }
+    ];
+    mocks.getAccess.mockResolvedValue(access);
+
+    renderLoader('proposal-1', { prslId: 'proposal-1' });
+
+    expect(await screen.findByTestId('editor')).toBeInTheDocument();
+    expect(mocks.loadFromOda).not.toHaveBeenCalled();
+    expect(mocks.updateAppContent4).toHaveBeenCalledWith(access);
   });
 });
+
+function CurrentProposalId() {
+  const { watch } = useFormContext<ProposalType>();
+  return <span data-testid="current-proposal-id">{watch('prslId')}</span>;
+}

@@ -1,8 +1,10 @@
 import React from 'react';
 import { useMsal } from '@azure/msal-react';
-import Proposal from '@/utils/types/proposal';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { storageObject } from '@/utils/storage/store';
 import { useProposalOda } from './useProposalOda';
+import { getProposalFormDefaults } from './useProposalForm';
+import { ProposalType } from './proposal';
 import useAxiosAuthClient from '@/services/axios/axiosAuthClient/axiosAuthClient';
 import GetProposalAccessForProposal from '@/services/axios/get/getProposalAccess/proposal/getProposalAccessForProposal';
 import { accessUpdate } from '@/utils/aaa/aaaUtils';
@@ -18,25 +20,26 @@ type LoadState = {
 export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlLoaderProps) {
   const { accounts } = useMsal();
   const accountId = accounts[0]?.localAccountId ?? '';
-  const { application, updateAppContent2, updateAppContent4 } = storageObject.useStore();
+  const { updateAppContent4 } = storageObject.useStore();
+  const form = useFormContext<ProposalType>();
+  const currentProposalId = useWatch({ control: form.control, name: 'prslId' });
   const { axiosClient } = useAxiosAuthClient();
   const { loadFromOda } = useProposalOda();
-  const proposal = application.content2 as Proposal;
   const latestRef = React.useRef({
-    proposal,
+    currentProposalId,
+    form,
     axiosClient,
     loadFromOda,
-    updateAppContent2,
     updateAppContent4
   });
   const [loadState, setLoadState] = React.useState<LoadState>({ proposalId, status: 'loading' });
 
   React.useEffect(() => {
     latestRef.current = {
-      proposal,
+      currentProposalId,
+      form,
       axiosClient,
       loadFromOda,
-      updateAppContent2,
       updateAppContent4
     };
   });
@@ -45,7 +48,7 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
     let active = true;
 
     const clearCurrentProposal = () => {
-      latestRef.current.updateAppContent2({});
+      latestRef.current.form.reset(getProposalFormDefaults());
       latestRef.current.updateAppContent4([]);
     };
 
@@ -60,7 +63,7 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
         return;
       }
 
-      if (latestRef.current.proposal?.id !== proposalId) {
+      if (latestRef.current.currentProposalId !== proposalId) {
         clearCurrentProposal();
       }
 
@@ -87,26 +90,23 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
       }
 
       latestRef.current.updateAppContent4(accessResponse);
-      if (latestRef.current.proposal?.id === proposalId) {
+      if (latestRef.current.currentProposalId === proposalId) {
         setLoadState({ proposalId, status: 'ready' });
         return;
       }
 
-      const loadedProposal = await latestRef.current.loadFromOda(proposalId);
+      const loadedProposal = await latestRef.current.loadFromOda(proposalId, () => active);
       if (!active) return;
-      if (typeof loadedProposal === 'string' || loadedProposal.id !== proposalId) {
+      const loadedValues = loadedProposal?.data;
+      if (!loadedValues || loadedValues.prslId !== proposalId) {
         setLoadState({
           proposalId,
           status: 'error',
-          message:
-            typeof loadedProposal === 'string'
-              ? loadedProposal
-              : 'The proposal could not be loaded.'
+          message: loadedProposal?.error ?? 'The proposal could not be loaded.'
         });
         return;
       }
 
-      latestRef.current.updateAppContent2(loadedProposal);
       setLoadState({ proposalId, status: 'ready' });
     };
 
