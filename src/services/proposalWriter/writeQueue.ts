@@ -4,6 +4,7 @@ type Waiting<T> = {
   key: string;
   write: Write<T>;
   begin: (write: Write<T>) => void;
+  cancel: (result: T) => void;
   result: Promise<T>;
 };
 
@@ -13,6 +14,8 @@ export type WriteQueue<T> = {
    * write that ran in its place: this one, or a newer one with the same key that replaced it.
    */
   enqueue: (key: string, write: Write<T>) => Promise<T>;
+  /** Drops the write waiting with this key, if any, which resolves with the given result. */
+  cancelWaiting: (key: string, result: T) => void;
 };
 
 /**
@@ -47,12 +50,21 @@ export function createWriteQueue<T>(): WriteQueue<T> {
       return sameKey.result;
     }
     let begin: (write: Write<T>) => void = () => {};
+    let cancel: (result: T) => void = () => {};
     const result = new Promise<T>((resolve, reject) => {
       begin = (queued) => run(queued).then(resolve, reject);
+      cancel = resolve;
     });
-    waiting.push({ key, write, begin, result });
+    waiting.push({ key, write, begin, cancel, result });
     return result;
   };
 
-  return { enqueue };
+  const cancelWaiting = (key: string, result: T) => {
+    const index = waiting.findIndex((queued) => queued.key === key);
+    if (index >= 0) {
+      waiting.splice(index, 1)[0].cancel(result);
+    }
+  };
+
+  return { enqueue, cancelWaiting };
 }

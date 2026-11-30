@@ -16,6 +16,9 @@ const later = (a?: string, b?: string) => {
 type ProposalWriterContextValue = {
   /** Every write of a proposal goes through this one queue, whoever asks for it */
   queue: WriteQueue<boolean>;
+  /** Proposals being or already submitted. A draft save would return a proposal to draft, and a
+   * submitted proposal cannot be edited again, so no more drafts of these are saved */
+  submitted: Set<string>;
   recordSave: (proposalId: string, savedOn: string) => void;
   /** The latest save this session, of any proposal; a new object for every save */
   lastSave: LastSave | null;
@@ -28,14 +31,17 @@ type ProposalWriterContextValue = {
 // is given
 const ProposalWriterContext = createContext<ProposalWriterContextValue>({
   queue: createWriteQueue<boolean>(),
+  submitted: new Set<string>(),
   recordSave: () => {},
   lastSave: null,
   lastSavedOn: (proposal) => proposal.lastUpdated
 });
 
-/** Writes the proposals edited below it one at a time, and remembers when each was last saved. */
+/** Writes the proposals edited below it one at a time, knows which have been submitted, and
+ * remembers when each was last saved. */
 export const ProposalWriterProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [queue] = useState(() => createWriteQueue<boolean>());
+  const [submitted] = useState(() => new Set<string>());
   const [lastSave, setLastSave] = useState<LastSave | null>(null);
 
   const recordSave = useCallback(
@@ -54,16 +60,17 @@ export const ProposalWriterProvider: React.FC<{ children: React.ReactNode }> = (
   );
 
   const value = useMemo(
-    () => ({ queue, recordSave, lastSave, lastSavedOn }),
-    [queue, recordSave, lastSave, lastSavedOn]
+    () => ({ queue, submitted, recordSave, lastSave, lastSavedOn }),
+    [queue, submitted, recordSave, lastSave, lastSavedOn]
   );
   return <ProposalWriterContext value={value}>{children}</ProposalWriterContext>;
 };
 
-/** For the hooks that write proposals: the shared queue, and where to record a save. */
+/** For the hooks that write proposals: the shared queue, which proposals have been submitted, and
+ * where to record a save. */
 export const useProposalWriter = () => {
-  const { queue, recordSave } = use(ProposalWriterContext);
-  return { queue, recordSave };
+  const { queue, submitted, recordSave } = use(ProposalWriterContext);
+  return { queue, submitted, recordSave };
 };
 
 /** When proposals were last saved. */

@@ -77,6 +77,33 @@ describe('createWriteQueue', () => {
     await expect(next).resolves.toBe('next');
   });
 
+  test('cancels a waiting write, which resolves with the given result and never runs', async () => {
+    const queue = createWriteQueue<string>();
+    const first = heldWrite<string>();
+    const cancelled = write('cancelled');
+    const other = write('other');
+
+    queue.enqueue('a', first.write);
+    const cancelledResult = queue.enqueue('a', cancelled);
+    const otherResult = queue.enqueue('b', other);
+    queue.cancelWaiting('a', 'not written');
+
+    await expect(cancelledResult).resolves.toBe('not written');
+    first.finish('first');
+    await expect(otherResult).resolves.toBe('other');
+    expect(cancelled).not.toHaveBeenCalled();
+  });
+
+  test('cancels nothing when no write of that key is waiting', async () => {
+    const queue = createWriteQueue<string>();
+    const first = heldWrite<string>();
+    const firstResult = queue.enqueue('a', first.write);
+
+    queue.cancelWaiting('a', 'not written');
+    first.finish('first');
+    await expect(firstResult).resolves.toBe('first');
+  });
+
   test('keeps separate queues apart', async () => {
     const first = heldWrite<string>();
     createWriteQueue<string>().enqueue('a', first.write);

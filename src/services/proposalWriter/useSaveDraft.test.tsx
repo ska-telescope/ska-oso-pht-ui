@@ -12,9 +12,10 @@ import { PAGE_LANDING, PAGE_LINKING, PAGE_TEAM, PROPOSAL_STATUS } from '@/utils/
 
 const mockNotifyError = vi.hoisted(() => vi.fn());
 const mockSaveToOda = vi.hoisted(() => vi.fn());
-// The provider's queue and save recording; each test gets a fresh queue
+// The provider's queue, submitted proposals and save recording; each test gets fresh ones
 const mockWriter = vi.hoisted(() => ({
   queue: undefined as unknown as WriteQueue<boolean>,
+  submitted: new Set<string>(),
   recordSave: vi.fn()
 }));
 const mockOSD = vi.hoisted(() => ({ isSV: false }));
@@ -59,6 +60,7 @@ describe('useSaveDraft', () => {
     vi.clearAllMocks();
     mockOSD.isSV = false;
     mockWriter.queue = createWriteQueue<boolean>();
+    mockWriter.submitted = new Set<string>();
   });
 
   afterEach(() => {
@@ -78,6 +80,12 @@ describe('useSaveDraft', () => {
       await expect(renderWith().saveDraft()).resolves.toBe(false);
       expect(mockNotifyError).toHaveBeenCalledWith('Save failed');
       expect(mockWriter.recordSave).not.toHaveBeenCalled();
+    });
+
+    test('does not save a proposal that has been submitted', async () => {
+      mockWriter.submitted.add(proposal.id);
+      await expect(renderWith().saveDraft()).resolves.toBe(false);
+      expect(mockSaveToOda).not.toHaveBeenCalled();
     });
 
     test('does not save when blocked', async () => {

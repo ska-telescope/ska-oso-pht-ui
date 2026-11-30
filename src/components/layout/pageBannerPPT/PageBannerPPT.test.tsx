@@ -21,6 +21,10 @@ vi.mock('@/services/proposalWriter/useSaveDraft', () => ({
   })
 }));
 
+vi.mock('@/services/proposalWriter/useSubmitProposal', () => ({
+  useSubmitProposal: () => ({ submitProposal: vi.fn() })
+}));
+
 vi.mock('react-router', () => ({
   useNavigate: () => vi.fn(),
   useLocation: () => ({ pathname: '/' })

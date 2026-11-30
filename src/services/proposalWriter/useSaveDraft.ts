@@ -23,7 +23,7 @@ export function useSaveDraft() {
   const form = useFormContext<ProposalType>() as UseFormReturn<ProposalType> | null;
   const { notifyError } = useNotify();
   // Every caller (Save button, timer, navigation) shares the provider's queue
-  const { queue, recordSave } = useProposalWriter();
+  const { queue, submitted, recordSave } = useProposalWriter();
 
   // TODO: Get the proposal from the new form context
   const proposal = application.content2 as Proposal;
@@ -43,7 +43,7 @@ export function useSaveDraft() {
 
   // Resolves to whether the proposal was saved, once the save ahead of it has finished
   const saveDraft = (): Promise<boolean> => {
-    if (isSaveBlocked()) {
+    if (isSaveBlocked() || submitted.has(proposal.id)) {
       return Promise.resolve(false);
     }
     // Read the form now: by the time this save runs, the form may have moved on (e.g. leaving the

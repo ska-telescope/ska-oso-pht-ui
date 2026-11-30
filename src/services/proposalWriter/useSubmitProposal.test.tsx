@@ -1,0 +1,112 @@
+import { renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { storageObject } from '@utils/storage/store';
+import completeMockStore from '@utils/MockStore';
+import { PROPOSAL_STATUS } from '@/utils/constants';
+import { useSubmitProposal } from './useSubmitProposal';
+import { useSaveDraft } from './useSaveDraft';
+import { createWriteQueue, WriteQueue } from './writeQueue';
+
+const mockSaveToOda = vi.hoisted(() => vi.fn());
+// The provider's queue and submitted proposals, shared by both hooks; each test gets fresh ones
+const mockWriter = vi.hoisted(() => ({
+  queue: undefined as unknown as WriteQueue<boolean>,
+  submitted: new Set<string>(),
+  recordSave: vi.fn()
+}));
+
+vi.mock('@/models/proposals/useProposalOda', () => ({
+  useProposalOda: () => ({ saveToOda: mockSaveToOda })
+}));
+
+vi.mock('./ProposalWriterContext', () => ({
+  useProposalWriter: () => mockWriter
+}));
+
+vi.mock('@/utils/notify/useNotify', () => ({
+  useNotify: () => ({ notifyError: vi.fn() })
+}));
+
+vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', () => ({
+  useOSDAccessors: () => ({ isSV: false })
+}));
+
+const proposal = completeMockStore.application.content2;
+const originalUseStore = storageObject.useStore;
+
+// Both hooks, as the banner and the auto-save see them
+const render = () => {
+  storageObject.useStore = () =>
+    completeMockStore as unknown as ReturnType<typeof originalUseStore>;
+  return renderHook(() => ({ ...useSaveDraft(), ...useSubmitProposal() })).result.current;
+};
+
+describe('useSubmitProposal', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockWriter.queue = createWriteQueue<boolean>();
+    mockWriter.submitted = new Set<string>();
+  });
+
+  afterEach(() => {
+    storageObject.useStore = originalUseStore;
+  });
+
+  test('submits the proposal and gives the response', async () => {
+    const response = { prsl_id: proposal.id };
+    mockSaveToOda.mockResolvedValue(response);
+    await expect(render().submitProposal()).resolves.toBe(response);
+    expect(mockSaveToOda).toHaveBeenCalledWith(proposal, PROPOSAL_STATUS.SUBMITTED, undefined);
+  });
+
+  test('waits for a running save, and drops the waiting draft and any later ones', async () => {
+    let finishFirst: (value: object) => void = () => {};
+    mockSaveToOda
+      .mockReturnValueOnce(new Promise((resolve) => (finishFirst = resolve)))
+      .mockResolvedValue({ prsl_id: proposal.id });
+    const { saveDraft, submitProposal } = render();
+    const running = saveDraft();
+    const waitingDraft = saveDraft();
+    const submit = submitProposal();
+
+    await Promise.resolve();
+    expect(mockSaveToOda).toHaveBeenCalledOnce();
+    // e.g. leaving the page after submitting
+    await expect(saveDraft()).resolves.toBe(false);
+
+    finishFirst({ prsl_id: proposal.id });
+    await expect(running).resolves.toBe(true);
+    await expect(waitingDraft).resolves.toBe(false);
+    await submit;
+    expect(mockSaveToOda.mock.calls.map(([, status]) => status)).toEqual([
+      PROPOSAL_STATUS.DRAFT,
+      PROPOSAL_STATUS.SUBMITTED
+    ]);
+  });
+
+  test('saves no drafts once submitted', async () => {
+    mockSaveToOda.mockResolvedValue({ prsl_id: proposal.id });
+    const { saveDraft, submitProposal } = render();
+    await submitProposal();
+    await expect(saveDraft()).resolves.toBe(false);
+    expect(mockSaveToOda).toHaveBeenCalledOnce();
+  });
+
+  test('saves drafts again after a failed submission', async () => {
+    mockSaveToOda
+      .mockResolvedValueOnce({ error: 'Submit failed' })
+      .mockResolvedValueOnce({ prsl_id: proposal.id });
+    const { saveDraft, submitProposal } = render();
+    await expect(submitProposal()).resolves.toEqual({ error: 'Submit failed' });
+    await expect(saveDraft()).resolves.toBe(true);
+  });
+
+  test('saves drafts again after a submission that throws', async () => {
+    mockSaveToOda
+      .mockRejectedValueOnce(new Error('Network Error'))
+      .mockResolvedValueOnce({ prsl_id: proposal.id });
+    const { saveDraft, submitProposal } = render();
+    await expect(submitProposal()).rejects.toThrow('Network Error');
+    await expect(saveDraft()).resolves.toBe(true);
+  });
+});

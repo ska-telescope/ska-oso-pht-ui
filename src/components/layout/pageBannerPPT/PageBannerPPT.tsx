@@ -10,7 +10,6 @@ import { useTheme } from '@mui/material/styles';
 import {
   NAV,
   PATH,
-  PROPOSAL_STATUS,
   STATUS_ARRAY_PAGES_PROPOSAL,
   STATUS_ARRAY_PAGES_SV,
   STATUS_OK
@@ -29,8 +28,8 @@ import { useNotify } from '@/utils/notify/useNotify';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import { useValidateProposal } from '@/utils/validation/validation';
-import { useProposalOda } from '@/models/proposals/useProposalOda';
 import { useSaveDraft } from '@/services/proposalWriter/useSaveDraft';
+import { useSubmitProposal } from '@/services/proposalWriter/useSubmitProposal';
 
 interface PageBannerPPTProps {
   pageNo: number;
@@ -67,8 +66,8 @@ export default function PageBannerPPT({
   );
 
   const { axiosClient: authClient } = useAxiosAuthClient();
-  const { saveToOda } = useProposalOda();
   const { saveDraft, isSavePage, isSaveBlocked } = useSaveDraft();
+  const { submitProposal } = useSubmitProposal();
   const { notifyError, notifySuccess } = useNotify();
 
   const loggedIn = isLoggedIn();
@@ -115,7 +114,7 @@ export default function PageBannerPPT({
   };
 
   const submitConfirmed = async () => {
-    const response = await saveToOda(application.content2 as Proposal, PROPOSAL_STATUS.SUBMITTED);
+    const response = await submitProposal();
     if (response && !('error' in response)) {
       notifySuccess(t('submitBtn.success'));
       setOpenProposalDisplay(false);
