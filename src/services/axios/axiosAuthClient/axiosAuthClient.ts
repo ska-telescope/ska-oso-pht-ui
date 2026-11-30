@@ -1,3 +1,4 @@
+import React from 'react';
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 import { useMsal } from '@azure/msal-react';
 import { InteractionRequiredAuthError } from '@azure/msal-browser';
@@ -5,6 +6,7 @@ import { MSENTRA_API_URI } from '@/utils/constants';
 import { getAuthCallbackUri, getUseIndigo } from '@/utils/authConfig';
 import { env } from '@/env';
 import { isLocalhost, setLocalTokenProvider } from '../authToken/localAuthToken';
+import { getRequestTimeoutMs } from '../requestTimeout/requestTimeout';
 
 export enum LogLevel {
   Error,
@@ -30,14 +32,8 @@ type MsalInstance = ReturnType<typeof useMsal>['instance'];
 // ReturnType<typeof useAxiosAuthClient>, whose shape now includes refreshAuthToken too.
 export type AxiosAuthClient = AxiosInstance;
 
-const DEFAULT_REQUEST_TIMEOUT_MS = 20000;
-
-// Test deployments raise this through REQUEST_TIMEOUT_MS (the chart's runtimeEnv.requestTimeoutMs),
-// as a backend with a lot of test data can take longer to answer than users should wait
-export const getRequestTimeoutMs = (): number => {
-  const configured = Number(env.REQUEST_TIMEOUT_MS);
-  return configured > 0 ? configured : DEFAULT_REQUEST_TIMEOUT_MS;
-};
+// Re-exported for existing callers; it lives in its own module (see requestTimeout.ts)
+export { getRequestTimeoutMs };
 
 // Call after any action known to grant new group membership server-side (e.g. creating a
 // proposal or panel, which calls ska-oso-services' create_membership) - acquireTokenSilent
@@ -111,7 +107,9 @@ const resolveLocalhostAccount = async (
 
 export const createRequestInterceptor =
   (instance: MsalInstance) => async (request: InternalAxiosRequestConfig) => {
-    const isHttp = request?.baseURL?.startsWith(HTTP);
+    // Requests made through the generated client carry their full URL in `url` with no
+    // `baseURL`, so check both.
+    const isHttp = request?.baseURL?.startsWith(HTTP) || request?.url?.startsWith(HTTP);
     if (isHttp && !isLocalhost()) {
       return Promise.reject('HTTP is not allowed except on localhost.');
     } else if (!isLocalhost() && request.baseURL && !request.baseURL.startsWith(HTTPS)) {
@@ -172,6 +170,26 @@ export const createRequestInterceptor =
     throw new Error('No MSAL session found - redirecting to login.');
   };
 
+// See RefreshAuthToken's own comment above for why this exists at all. Best-effort: a failed
+// refresh just leaves the caller with whatever token it already had.
+export const createRefreshAuthToken =
+  (instance: MsalInstance): RefreshAuthToken =>
+  async () => {
+    const account = instance.getAllAccounts()?.[0];
+    if (account) {
+      await instance.acquireTokenSilent(silentRequest(account, true)).catch(() => {});
+    }
+  };
+
+/**
+ * The token refresh on its own, for callers that use the generated API clients (which get their
+ * token from the global interceptor) rather than the axios instance from useAxiosAuthClient.
+ */
+export const useRefreshAuthToken = (): RefreshAuthToken => {
+  const { instance } = useMsal();
+  return React.useMemo(() => createRefreshAuthToken(instance), [instance]);
+};
+
 const useAxiosAuthClient = (baseURL: string = '/') => {
   const { instance } = useMsal();
 
@@ -185,14 +203,7 @@ const useAxiosAuthClient = (baseURL: string = '/') => {
     });
   }
 
-  // See RefreshAuthToken's own comment above for why this exists at all. Best-effort: a failed
-  // refresh just leaves the caller with whatever token it already had.
-  const refreshAuthToken: RefreshAuthToken = async () => {
-    const account = instance.getAllAccounts()?.[0];
-    if (account) {
-      await instance.acquireTokenSilent(silentRequest(account, true)).catch(() => {});
-    }
-  };
+  const refreshAuthToken = createRefreshAuthToken(instance);
 
   const axiosClient = axios.create({
     baseURL,

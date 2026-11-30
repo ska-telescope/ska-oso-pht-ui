@@ -9,7 +9,6 @@ import {
   REFERENCE_COORDINATE_KIND,
   type TargetInput
 } from '@/models/proposals/targets';
-import { legacyTargetsFromForm } from '@/models/proposals/legacyTargets';
 import '@testing-library/jest-dom';
 import { StoreProvider } from '@utils/storage/store';
 import TargetListSection from './targetListSection';
@@ -27,7 +26,7 @@ const keepForm = (form: UseFormReturn<ProposalType>) => {
 
 const tree = (component: React.ReactElement | null) => (
   <StoreProvider>
-    <TestProposalFormProvider>
+    <TestProposalFormProvider values={mockProposal}>
       <FormProbe onForm={keepForm} />
       <ThemeA11yProvider>{component}</ThemeA11yProvider>
     </TestProposalFormProvider>
@@ -52,23 +51,21 @@ const target1: TargetInput = {
   radialMotion: { type: RADIAL_MOTION_TYPE.REDSHIFT, redshift: 0.01 }
 };
 
-// Mock proposal data. The store holds the targets in the legacy shape.
-const mockProposal = {
-  targets: legacyTargetsFromForm([target1]),
-  targetObservation: [{ targetId: '1' }],
-  calibrationStrategy: [] as unknown[]
+const mockProposal: Pick<ProposalType, 'targets' | 'targetObservation' | 'calibrationStrategy'> = {
+  targets: [target1],
+  targetObservation: [{ targetId: '1' }] as ProposalType['targetObservation'],
+  calibrationStrategy: []
 };
 
 vi.mock('@utils/storage/store', () => ({
   storageObject: {
     useStore: () => ({
-      application: { content2: mockProposal },
+      application: {},
       help: {
         component: 'This is help text'
       },
       helpComponent: vi.fn(),
-      helpComponentURL: vi.fn(),
-      updateAppContent2: vi.fn()
+      helpComponentURL: vi.fn()
     })
   },
   StoreProvider: ({ children }: any) => <>{children}</>
@@ -120,7 +117,7 @@ describe('<TargetListSection />', () => {
 
     beforeEach(() => {
       Object.assign(mockProposal, {
-        targets: legacyTargetsFromForm([target1, target2]),
+        targets: [target1, target2],
         targetObservation: [
           { targetId: '1', observationId: 'o1', dataProductsSDPId: 'sdp1' },
           { targetId: '2', observationId: 'o2', dataProductsSDPId: 'sdp2' }

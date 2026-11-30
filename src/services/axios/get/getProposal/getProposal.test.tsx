@@ -1,155 +1,62 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
-import Proposal, { ProposalBackend } from '@utils/types/proposal.tsx';
+import { FREQUENCY_UNITS, BAND_LOW_STR } from '@utils/constants.ts';
+import { AxiosError, type AxiosResponse } from 'axios';
+import { UNKNOWN_API_ERROR } from '../../apiResult/apiResult.ts';
 import {
-  REFERENCE_COORDINATE_TYPE_GALACTIC,
-  REFERENCE_COORDINATE_TYPE_ICRS,
-  FREQUENCY_UNITS,
-  BAND_LOW_STR,
-  PROPOSAL_TYPE
-} from '@utils/constants.ts';
-import GetProposal, {
-  GetProposalPdm,
-  mapping,
+  GetProposal,
   getInvestigators,
   getScienceCategory,
-  getReferenceCoordinate,
   getBandwidth,
   getFrequencyAndBandwidthUnits
 } from './getProposal.tsx';
-import { MockProposalBackend, MockProposalBackendZoom } from './mockProposalBackend.tsx';
-import {
-  MockNullProposalFrontend,
-  MockProposalFrontend,
-  MockProposalFrontendZoom
-} from './mockProposalFrontend.tsx';
+import { MockProposalBackend } from './mockProposalBackend.tsx';
 
-type ReferenceCoordinateInput = Parameters<typeof getReferenceCoordinate>[0];
+const { mockGetProposal } = vi.hoisted(() => ({ mockGetProposal: vi.fn() }));
 
-describe('Helper Functions', () => {
-  test('mapping returns mapped continuum proposal from backend to frontend format', () => {
-    const proposalFrontEnd: Proposal = mapping(MockProposalBackend);
-    expect(proposalFrontEnd).to.deep.equal(MockProposalFrontend);
-  });
+vi.mock('@/generated', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/generated')>()),
+  PPTAPIProposalPreparationApiFactory: () => ({
+    getProposalOsoApiV17PhtPrslsPrslIdGet: mockGetProposal
+  })
+}));
 
-  test('mapping returns mapped zoom proposal from backend to frontend format', () => {
-    const proposalFrontEnd: Proposal = mapping(MockProposalBackendZoom);
-    expect(proposalFrontEnd).to.deep.equal(MockProposalFrontendZoom);
-  });
-
-  test('mapping passes the science verification type through with no science category', () => {
-    const proposalFrontEnd: Proposal = mapping({
-      ...MockProposalBackend,
-      proposal_info: {
-        ...MockProposalBackend.proposal_info,
-        proposal_type: { main_type: PROPOSAL_TYPE.SCIENCE_VERIFICATION, attributes: [] },
-        science_category: undefined
-      }
-    });
-    expect(proposalFrontEnd.proposalType).to.equal(PROPOSAL_TYPE.SCIENCE_VERIFICATION);
-    expect(proposalFrontEnd.proposalSubType).to.deep.equal([]);
-    expect(proposalFrontEnd.scienceCategory).to.equal(null);
-    expect(proposalFrontEnd.technicalPDF).to.equal(undefined);
-  });
-
-  test('mapping returns an empty sub-type list when the backend sends no attributes', () => {
-    const proposalFrontEnd: Proposal = mapping({
-      ...MockProposalBackend,
-      proposal_info: {
-        ...MockProposalBackend.proposal_info,
-        proposal_type: { main_type: PROPOSAL_TYPE.STANDARD }
-      }
-    });
-    expect(proposalFrontEnd.proposalType).to.equal(PROPOSAL_TYPE.STANDARD);
-    expect(proposalFrontEnd.proposalSubType).to.deep.equal([]);
-  });
-});
-
-describe('GetProposal Service', () => {
-  let mockedAuthClient: any;
+describe('GetProposal', () => {
   beforeEach(() => {
-    vi.resetAllMocks();
-    mockedAuthClient = {
-      put: vi.fn(),
-      get: vi.fn(),
-      post: vi.fn(),
-      delete: vi.fn(),
-      interceptors: {
-        request: { clear: vi.fn, eject: vi.fn(), use: vi.fn() },
-        response: { clear: vi.fn, eject: vi.fn(), use: vi.fn() }
-      }
-    };
+    mockGetProposal.mockReset();
   });
 
-  test('returns mapped data from API', async () => {
-    mockedAuthClient.get.mockResolvedValue({ data: MockProposalBackend });
-    const result = (await GetProposal(
-      mockedAuthClient,
-      MockProposalBackend.prsl_id as string
-    )) as Proposal;
-    expect(result).to.deep.equal(MockProposalFrontend);
+  test('fetches the proposal by ID and returns the unmapped PDM', async () => {
+    mockGetProposal.mockResolvedValue({ data: MockProposalBackend });
+    const result = await GetProposal(MockProposalBackend.prsl_id as string);
+    expect(mockGetProposal).toHaveBeenCalledExactlyOnceWith(MockProposalBackend.prsl_id);
+    expect(result).toEqual({ data: MockProposalBackend });
   });
 
-  test('GetProposalPdm returns the unmapped PDM from the API', async () => {
-    mockedAuthClient.get.mockResolvedValue({ data: MockProposalBackend });
-    const result = await GetProposalPdm(mockedAuthClient, MockProposalBackend.prsl_id as string);
-    expect(result).toEqual(MockProposalBackend);
+  test('returns the standard error when the API returns no data', async () => {
+    mockGetProposal.mockResolvedValue(undefined);
+    await expect(GetProposal('prsl-1')).resolves.toEqual({ error: UNKNOWN_API_ERROR });
   });
 
-  test('returns an error string when a target cannot be mapped', async () => {
-    const malformed = {
-      ...MockProposalBackend,
-      observation_info: {
-        ...MockProposalBackend.observation_info,
-        targets: MockProposalBackend.observation_info?.targets?.map((target) => ({
-          ...target,
-          reference_coordinate: { kind: 'altaz' }
-        }))
-      }
-    } as unknown as ProposalBackend;
-    expect(() => mapping(malformed)).toThrow();
-    mockedAuthClient.get.mockResolvedValue({ data: malformed });
-
-    const result = await GetProposal(mockedAuthClient, 'prsl-1');
-
-    expect(result).toEqual(expect.any(String));
-    expect(result).not.toBe('');
+  test('returns the error message when the request fails', async () => {
+    mockGetProposal.mockRejectedValue(new Error('Network Error'));
+    await expect(GetProposal('prsl-1')).resolves.toEqual({ error: 'Network Error' });
   });
 
-  test('returns the standard error for non-Error mapping failures', async () => {
-    mockedAuthClient.get.mockResolvedValue({
-      data: {
-        ...MockProposalBackend,
-        get observation_info() {
-          throw 'Mapping failed';
-        }
-      }
+  test('returns the standard error when something other than an Error is thrown', async () => {
+    mockGetProposal.mockRejectedValue({ unexpected: 'object' });
+    await expect(GetProposal('prsl-1')).resolves.toEqual({ error: UNKNOWN_API_ERROR });
+  });
+
+  test('returns the server error from a failed request', async () => {
+    mockGetProposal.mockRejectedValue(
+      new AxiosError('Request failed', 'ERR_BAD_RESPONSE', undefined, undefined, {
+        status: 500,
+        data: { title: 'Internal Server Error', detail: 'ODA unavailable' }
+      } as AxiosResponse)
+    );
+    await expect(GetProposal('prsl-1')).resolves.toEqual({
+      error: 'Internal Server Error: ODA unavailable'
     });
-
-    await expect(GetProposal(mockedAuthClient, 'prsl-1')).resolves.toBe('error.API_UNKNOWN_ERROR');
-  });
-
-  test('returns error message on API failure', async () => {
-    mockedAuthClient.get.mockRejectedValue(new Error('Network Error'));
-    const result = await GetProposal(mockedAuthClient, MockProposalBackend.prsl_id as string);
-    expect(result).toBe('Network Error');
-  });
-
-  test('returns error.API_UNKNOWN_ERROR when thrown error is not an instance of Error', async () => {
-    mockedAuthClient.get.mockRejectedValue({ unexpected: 'object' });
-    const result = await GetProposal(mockedAuthClient, MockProposalBackend.prsl_id as string);
-    expect(result).toBe('error.API_UNKNOWN_ERROR');
-  });
-
-  test("mapping doesn't crash when receiving unexpected data", async () => {
-    mockedAuthClient.get.mockResolvedValue({ data: { not: 'expected' } });
-    const result = await GetProposal(mockedAuthClient, MockProposalBackend.prsl_id as string);
-    expect(result).toEqual(MockNullProposalFrontend);
-  });
-
-  test('returns error.API_UNKNOWN_ERROR when API returns no data', async () => {
-    mockedAuthClient.get.mockResolvedValue(undefined);
-    const result = await GetProposal(mockedAuthClient, MockProposalBackend.prsl_id as string);
-    expect(result).toBe('error.API_UNKNOWN_ERROR');
   });
 });
 
@@ -225,79 +132,6 @@ describe('getScienceCategory', () => {
     expect(getScienceCategory('')).toBeNull();
     expect(getScienceCategory(null as unknown as string)).toBeNull();
     expect(getScienceCategory('undefined')).toBeNull();
-  });
-});
-
-describe('getReferenceCoordinate', () => {
-  test('should return a galactic reference coordinate when kind is galactic', () => {
-    const input = {
-      kind: REFERENCE_COORDINATE_TYPE_GALACTIC.label,
-      l: 123.45,
-      b: -67.89,
-      pm_l: 0.12,
-      pm_b: -0.34,
-      epoch: 2000,
-      parallax: 0.5
-    };
-
-    const expectedOutput = {
-      kind: REFERENCE_COORDINATE_TYPE_GALACTIC.label,
-      l: 123.45,
-      b: -67.89,
-      pmL: 0.12,
-      pmB: -0.34,
-      epoch: 2000,
-      parallax: 0.5
-    };
-
-    const result = getReferenceCoordinate(input as unknown as ReferenceCoordinateInput);
-    expect(result).toEqual(expectedOutput);
-  });
-
-  test('should return an ICRS reference coordinate when kind is ICRS', () => {
-    const input = {
-      kind: REFERENCE_COORDINATE_TYPE_ICRS.label,
-      ra_str: '12:34:56.78',
-      dec_str: '-12:34:56.78',
-      pm_ra: 1.23,
-      pm_dec: -1.23,
-      epoch: 2020,
-      parallax: 0.1
-    };
-
-    const expectedOutput = {
-      kind: REFERENCE_COORDINATE_TYPE_ICRS.label,
-      raStr: '12:34:56.78',
-      decStr: '-12:34:56.78',
-      pmRa: 1.23,
-      pmDec: -1.23,
-      epoch: 2020,
-      parallax: 0.1
-    };
-
-    const result = getReferenceCoordinate(input as unknown as ReferenceCoordinateInput);
-    expect(result).toEqual(expectedOutput);
-  });
-
-  test('should handle missing properties gracefully', () => {
-    const input = {
-      kind: REFERENCE_COORDINATE_TYPE_ICRS.label,
-      ra_str: '12:34:56.78',
-      dec_str: '-12:34:56.78'
-    };
-
-    const expectedOutput = {
-      kind: REFERENCE_COORDINATE_TYPE_ICRS.label,
-      raStr: '12:34:56.78',
-      decStr: '-12:34:56.78',
-      pmRa: undefined,
-      pmDec: undefined,
-      epoch: undefined,
-      parallax: undefined
-    };
-
-    const result = getReferenceCoordinate(input as unknown as ReferenceCoordinateInput);
-    expect(result).toEqual(expectedOutput);
   });
 });
 

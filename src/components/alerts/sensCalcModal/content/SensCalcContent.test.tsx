@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { FormProvider } from 'react-hook-form';
 import { StoreProvider } from '@utils/storage/store';
-import { MockProposalFrontend } from '@/services/axios/get/getProposal/mockProposalFrontend';
+import { MockProposalBackend } from '@/services/axios/get/getProposal/mockProposalBackend';
+import { mapPdmToForm } from '@/models/proposals/pdmMapper';
 import SensCalcContent from './SensCalcContent';
-import { useProposalForm } from '@/models/proposals/useProposalForm';
-import type Target from '@/utils/types/target';
+import TestProposalFormProvider from '@/models/proposals/testing/TestProposalFormProvider';
+import { newTarget, REFERENCE_COORDINATE_KIND } from '@/models/proposals/targets';
 import { SENSITIVITY_STATE } from '@/utils/constants';
 import type { Sensitivity, SensitivityValues } from '@/models/proposals/targetObservation';
 
@@ -27,17 +27,20 @@ const values = (weighted: number): SensitivityValues => ({
   synthesizedBeamSize: { value: '1.00 x 2.00', unit: 'arcsec²' }
 });
 
-// The linked target, observation and data product live in the form, which owns them
-const FormWithTarget = ({ children }: { children: React.ReactNode }) => {
-  const form = useProposalForm({
-    id: 'p1',
-    targets: [{ id: 't1', name: 'Target A' } as Target],
-    observations: MockProposalFrontend.observations,
-    groupObservations: MockProposalFrontend.groupObservations,
-    dataProducts: MockProposalFrontend.dataProducts
-  });
-  return <FormProvider {...form}>{children}</FormProvider>;
-};
+const { observations, dataProducts } = mapPdmToForm(MockProposalBackend);
+
+const FormWithTarget = ({ children }: { children: React.ReactNode }) => (
+  <TestProposalFormProvider
+    values={{
+      prslId: 'p1',
+      targets: [{ ...newTarget('t1', REFERENCE_COORDINATE_KIND.ICRS), name: 'Target A' }],
+      observations,
+      dataProducts
+    }}
+  >
+    {children}
+  </TestProposalFormProvider>
+);
 
 const wrapper = (component: React.ReactElement) => {
   return render(
