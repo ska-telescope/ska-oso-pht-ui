@@ -8,7 +8,12 @@ import CancelButton from '../../button/Cancel/Cancel';
 import ConfirmButton from '../../button/Confirm/Confirm';
 import { ProposalType } from '@/models/proposals/proposal';
 import { TELESCOPE_NUMBER } from '@/models/proposals/observations';
-import { NOT_SPECIFIED, PAGE_CYCLE, PAGE_OBSERVATION, PROPOSAL_TYPE } from '../../../utils/constants';
+import {
+  NOT_SPECIFIED,
+  PAGE_CYCLE,
+  PAGE_OBSERVATION,
+  PROPOSAL_TYPE
+} from '../../../utils/constants';
 import DownloadButton from '../../button/Download/Download';
 import Alert from '../../alerts/standardAlert/StandardAlert';
 import DownloadIcon from '../../icon/downloadIcon/downloadIcon';
@@ -361,9 +366,7 @@ export default function ProposalDisplay({
           alignItems: 'center'
         }}
       >
-        <Grid size={{ xs: 8 }}>
-          {title(proposal?.title ?? '')}
-        </Grid>
+        <Grid size={{ xs: 8 }}>{title(proposal?.title ?? '')}</Grid>
         <Grid size={{ xs: 4 }}>
           <Grid
             container
