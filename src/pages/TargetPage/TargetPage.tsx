@@ -5,8 +5,8 @@ import { storageObject } from '@utils/storage/store';
 import { useOSDAccessors } from '@utils/osd/useOSDAccessors/useOSDAccessors.tsx';
 import Shell from '../../components/layout/Shell/Shell';
 import { useFormContext, useWatch } from 'react-hook-form';
-import { useValidateProposal } from '../../utils/validation/validation';
 import { ProposalType } from '@/models/proposals/proposal';
+import { getSubmitPageStatuses } from '@/models/proposals/submit';
 import {
   PAGE_TARGET,
   PAGE_OBSERVATION,
@@ -22,51 +22,51 @@ import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 
 const TITLE = ['', 'listOfTargets', 'targetMosaic', 'noSpecificTarget'];
 
-const PAGE = PAGE_TARGET;
-
 export default function TargetPage() {
   const { t } = useScopedTranslation();
   const theme = useTheme();
   const { application, updateAppContent1 } = storageObject.useStore();
-  const [validateToggle, setValidateToggle] = React.useState(false);
+  const { isSV, osdLOW, osdMID } = useOSDAccessors();
 
   // How the targets are given. Only the list of targets is saved, so this is page state.
   const [targetOption, setTargetOption] = React.useState<number>(TARGET_OPTION.LIST_OF_TARGETS);
-  const { isSV } = useOSDAccessors();
-  const getProposalState = () => application.content1 as number[];
-  const validateProposal = useValidateProposal();
+
   const form = useFormContext<ProposalType>();
-  const [targets, targetObservation, observations, dataProducts, calibrationStrategy] = useWatch({
+  useWatch({
     control: form.control,
     name: ['targets', 'targetObservation', 'observations', 'dataProducts', 'calibrationStrategy']
   });
 
-  // The pages that depend on the target are revalidated with it, so their statuses are updated
-  // when the target is added or deleted
-  const setTheProposalState = () => {
-    // The form has every observation; the store only the valid ones
-    const statuses = validateProposal(form.getValues());
-    const pages = [
-      PAGE_TARGET,
-      PAGE_OBSERVATION,
-      PAGE_DATA_PRODUCTS,
-      PAGE_LINKING,
-      PAGE_CALIBRATION
-    ];
-    updateAppContent1(getProposalState().map((v, i) => (pages.includes(i) ? statuses[i] : v)));
-  };
-
+  // Write submit status checks into the status store (to be deleted in future refactor). Adding a
+  // target can autolink it and deleting one deletes its links and calibration, so the pages that
+  // depend on the target get their statuses written too
+  const statuses = getSubmitPageStatuses(form.getValues(), { low: osdLOW, mid: osdMID });
   React.useEffect(() => {
-    setValidateToggle(!validateToggle);
-  }, []);
-
-  React.useEffect(() => {
-    setValidateToggle(!validateToggle);
-  }, [targets, targetObservation, observations, dataProducts, calibrationStrategy]);
-
-  React.useEffect(() => {
-    setTheProposalState();
-  }, [validateToggle]);
+    const current = application.content1 as number[];
+    if (!current || current.length <= PAGE_TARGET) {
+      return;
+    }
+    const pageStatus: Record<number, number> = {
+      [PAGE_TARGET]: statuses.target,
+      [PAGE_OBSERVATION]: statuses.observation,
+      [PAGE_DATA_PRODUCTS]: statuses.dataProducts,
+      [PAGE_LINKING]: statuses.linking,
+      [PAGE_CALIBRATION]: statuses.calibration
+    };
+    const next = current.map((value, i) => pageStatus[i] ?? value);
+    if (next.every((value, i) => value === current[i])) {
+      return;
+    }
+    updateAppContent1(next);
+  }, [
+    statuses.target,
+    statuses.observation,
+    statuses.dataProducts,
+    statuses.linking,
+    statuses.calibration,
+    application.content1,
+    updateAppContent1
+  ]);
 
   const handleClick = (index: number) => {
     setTargetOption(index);
@@ -120,7 +120,7 @@ export default function TargetPage() {
   };
 
   return (
-    <Shell page={PAGE}>
+    <Shell page={PAGE_TARGET}>
       {cardOptions()}
       <Grid
         container
