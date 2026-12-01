@@ -22,6 +22,8 @@ UNRELEASED
 * Changed: Do not allow duplicate target names when adding multiple targets
 * Bugfix: Page now scrolls to top after proposal selection
 * Changed: ska-oso-services dependency updated to v17.2.2
+* Added: Support for sharing proposals
+
 
 11.1.1
 ----------
