@@ -173,8 +173,6 @@ export default function PHT({
     new URLSearchParams(location.search).get(PROPOSAL_ID_QUERY_PARAM) ??
     (NAV.includes(location.pathname) ? editorProposalId : null);
 
-  // This  ensures that the URL query parameter for the proposal ID is kept in sync with the currently 
-  // loaded proposal.
   React.useEffect(() => {
     const proposalId = editorProposalId;
     if (!proposalId || !NAV.includes(location.pathname)) return;
