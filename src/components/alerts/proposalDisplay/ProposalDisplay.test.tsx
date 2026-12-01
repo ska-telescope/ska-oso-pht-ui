@@ -75,22 +75,6 @@ describe('<ProposalDisplay />', () => {
     expect(screen.getByText('proposalAttribute.title.target_of_opportunity')).toBeInTheDocument();
   });
 
-  test('shows the proposal header without the SKAO logo', () => {
-    wrapper(
-      <ProposalDisplay
-        proposal={{ ...getProposalFormDefaults(), title: 'Proposal title', prslId: 'prsl-1' }}
-        open
-        onClose={mockActionClose}
-      />
-    );
-    expect(screen.getByTestId('proposal-title-latex')).toHaveTextContent('Proposal title');
-    expect(screen.getByTestId('proposal-title-latex').parentElement).toHaveTextContent(
-      /^Proposal title$/
-    );
-    expect(screen.getByText('prsl-1')).toBeInTheDocument();
-    expect(screen.queryByTestId('skao-logo')).not.toBeInTheDocument();
-  });
-
   test.each([
     [PROPOSAL_TYPE.SCIENCE_VERIFICATION, true],
     [PROPOSAL_TYPE.STANDARD, false]

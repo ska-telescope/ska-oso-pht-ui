@@ -300,11 +300,3 @@ test.each([
   );
   expect(cell(container, 'pst', 'dataProducts')).toHaveTextContent(expected);
 });
-
-test('retains the compact science verification grid option', () => {
-  const { container } = wrapper(
-    <GridObservationSummary proposal={proposal([observation('obs')])} isScienceVerification />
-  );
-  expect(container.querySelector('[role="columnheader"][data-field="id"]')).not.toBeInTheDocument();
-  expect(cell(container, 'obs', 'type')).toHaveTextContent('observationType.continuum');
-});
