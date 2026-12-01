@@ -63,10 +63,14 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
         return;
       }
 
-      if (latestRef.current.currentProposalId !== proposalId) {
-        clearCurrentProposal();
+      // A proposal already in the form was loaded or created through an authorized flow. The
+      // URL is synced after that, so don't re-check access and discard that in-memory form.
+      if (latestRef.current.currentProposalId === proposalId) {
+        setLoadState({ proposalId, status: 'ready' });
+        return;
       }
 
+      clearCurrentProposal();
       const accessResponse = await GetProposalAccessForProposal(
         latestRef.current.axiosClient,
         proposalId
@@ -90,11 +94,6 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
       }
 
       latestRef.current.updateAppContent4(accessResponse);
-      if (latestRef.current.currentProposalId === proposalId) {
-        setLoadState({ proposalId, status: 'ready' });
-        return;
-      }
-
       const loadedProposal = await latestRef.current.loadFromOda(proposalId, () => active);
       if (!active) return;
       const loadedValues = loadedProposal?.data;

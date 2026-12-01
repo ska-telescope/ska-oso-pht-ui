@@ -112,17 +112,13 @@ describe('ProposalUrlLoader', () => {
     expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
   });
 
-  test('keeps the already loaded proposal after confirming update access', async () => {
-    const access = [
-      { prslId: 'proposal-1', userId: 'user-1', permissions: ['update'], role: 'Co-Investigator' }
-    ];
-    mocks.getAccess.mockResolvedValue(access);
-
+  test('keeps an already loaded proposal without an access lookup', async () => {
     renderLoader('proposal-1', { prslId: 'proposal-1' });
 
     expect(await screen.findByTestId('editor')).toBeInTheDocument();
+    expect(mocks.getAccess).not.toHaveBeenCalled();
     expect(mocks.loadFromOda).not.toHaveBeenCalled();
-    expect(mocks.updateAppContent4).toHaveBeenCalledWith(access);
+    expect(mocks.updateAppContent4).not.toHaveBeenCalled();
   });
 });
 
