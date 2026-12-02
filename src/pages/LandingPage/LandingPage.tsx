@@ -88,11 +88,11 @@ export default function LandingPage() {
   const { axiosClient: authClient, refreshAuthToken } = useAxiosAuthClient();
   const { loadFromOda } = useProposalOda();
 
-  const pageMounted = React.useRef(true);
+  const pageMountedRef = React.useRef(true);
   React.useEffect(() => {
-    pageMounted.current = true;
+    pageMountedRef.current = true;
     return () => {
-      pageMounted.current = false;
+      pageMountedRef.current = false;
     };
   }, []);
 
@@ -142,8 +142,8 @@ export default function LandingPage() {
     updateAppContent5({});
     setAxiosViewError('');
 
-    const response = await loadFromOda(id, () => pageMounted.current);
-    if (response === null || !pageMounted.current) return false;
+    const response = await loadFromOda(id, () => pageMountedRef.current);
+    if (response === null || !pageMountedRef.current) return false;
 
     if (typeof response === 'string') {
       updateAppContent1({});
@@ -164,15 +164,15 @@ export default function LandingPage() {
     navigate(NAV[0]);
   };
 
-  const proposalLoadPending = React.useRef(false);
+  const proposalLoadPendingRef = React.useRef(false);
 
   const openProposal = async (id: string, onSuccess: () => void) => {
-    if (proposalLoadPending.current) return;
+    if (proposalLoadPendingRef.current) return;
 
-    proposalLoadPending.current = true;
+    proposalLoadPendingRef.current = true;
     try {
       const loaded = await getTheProposal(id);
-      if (!pageMounted.current) return;
+      if (!pageMountedRef.current) return;
 
       if (loaded) {
         onSuccess();
@@ -180,7 +180,7 @@ export default function LandingPage() {
         alert(t('error.iconClicked'));
       }
     } finally {
-      proposalLoadPending.current = false;
+      proposalLoadPendingRef.current = false;
     }
   };
 

@@ -25,7 +25,9 @@ export const GetColorsProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         try {
           const parsed = JSON.parse(e.newValue) as GetColorsSettings;
           if (parsed.version === 1) setSettings(parsed);
-        } catch {}
+        } catch {
+          // Ignore malformed settings from other tabs
+        }
       }
     };
     window.addEventListener('storage', onStorage);

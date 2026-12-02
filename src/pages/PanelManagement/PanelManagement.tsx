@@ -45,10 +45,10 @@ export const addReviewerPanel = (
   const isTechnical = (str: string): boolean => str.endsWith('-technical');
 
   const updatedSciReviewers = isScience(reviewer.id)
-    ? [...localPanel?.sciReviewers, rec]
+    ? [...(localPanel?.sciReviewers ?? []), rec]
     : localPanel?.sciReviewers;
   const updatedTecReviewers = isTechnical(reviewer.id)
-    ? [...localPanel?.tecReviewers, rec]
+    ? [...(localPanel?.tecReviewers ?? []), rec]
     : localPanel?.tecReviewers;
   setReviewerPanels(updatedSciReviewers, updatedTecReviewers);
 };
@@ -96,7 +96,7 @@ export const addProposalPanel = (
     proposalId: proposal.id,
     panelId: localPanel?.id ?? ''
   };
-  const updatedProposals = [...localPanel?.proposals, rec];
+  const updatedProposals = [...(localPanel?.proposals ?? []), rec];
   setProposalPanels(updatedProposals);
 };
 

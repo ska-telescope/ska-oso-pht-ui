@@ -39,8 +39,6 @@ const FormWithTarget = ({ children }: { children: React.ReactNode }) => {
   return <FormProvider {...form}>{children}</FormProvider>;
 };
 
-const ids = { targetId: 'target-1', observationId: 'obs-1', dataProductsSDPId: 'dp-1' };
-
 const wrapper = (component: React.ReactElement) => {
   return render(
     <StoreProvider>

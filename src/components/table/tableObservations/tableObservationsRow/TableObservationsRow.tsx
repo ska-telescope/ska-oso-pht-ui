@@ -17,11 +17,9 @@ import {
   type ObservationInput
 } from '@/models/proposals/observations';
 
-// NOTE
-//
-// The icon to expand the row is currently hidden (false && ...) because there is no
-// content to show in the expanded section yet. Once content is added, this can be
-// re-enabled.
+// TODO: The expand button is hidden because there is no content to show in the expanded
+// section yet. Set this to true once there is.
+const SHOW_EXPAND_BUTTON = false;
 
 interface TableObservationsRowProps {
   observation: ObservationInput;
@@ -85,7 +83,7 @@ export default function TableObservationsRow({
       >
         <TableCell role="gridcell" sx={{ maxWidth: 120, p: 0 }}>
           <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
-            {false && ( // Currently no expanded content to show
+            {SHOW_EXPAND_BUTTON && (
               <IconButton
                 ref={expandButtonRef}
                 aria-label={`${expanded ? 'Collapse' : 'Expand'} details for ${observation.id}.`}

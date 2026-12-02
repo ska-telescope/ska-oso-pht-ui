@@ -51,23 +51,23 @@ export function useCopySlicesToStore(
   const { application, updateAppContent2 } = storageObject.useStore();
   const watched = useWatch({ control: form.control, name: [...STORE_COPIED_SLICES] });
   const proposal = application.content2 as Proposal;
-  const ownerId = React.useRef(Symbol('useCopySlicesToStore'));
+  const ownerIdRef = React.useRef(Symbol('useCopySlicesToStore'));
 
   React.useEffect(() => {
     if (copyOwner) {
       console.error('useCopySlicesToStore: another form already copies into the store');
       return;
     }
-    copyOwner = ownerId.current;
+    copyOwner = ownerIdRef.current;
     return () => {
-      if (copyOwner === ownerId.current) {
+      if (copyOwner === ownerIdRef.current) {
         copyOwner = null;
       }
     };
   }, []);
 
   React.useEffect(() => {
-    if (copyOwner !== ownerId.current) {
+    if (copyOwner !== ownerIdRef.current) {
       return;
     }
     // Nothing to copy into until a proposal is open (the store is cleared between proposals). A

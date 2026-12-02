@@ -144,7 +144,7 @@ export default function ReviewEntry({ reviewType }: ReviewEntryProps) {
       } else {
         setTecPDF(signedUrl);
       }
-    } catch (e) {
+    } catch {
       return null;
     }
   };
