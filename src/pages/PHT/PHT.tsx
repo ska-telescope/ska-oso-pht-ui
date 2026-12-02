@@ -21,6 +21,8 @@ import {
   SKA_OSO_SERVICES_URL,
   SKA_SENSITIVITY_CALCULATOR_API_URL,
   PROPOSAL_ID_QUERY_PARAM,
+  PAGE_CALIBRATION,
+  PAGE_OBSERVATION,
   PAGE_CALIBRATION_ENTRY,
   PAGE_OBSERVATION_ENTRY
 } from '@utils/constants.ts';
@@ -142,6 +144,17 @@ export default function PHT({
   const { notifyError } = useNotify();
   const theme = useTheme();
   const previousPathRef = React.useRef(location.pathname);
+  const [startupLocationKey] = React.useState(location.key);
+  const entryParentPath = [PATH[2], PATH[4]].includes(location.pathname)
+    ? NAV[PAGE_OBSERVATION]
+    : location.pathname === PATH[PAGE_CALIBRATION_ENTRY]
+      ? NAV[PAGE_CALIBRATION]
+      : null;
+  const redirectEntryOnStartup =
+    location.key === startupLocationKey &&
+    location.state == null &&
+    new URLSearchParams(location.search).has(PROPOSAL_ID_QUERY_PARAM) &&
+    entryParentPath !== null;
 
   const belowLg = useMediaQuery((theme: any) => theme.breakpoints.down('lg'));
   const REQUIRED_WIDTH = useMediaQuery('(min-width:600px)');
@@ -151,7 +164,9 @@ export default function PHT({
       new URLSearchParams(location.search).has(PROPOSAL_ID_QUERY_PARAM) &&
       (NAV.includes(location.pathname) ||
         [PATH[2], PATH[3], PATH[4], PATH[5]].includes(location.pathname));
-    if (location.pathname !== '/' && !isProposalUrl) {
+    if (redirectEntryOnStartup && entryParentPath) {
+      navigate({ pathname: entryParentPath, search: location.search }, { replace: true });
+    } else if (location.pathname !== '/' && !isProposalUrl) {
       navigate(PATH[0]);
     }
   }, []);
@@ -389,7 +404,7 @@ export default function PHT({
     ];
   };
 
-  const routes = (
+  const routes = redirectEntryOnStartup ? null : (
     <Routes>
       {ROUTES.map((ROUTE) => (
         <Route key={ROUTE.path} path={ROUTE.path} element={ROUTE.element} />

@@ -104,12 +104,25 @@ const renderAt = (entry: string) =>
   );
 
 describe('<PHT /> startup URL', () => {
-  test.each([NAV[2], PATH[2]])('keeps a shared proposal URL at %s', async (path) => {
+  test.each([NAV[2]])('keeps a shared proposal URL at %s', async (path) => {
     const url = `${path}?${PROPOSAL_ID_QUERY_PARAM}=prp-123`;
     renderAt(url);
 
     expect(await screen.findByTestId('app-wrapper')).toBeInTheDocument();
     expect(screen.getByTestId('location')).toHaveTextContent(url);
+  });
+
+  test.each([
+    [PATH[2], NAV[5]],
+    [PATH[4], NAV[5]],
+    [PATH[5], NAV[9]]
+  ])('returns a shared entry URL at %s to %s', async (entryPath, parentPath) => {
+    renderAt(`${entryPath}?${PROPOSAL_ID_QUERY_PARAM}=prp-123`);
+
+    expect(await screen.findByTestId('app-wrapper')).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      `${parentPath}?${PROPOSAL_ID_QUERY_PARAM}=prp-123`
+    );
   });
 
   test('still starts other pages from home', async () => {
