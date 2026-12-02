@@ -6,6 +6,7 @@ import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
 import { FormProvider, useForm } from 'react-hook-form';
 import { ProposalType } from '@/models/proposals/proposal';
 import { getProposalFormValues } from '@/models/proposals/useProposalForm';
+import type { DocumentPDF } from '@/utils/types/document';
 
 // Mock login
 vi.mock('@ska-telescope/ska-login-page', () => ({
