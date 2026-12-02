@@ -22,8 +22,9 @@ import {
   MockProposalFrontend,
   MockProposalFrontendZoom
 } from './mockProposalFrontend.tsx';
+import { GalacticCoordinatesKindEnum, ICRSCoordinatesKindEnum } from '@/generated/models';
 
-type ReferenceCoordinateInput = Parameters<typeof getReferenceCoordinate>[0];
+type ReferenceCoordinateInputType = Parameters<typeof getReferenceCoordinate>[0];
 
 describe('Helper Functions', () => {
   test('mapping returns mapped continuum proposal from backend to frontend format', () => {
@@ -230,8 +231,8 @@ describe('getScienceCategory', () => {
 
 describe('getReferenceCoordinate', () => {
   test('should return a galactic reference coordinate when kind is galactic', () => {
-    const input = {
-      kind: REFERENCE_COORDINATE_TYPE_GALACTIC.label,
+    const input: ReferenceCoordinateInputType = {
+      kind: GalacticCoordinatesKindEnum.Galactic,
       l: 123.45,
       b: -67.89,
       pm_l: 0.12,
@@ -250,13 +251,13 @@ describe('getReferenceCoordinate', () => {
       parallax: 0.5
     };
 
-    const result = getReferenceCoordinate(input as unknown as ReferenceCoordinateInput);
+    const result = getReferenceCoordinate(input);
     expect(result).toEqual(expectedOutput);
   });
 
   test('should return an ICRS reference coordinate when kind is ICRS', () => {
-    const input = {
-      kind: REFERENCE_COORDINATE_TYPE_ICRS.label,
+    const input: ReferenceCoordinateInputType = {
+      kind: ICRSCoordinatesKindEnum.Icrs,
       ra_str: '12:34:56.78',
       dec_str: '-12:34:56.78',
       pm_ra: 1.23,
@@ -275,13 +276,13 @@ describe('getReferenceCoordinate', () => {
       parallax: 0.1
     };
 
-    const result = getReferenceCoordinate(input as unknown as ReferenceCoordinateInput);
+    const result = getReferenceCoordinate(input);
     expect(result).toEqual(expectedOutput);
   });
 
   test('should handle missing properties gracefully', () => {
-    const input = {
-      kind: REFERENCE_COORDINATE_TYPE_ICRS.label,
+    const input: ReferenceCoordinateInputType = {
+      kind: ICRSCoordinatesKindEnum.Icrs,
       ra_str: '12:34:56.78',
       dec_str: '-12:34:56.78'
     };
@@ -296,7 +297,7 @@ describe('getReferenceCoordinate', () => {
       parallax: undefined
     };
 
-    const result = getReferenceCoordinate(input as unknown as ReferenceCoordinateInput);
+    const result = getReferenceCoordinate(input);
     expect(result).toEqual(expectedOutput);
   });
 });

@@ -11,7 +11,8 @@ import {
   PST_MODES,
   TYPE_ZOOM_LONG,
   PROPOSAL_SUBTYPE,
-  PROPOSAL_TYPE
+  PROPOSAL_TYPE,
+  VELOCITY_DEFINITION
 } from '@utils/constants.ts';
 import { ProposalBackend } from '@utils/types/proposal.tsx';
 import { MockProposalFrontend, MockProposalFrontendZoom } from './mockProposalFrontend.tsx';
@@ -287,19 +288,22 @@ describe('mapCalibrationStrategyToBackend', () => {
   });
 });
 
-type ReferenceCoordinateInput = Parameters<typeof getReferenceCoordinate>[0];
+type ReferenceCoordinateInputType = Parameters<typeof getReferenceCoordinate>[0];
 
 describe('getReferenceCoordinate', () => {
   test('maps galactic coordinates, leaving the unused fields to the PDM', () => {
-    const galactic = {
+    const galactic: ReferenceCoordinateInputType = {
+      id: 'target-1',
+      name: 'Galactic target',
+      velocityDefinition: VELOCITY_DEFINITION.RADIO,
       kind: REFERENCE_COORDINATE_TYPE_GALACTIC.value,
       l: 123.4,
       b: 56.7,
       pmL: 1.1,
       pmB: 2.2,
-      epoch: 'J2000',
+      epoch: 2000,
       parallax: 0.5
-    } as unknown as ReferenceCoordinateInput;
+    };
     const result = getReferenceCoordinate(galactic);
     expect(result).toEqual({
       kind: REFERENCE_COORDINATE_TYPE_GALACTIC.label,
@@ -309,15 +313,18 @@ describe('getReferenceCoordinate', () => {
   });
 
   test('maps ICRS coordinates, leaving the unused fields to the PDM', () => {
-    const icrs = {
+    const icrs: ReferenceCoordinateInputType = {
+      id: 'target-1',
+      name: 'ICRS target',
+      velocityDefinition: VELOCITY_DEFINITION.RADIO,
       kind: REFERENCE_COORDINATE_TYPE_ICRS.value,
       raStr: '12:34:56.7',
       decStr: '-12:34:56.7',
       pmRa: 0.1,
       pmDec: 0.2,
-      epoch: 'J2000',
+      epoch: 2000,
       parallax: 0.3
-    } as unknown as ReferenceCoordinateInput;
+    };
     const result = getReferenceCoordinate(icrs);
     expect(result).toEqual({
       kind: REFERENCE_COORDINATE_TYPE_ICRS.label,
