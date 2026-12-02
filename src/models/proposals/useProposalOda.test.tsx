@@ -16,6 +16,7 @@ import { useProposalForm } from './useProposalForm';
 import { ProposalType } from './proposal';
 import { DATA_PRODUCT_KIND } from './dataProducts';
 import { saveValuesToOda, useProposalOda } from './useProposalOda';
+import { isNewProposal, markNewProposal } from './newProposalRegistry';
 import { onProposalSaved } from './proposalFormBackupStorage';
 import { getDetailsSchema } from './details';
 import phtTranslations from '@/locales/en/pht.json';
@@ -605,6 +606,32 @@ describe('useProposalOda', () => {
       expect(form.current.getValues('investigators')).toEqual([
         expect.objectContaining({ id: backendPi.user_id, pi: true })
       ]);
+    });
+
+    test('stops treating the proposal as new once it is created', async () => {
+      mockCreate.mockResolvedValue({ data: created });
+      markNewProposal('prsl-new');
+      const { form, oda } = renderWithForm('Original title');
+      const values = { ...form.current.getValues(), prslId: 'prsl-new' };
+
+      await act(async () => {
+        await oda.current.createInOda(values);
+      });
+
+      expect(isNewProposal('prsl-new')).toBe(false);
+    });
+
+    test('keeps a proposal new when its creation fails', async () => {
+      mockCreate.mockResolvedValue({ error: 'Create failed' });
+      markNewProposal('prsl-new');
+      const { form, oda } = renderWithForm('Original title');
+      const values = { ...form.current.getValues(), prslId: 'prsl-new' };
+
+      await act(async () => {
+        await oda.current.createInOda(values);
+      });
+
+      expect(isNewProposal('prsl-new')).toBe(true);
     });
 
     test('keeps the links but not their stale sensitivity results', async () => {

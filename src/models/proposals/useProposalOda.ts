@@ -8,6 +8,7 @@ import { type ApiResult, UNKNOWN_API_ERROR } from '@services/axios/apiResult/api
 import { useRefreshAuthToken } from '@services/axios/axiosAuthClient/axiosAuthClient';
 import { ProposalType } from './proposal';
 import { mapFormToPdm, mapPdmToForm } from './pdmMapper';
+import { unmarkNewProposal } from './newProposalRegistry';
 import { notifyProposalSaved } from './proposalFormBackupStorage';
 import { withSvDefaults } from '@/utils/autoLinking/AutoLinking';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
@@ -136,6 +137,7 @@ export function useProposalOda() {
       if (!pdm) {
         return { error: error ?? UNKNOWN_API_ERROR };
       }
+      unmarkNewProposal(values.prslId);
       // The backend has just made the caller a member of the new proposal. Awaited, so that the
       // next request (e.g. a page fetching on mount) carries a token that reflects it.
       await refreshAuthToken();
