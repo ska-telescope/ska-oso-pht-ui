@@ -6,10 +6,10 @@ import TableReviewDecisionRow from './tableReviewDecisionRow.tsx/TableReviewDeci
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import { PANEL_DECISION_STATUS, REVIEW_TYPE } from '@/utils/constants';
 import { trimText } from '@/utils/present/present';
-import { RankedProposal } from '@/utils/rankProposals/rankProposals';
+import { RankedProposalDecisionType } from '@/utils/types/proposalDecision';
 
 interface TableReviewDecisionProps {
-  data: RankedProposal<any>[];
+  data: RankedProposalDecisionType[];
   excludeFunction: (detail: any) => void;
   updateFunction: (item: any) => void;
 }
@@ -21,8 +21,8 @@ export default function TableReviewDecision({
 }: TableReviewDecisionProps) {
   const { t } = useScopedTranslation();
 
-  const expandButtonsRef = React.useRef<{ [key: number]: HTMLButtonElement | null }>({});
-  const [expandedRows, setExpandedRows] = React.useState(() => new Set<number>());
+  const expandButtonsRef = React.useRef<{ [key: string]: HTMLButtonElement | null }>({});
+  const [expandedRows, setExpandedRows] = React.useState(() => new Set<string>());
 
   const getReviews = (reviews: any[], reviewType: string) =>
     reviews?.filter((el) => el?.reviewType?.kind === reviewType) ?? [];
@@ -32,7 +32,7 @@ export default function TableReviewDecision({
       (el) => el?.status === PANEL_DECISION_STATUS.REVIEWED
     ) ?? [];
 
-  const toggleRow = (id: number) => {
+  const toggleRow = (id: string) => {
     const newExpandedRows = new Set(expandedRows);
     if (newExpandedRows.has(id)) {
       newExpandedRows.delete(id);
@@ -47,7 +47,7 @@ export default function TableReviewDecision({
       <Table aria-label="Review Decision Table">
         <TableReviewDecisionHeader />
         <TableBody>
-          {(data ?? []).map((item: any, index: number) => (
+          {(data ?? []).map((item, index) => (
             <TableReviewDecisionRow
               key={item.id}
               item={item}

@@ -1,48 +1,38 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { StoreProvider } from '@utils/storage/store';
+import { mockRankedProposalDecision, mockScienceReview } from '../mockRankedProposalDecision';
 import TableReviewDecisionRow from './TableReviewDecisionRow';
 import {
   RECOMMENDATION,
   RECOMMENDATION_STATUS_DECIDED,
-  RECOMMENDATION_STATUS_IN_PROGRESS,
-  REVIEW_TYPE
+  RECOMMENDATION_STATUS_IN_PROGRESS
 } from '@/utils/constants';
+import { PanelDecision } from '@/utils/types/panelDecision';
+import { UNRANKED } from '@/utils/rankProposals/rankProposals';
 
 const wrapper = (component: React.ReactElement) => {
   return render(<StoreProvider>{component}</StoreProvider>);
 };
 
 describe('TableReviewDecisionRow', () => {
-  const mockItem = {
-    id: 1,
-    title: 'Sample Review Title',
-    scienceCategory: 'biology',
-    decisions: [],
-    lastUpdated: '2025-09-17T10:00:00Z',
+  const mockItem = mockRankedProposalDecision({
+    reviews: [mockScienceReview(3), mockScienceReview(4)],
     score: 3.5,
     displayRank: 2,
-    decisionRank: 2,
-    reviews: [
-      {
-        reviewType: {
-          kind: REVIEW_TYPE.SCIENCE,
-          rank: 3,
-          isFeasible: 'Yes',
-          excludedFromDecision: false
-        },
-        status: 'Reviewed'
-      },
-      {
-        reviewType: {
-          kind: REVIEW_TYPE.SCIENCE,
-          rank: 4,
-          isFeasible: 'Yes',
-          excludedFromDecision: false
-        },
-        status: 'Reviewed'
-      }
-    ]
+    decisionRank: 2
+  });
+
+  const decisionInProgress: PanelDecision = {
+    id: 'decision-1',
+    cycle: 'CYCLE-1',
+    panelId: 'panel-1',
+    proposalId: mockItem.id,
+    rank: 0,
+    recommendation: RECOMMENDATION[0],
+    decidedBy: '',
+    decidedOn: '',
+    status: RECOMMENDATION_STATUS_IN_PROGRESS
   };
 
   const defaultProps = {
@@ -57,6 +47,19 @@ describe('TableReviewDecisionRow', () => {
     getReviewsReviewed: (reviews: any[]) => reviews.filter((r) => r.status === 'Reviewed'),
     trimText: (text: string, maxLength: number) => text.slice(0, maxLength),
     t: (key: string) => key // simple mock translation
+  };
+
+  const submitDecision = (item: typeof mockItem) => {
+    const updateDecisionItem = vi.fn();
+    wrapper(
+      <TableReviewDecisionRow
+        {...defaultProps}
+        item={item}
+        updateDecisionItem={updateDecisionItem}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'decisionSubmit.help' }));
+    return updateDecisionItem;
   };
 
   it('renders review title and category', () => {
@@ -75,41 +78,39 @@ describe('TableReviewDecisionRow', () => {
   it('calls toggleRow when expand button is clicked', () => {
     wrapper(<TableReviewDecisionRow {...defaultProps} />);
 
-    const button = screen.getByTestId('expand-button-1');
-    fireEvent.click(button);
-    expect(defaultProps.toggleRow).toHaveBeenCalledWith(1);
+    fireEvent.click(screen.getByTestId(`expand-button-${mockItem.id}`));
+    expect(defaultProps.toggleRow).toHaveBeenCalledWith(mockItem.id);
   });
 
   it('shows the score and rank it is given', () => {
     wrapper(<TableReviewDecisionRow {...defaultProps} />);
 
     expect(screen.getByText('3.5')).toBeInTheDocument();
-    expect(screen.getByTestId('rank-1').textContent).toBe('2');
+    expect(screen.getByTestId(`rank-${mockItem.id}`).textContent).toBe('2');
   });
 
   it('saves the rank with the decision when it is submitted', () => {
-    const updateDecisionItem = vi.fn();
-    const item = {
-      ...mockItem,
-      decisions: { recommendation: RECOMMENDATION[0], status: RECOMMENDATION_STATUS_IN_PROGRESS }
-    };
-    wrapper(
-      <TableReviewDecisionRow
-        {...defaultProps}
-        item={item}
-        updateDecisionItem={updateDecisionItem}
-      />
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'decisionSubmit.help' }));
+    const updateDecisionItem = submitDecision({ ...mockItem, decisions: decisionInProgress });
 
     expect(updateDecisionItem).toHaveBeenCalledWith(
       expect.objectContaining({
-        decisions: {
-          recommendation: RECOMMENDATION[0],
-          status: RECOMMENDATION_STATUS_DECIDED,
-          rank: 2
-        }
+        decisions: { ...decisionInProgress, status: RECOMMENDATION_STATUS_DECIDED, rank: 2 }
+      })
+    );
+  });
+
+  it('saves an unscored proposal as unranked, not at the position it is shown', () => {
+    const updateDecisionItem = submitDecision({
+      ...mockItem,
+      score: 0,
+      displayRank: 4,
+      decisionRank: UNRANKED,
+      decisions: decisionInProgress
+    });
+
+    expect(updateDecisionItem).toHaveBeenCalledWith(
+      expect.objectContaining({
+        decisions: expect.objectContaining({ rank: UNRANKED })
       })
     );
   });

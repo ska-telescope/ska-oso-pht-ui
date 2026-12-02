@@ -13,13 +13,13 @@ import {
   REVIEW_TYPE
 } from '@/utils/constants';
 import { isReviewerAdminOnly, useInitializeAccessStore } from '@/utils/aaa/aaaUtils';
-import { RankedProposal } from '@/utils/rankProposals/rankProposals';
+import { RankedProposalDecisionType } from '@/utils/types/proposalDecision';
 
 interface TableReviewDecisionRowProps {
-  item: RankedProposal<any>;
+  item: RankedProposalDecisionType;
   index: number;
   expanded: boolean;
-  toggleRow: (id: number) => void;
+  toggleRow: (id: string) => void;
   expandButtonRef: (el: HTMLButtonElement | null) => void;
   excludeFunction: (detail: any) => void;
   updateDecisionItem: (item: any) => void;
@@ -51,7 +51,7 @@ export default function TableReviewDecisionRow({
     return str.length ? t(str) : '';
   };
 
-  const hasRecommendation = (el: string) =>
+  const hasRecommendation = (el?: string) =>
     el === RECOMMENDATION[0] || el === RECOMMENDATION[1] || el === RECOMMENDATION[2];
 
   const getOptions = () => RECOMMENDATION.map((e) => ({ label: e, value: e }));
@@ -233,12 +233,16 @@ export default function TableReviewDecisionRow({
           label={''}
           options={getOptions()}
           required
-          setValue={(val: string) => {
-            const rec = item;
-            rec.decisions.recommendation = val;
-            rec.decisions.status = RECOMMENDATION_STATUS_IN_PROGRESS;
-            updateDecisionItem(rec);
-          }}
+          setValue={(val: string) =>
+            updateDecisionItem({
+              ...item,
+              decisions: {
+                ...item.decisions,
+                recommendation: val,
+                status: RECOMMENDATION_STATUS_IN_PROGRESS
+              }
+            })
+          }
           testId={'recommendationDropdown'}
           value={item?.decisions?.recommendation ?? ''}
         />

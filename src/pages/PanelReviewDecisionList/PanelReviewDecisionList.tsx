@@ -20,6 +20,7 @@ import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import PutPanelDecision from '@/services/axios/put/putPanelDecision/putPanelDecision';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import { rankProposals } from '@/utils/rankProposals/rankProposals';
+import { ProposalDecisionType } from '@/utils/types/proposalDecision';
 
 export default function ReviewDecisionListPage() {
   const { t } = useScopedTranslation();
@@ -114,7 +115,7 @@ export default function ReviewDecisionListPage() {
     fetchReviewDecisionData();
   }, [reset]);
 
-  const mergedData = React.useMemo(() => {
+  const mergedData = React.useMemo((): ProposalDecisionType[] => {
     if (
       !Array.isArray(proposals) ||
       proposals.length === 0 ||

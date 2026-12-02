@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { StoreProvider } from '@utils/storage/store';
 import TableReviewDecision from './TableReviewDecision';
+import { mockRankedProposalDecision } from './mockRankedProposalDecision';
 
 vi.mock('./tableReviewDecisionHeader/TableReviewDecisionHeader', () => ({
   default: () => (
@@ -20,15 +21,8 @@ const wrapper = (component: React.ReactElement) => {
   return render(<StoreProvider>{component}</StoreProvider>);
 };
 
-const rankedProposal = (id: number, title: string, displayRank: number) => ({
-  id,
-  title,
-  reviews: [],
-  decisions: {},
-  score: 0,
-  displayRank,
-  decisionRank: displayRank
-});
+const rankedProposal = (id: string, title: string, displayRank: number) =>
+  mockRankedProposalDecision({ id, key: id, title, displayRank, decisionRank: displayRank });
 
 describe('TableReviewDecision', () => {
   beforeEach(() => {
@@ -39,8 +33,8 @@ describe('TableReviewDecision', () => {
     wrapper(
       <TableReviewDecision
         data={[
-          rankedProposal(1, 'Galaxy Formation', 2),
-          rankedProposal(2, 'Black Hole Thermodynamics', 1)
+          rankedProposal('prsl-1', 'Galaxy Formation', 2),
+          rankedProposal('prsl-2', 'Black Hole Thermodynamics', 1)
         ]}
         excludeFunction={mockExclude}
         updateFunction={mockUpdate}
@@ -49,14 +43,14 @@ describe('TableReviewDecision', () => {
 
     expect(screen.getByText('Galaxy Formation')).toBeInTheDocument();
     expect(screen.getByText('Black Hole Thermodynamics')).toBeInTheDocument();
-    expect(screen.getByTestId('rank-1').textContent).toBe('2');
-    expect(screen.getByTestId('rank-2').textContent).toBe('1');
+    expect(screen.getByTestId('rank-prsl-1').textContent).toBe('2');
+    expect(screen.getByTestId('rank-prsl-2').textContent).toBe('1');
   });
 
   it('does not save anything just by showing the proposals', () => {
     wrapper(
       <TableReviewDecision
-        data={[rankedProposal(1, 'Galaxy Formation', 1)]}
+        data={[rankedProposal('prsl-1', 'Galaxy Formation', 1)]}
         excludeFunction={mockExclude}
         updateFunction={mockUpdate}
       />
