@@ -373,14 +373,21 @@ describe('clone proposal', () => {
       fireEvent.click((await screen.findAllByTestId(firstAction))[0]);
       fireEvent.click(screen.getAllByTestId('viewIcon')[1]);
       fireEvent.click(screen.getAllByTestId('cloneIcon')[1]);
+      fireEvent.click(screen.getAllByTestId('editIcon')[1]);
 
       expect(mockLoadFromOda).toHaveBeenCalledTimes(1);
       expect(mockLoadFromOda).toHaveBeenCalledWith(ORIGINAL_PROPOSAL_ID, expect.any(Function));
       expect(alert).not.toHaveBeenCalled();
+      expect(mockNavigate).not.toHaveBeenCalled();
 
       // The one load still completes, and its page statuses are set from it
       finishLoad({ data: originalValues() });
       await waitFor(() => expect(mockUpdateAppContent1).toHaveBeenCalled());
+      fireEvent.click(screen.getAllByTestId('editIcon')[1]);
+      expect(mockNavigate).toHaveBeenCalledWith({
+        pathname: NAV[0],
+        search: `?${PROPOSAL_ID_QUERY_PARAM}=prp-2`
+      });
     }
   );
 
@@ -450,11 +457,7 @@ describe('clone proposal', () => {
   const triggerCloneConfirm = async () => {
     wrapper(<LandingPage />);
 
-    await waitFor(() => {
-      expect(screen.getByTestId('cloneIcon')).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByTestId('cloneIcon'));
+    fireEvent.click((await screen.findAllByTestId('cloneIcon'))[0]);
 
     await waitFor(() => {
       expect(screen.getByTestId('displayConfirmationButton')).toBeInTheDocument();
@@ -501,6 +504,8 @@ describe('clone proposal', () => {
   });
 
   test('does not open another proposal while the clone is being created', async () => {
+    const secondProposal = { ...mockRichOriginalProposal, id: 'prp-2' };
+    (GetProposalList as Mock).mockResolvedValue([mockRichOriginalProposal, secondProposal]);
     let finishCreate = () => {};
     mockCreateInOda.mockImplementation(
       (values: ProposalType) =>
@@ -513,8 +518,10 @@ describe('clone proposal', () => {
     await waitFor(() => expect(mockCreateInOda).toHaveBeenCalledOnce());
     const loads = mockLoadFromOda.mock.calls.length;
 
-    fireEvent.click(screen.getByTestId('viewIcon'));
+    fireEvent.click(screen.getAllByTestId('viewIcon')[1]);
+    fireEvent.click(screen.getAllByTestId('editIcon')[1]);
     expect(mockLoadFromOda).toHaveBeenCalledTimes(loads);
+    expect(mockNavigate).not.toHaveBeenCalled();
 
     finishCreate();
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith(NAV[0]));

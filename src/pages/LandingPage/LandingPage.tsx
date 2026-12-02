@@ -176,7 +176,7 @@ export default function LandingPage() {
   const viewIconClicked = (id: string) => openProposal(id, () => setOpenViewDialog(true));
 
   const editIconClicked = (id: string) => {
-    if (!loggedIn) return;
+    if (!loggedIn || proposalRequestPending.current) return;
 
     setHelp('');
     updateAppContent5({});
