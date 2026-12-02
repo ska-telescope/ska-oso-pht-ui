@@ -15,7 +15,16 @@ const mocks = vi.hoisted(() => ({
   validate: vi.fn(() => [1, 2]),
   accounts: [{ localAccountId: 'user-1' }],
   osd: { policies: [] as { cycleInformation: { cycleId: string } }[], selected: 'cycle-1' },
+  osdLoading: false,
+  osdError: '',
   setCycle: vi.fn()
+}));
+
+vi.mock('@/services/axios/use/useOSDAPI/useOSDAPI', () => ({
+  useOSDAPI: (setError: (error: string) => void) => {
+    if (mocks.osdError) setTimeout(() => setError(mocks.osdError));
+    return { osdData: null, loading: mocks.osdLoading };
+  }
 }));
 
 vi.mock('@/utils/validation/validation', () => ({
@@ -68,6 +77,8 @@ describe('ProposalUrlLoader', () => {
     mocks.accounts = [{ localAccountId: 'user-1' }];
     mocks.osd.policies = [];
     mocks.osd.selected = 'cycle-1';
+    mocks.osdLoading = false;
+    mocks.osdError = '';
   });
 
   const renderLoader = (
@@ -158,6 +169,41 @@ describe('ProposalUrlLoader', () => {
     expect(screen.getByRole('status')).toBeInTheDocument();
     expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
     await waitFor(() => expect(mocks.setCycle).toHaveBeenCalledWith('cycle-2'));
+  });
+
+  test('waits for the OSD policies before showing the editor, then selects the cycle', async () => {
+    mocks.osdLoading = true;
+    mocks.osd.policies = [{ cycleInformation: { cycleId: 'cycle-2' } }];
+    mocks.getAccess.mockResolvedValue([
+      { prslId: 'proposal-1', userId: 'user-1', permissions: ['update'], role: 'Co-Investigator' }
+    ]);
+    const view = renderLoader('proposal-1', { prslId: 'proposal-1', cycle: 'cycle-2' });
+
+    await waitFor(() => expect(mocks.getAccess).toHaveBeenCalled());
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    expect(mocks.setCycle).not.toHaveBeenCalled();
+
+    mocks.osdLoading = false;
+    view.rerender(
+      <TestProposalFormProvider values={{ prslId: 'proposal-1', cycle: 'cycle-2' }}>
+        <ProposalUrlLoader proposalId="proposal-1">
+          <div data-testid="editor">Editor</div>
+        </ProposalUrlLoader>
+      </TestProposalFormProvider>
+    );
+
+    await waitFor(() => expect(mocks.setCycle).toHaveBeenCalledWith('cycle-2'));
+  });
+
+  test('shows an error when the OSD policies cannot be loaded', async () => {
+    mocks.osdError = 'OSD failed';
+    mocks.getAccess.mockResolvedValue([
+      { prslId: 'proposal-1', userId: 'user-1', permissions: ['update'], role: 'Co-Investigator' }
+    ]);
+    renderLoader('proposal-1', { prslId: 'proposal-1' });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('OSD failed');
+    expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
   });
 
   test('translates an error key returned by the access lookup', async () => {

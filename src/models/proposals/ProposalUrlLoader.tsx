@@ -11,6 +11,7 @@ import GetProposalAccessForUser from '@/services/axios/get/getProposalAccess/use
 import { accessUpdate } from '@/utils/aaa/aaaUtils';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import { useValidateProposal } from '@/utils/validation/validation';
+import { useOSDAPI } from '@/services/axios/use/useOSDAPI/useOSDAPI';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 
 type ProposalUrlLoaderProps = React.PropsWithChildren<{ proposalId: string }>;
@@ -32,6 +33,8 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
   const currentProposalId = useWatch({ control: form.control, name: 'prslId' });
   const { axiosClient } = useAxiosAuthClient();
   const { loadFromOda } = useProposalOda();
+  const [osdError, setOsdError] = React.useState('');
+  const { loading: osdLoading } = useOSDAPI(setOsdError, Boolean(accountId));
   const { osdPolicies, selectedCycleId, setSelectedPolicyByCycleId } = useOSDAccessors();
   const cycle = useWatch({ control: form.control, name: 'cycle' });
   const latestRef = React.useRef({
@@ -152,6 +155,7 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
     loadState.accountId === accountId &&
     loadState.proposalId === proposalId &&
     loadState.status === 'ready' &&
+    !osdLoading &&
     !!cycle &&
     selectedCycleId !== cycle &&
     osdPolicies.some((p) => p.cycleInformation?.cycleId === cycle);
@@ -164,9 +168,13 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
     loadState.proposalId !== proposalId ||
     loadState.accountId !== accountId ||
     loadState.status === 'loading' ||
+    (loadState.status === 'ready' && osdLoading) ||
     needsCycle
   ) {
     return <div role="status">Loading proposal...</div>;
+  }
+  if (loadState.status === 'ready' && osdError) {
+    return <div role="alert">{osdError.startsWith('error.') ? t(osdError) : osdError}</div>;
   }
   if (loadState.status === 'error') {
     const { message } = loadState;
