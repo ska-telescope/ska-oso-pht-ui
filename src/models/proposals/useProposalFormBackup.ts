@@ -62,19 +62,27 @@ export function useProposalFormBackup(
     return () => window.clearTimeout(timeout);
   }, [flush, getValues, proposalId, watchedSnapshot]);
 
-  React.useEffect(
-    () =>
-      onProposalSaved((savedId, savedValues) => {
-        const baseline = baselineRef.current;
-        if (!baseline || baseline.proposalId !== savedId) return;
-        const snapshot = JSON.stringify(savedValues);
-        baselineRef.current = { proposalId: savedId, snapshot };
-        if (pendingRef.current && JSON.stringify(pendingRef.current.values) === snapshot) {
-          pendingRef.current = null;
-        }
-      }),
-    []
-  );
+  React.useEffect(() => {
+    let timeout: number | undefined;
+    const unsubscribe = onProposalSaved((savedId, savedValues) => {
+      const baseline = baselineRef.current;
+      if (!baseline || baseline.proposalId !== savedId) return;
+      const snapshot = JSON.stringify(savedValues);
+      baselineRef.current = { proposalId: savedId, snapshot };
+      const currentValues = getValues();
+      if (JSON.stringify(currentValues) === snapshot) {
+        pendingRef.current = null;
+        return;
+      }
+      pendingRef.current = { proposalId: savedId, values: currentValues };
+      window.clearTimeout(timeout);
+      timeout = window.setTimeout(flush, BACKUP_DELAY_MS);
+    });
+    return () => {
+      window.clearTimeout(timeout);
+      unsubscribe();
+    };
+  }, [flush, getValues]);
 
   React.useEffect(() => {
     window.addEventListener('beforeunload', flush);

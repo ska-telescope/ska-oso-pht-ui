@@ -60,6 +60,18 @@ describe('useProposalFormBackup', () => {
     expect(loadProposalFormBackup('proposal-1')?.title).toBe('A');
   });
 
+  test('backs up edits that revert to the old baseline while a save is in flight', () => {
+    const { result } = renderProposalForm('proposal-1', 'A');
+
+    act(() => result.current.setValue('title', 'B'));
+    const savedValues = result.current.getValues();
+    act(() => result.current.setValue('title', 'A'));
+    act(() => notifyProposalSaved('proposal-1', savedValues));
+    act(() => vi.advanceTimersByTime(350));
+
+    expect(loadProposalFormBackup('proposal-1')?.title).toBe('A');
+  });
+
   test('removes the backup when edits return to the saved values', () => {
     const { result } = renderProposalForm('proposal-1', 'A');
 
