@@ -279,7 +279,8 @@ describe('validateRightAscension', () => {
   });
 
   test('rejects out-of-range values', () => {
-    expect(validateRightAscension('91:00:00')).toBe('1'); // Hours out of range
+    expect(validateRightAscension('24:00:00')).toBe('1'); // Hours out of range
+    expect(validateRightAscension('24:00:00.5')).toBe('1'); // Decimal places out of range
     expect(validateRightAscension('-91:00:00')).toBe('0'); // Negative sign → format error
     expect(validateRightAscension('12:60:00')).toBe('0'); // Minutes > 59 is a format error (hours are fine)
     expect(validateRightAscension('12:34:60')).toBe('0'); // Seconds >= 60 is a format error (hours are fine)
@@ -331,6 +332,8 @@ describe('validateDeclination', () => {
   test('rejects out-of-range values', () => {
     expect(validateDeclination('91:00:00')).toBe('1'); // Hours out of range
     expect(validateDeclination('-91:00:00')).toBe('1'); // Negative hours out of range
+    expect(validateDeclination('-90:00:00.001')).toBe('1'); // Decimal places out of range
+    expect(validateDeclination('90:00:01')).toBe('1'); // Negative decimal places out of range
     expect(validateDeclination('12:60:00')).toBe('0'); // Invalid format (60 min has no meaning in context of sky direction)
     expect(validateDeclination('12:34:60')).toBe('0'); // Invalid format (60 sec has no meaning in context of sky direction)
   });

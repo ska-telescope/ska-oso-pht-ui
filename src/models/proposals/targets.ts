@@ -46,7 +46,7 @@ export function validateRightAscension(value: string): ValueError | null {
   if (arr?.length !== 3) {
     return VALUE_ERROR.FORMAT;
   }
-  if (Number(arr[0]) > 24) {
+  if (Number(arr[0]) >= 24) {
     return VALUE_ERROR.RANGE;
   }
   if (Number(arr[1]) > 59) {
@@ -54,9 +54,6 @@ export function validateRightAscension(value: string): ValueError | null {
   }
   if (Number(arr[2]) >= 60) {
     return VALUE_ERROR.FORMAT;
-  }
-  if (Number(arr[0]) === 24 && (Number(arr[1]) > 0 || Number(arr[2]) > 0)) {
-    return VALUE_ERROR.RANGE;
   }
   return null;
 }
@@ -74,7 +71,7 @@ export function validateDeclination(value: string): ValueError | null {
 
   const hours = Number(arr[0]);
   const minutes = Number(arr[1]);
-  const seconds = Number(arr[2].split('.')[0]);
+  const seconds = Number(arr[2]);
 
   if (Math.abs(hours) > 90 || (Math.abs(hours) === 90 && (minutes > 0 || seconds > 0))) {
     return VALUE_ERROR.RANGE;
@@ -85,7 +82,7 @@ export function validateDeclination(value: string): ValueError | null {
   if (minutes > 59) {
     return VALUE_ERROR.FORMAT;
   }
-  if (seconds > 59) {
+  if (seconds >= 60) {
     return VALUE_ERROR.FORMAT;
   }
   return null;
