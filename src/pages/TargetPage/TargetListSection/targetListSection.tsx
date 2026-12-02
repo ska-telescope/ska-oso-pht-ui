@@ -33,6 +33,7 @@ export default function TargetListSection() {
   const { isSV, osdCyclePolicy } = useOSDAccessors();
 
   const maxTargets = osdCyclePolicy?.maxTargets ?? null;
+  const firstCoord = targets[0]?.referenceCoordinate;
 
   const deleteIconClicked = (target: TargetInput) => {
     setRowTarget(target);
@@ -133,8 +134,6 @@ export default function TargetListSection() {
   };
 
   const displayRow1 = () => {
-    const isSSO = targets[0]?.referenceCoordinate.kind === REFERENCE_COORDINATE_KIND.SPECIAL;
-
     return (
       <Grid
         container
@@ -169,7 +168,9 @@ export default function TargetListSection() {
                 targets={targets}
               />
             </Box>
-            {!isSSO && <Visualization target={targets[0]} show={maxTargets === 1} />}
+            {firstCoord?.kind === REFERENCE_COORDINATE_KIND.ICRS && maxTargets === 1 && (
+              <Visualization ra={firstCoord.raStr} dec={firstCoord.decStr} />
+            )}
           </Stack>
         </Grid>
         <Grid

@@ -1,79 +1,75 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import Visualization from './visualization';
 import GetVisibility from '@services/axios/get/getVisibilitySVG/getVisibilitySVG.tsx';
-import { newTarget, REFERENCE_COORDINATE_KIND } from '@/models/proposals/targets';
 
-// Mock async API call
 vi.mock('@services/axios/get/getVisibilitySVG/getVisibilitySVG.tsx', () => ({
   default: vi.fn()
 }));
 
-// Mock translation hook
 vi.mock('@/services/i18n/useScopedTranslation', () => ({
   useScopedTranslation: () => ({
-    t: (key: string) => key // passthrough
+    t: (key: string) => key
   })
 }));
 
+const getVisibility = vi.mocked(GetVisibility);
+type Visibility = Awaited<ReturnType<typeof GetVisibility>>;
+const plot = (svg: string) => ({ data: svg }) as Visibility;
+
 describe('Visualization', () => {
-  const mockTarget = {
-    ...newTarget('target-1', REFERENCE_COORDINATE_KIND.ICRS),
-    name: 'Test Target',
-    referenceCoordinate: {
-      kind: REFERENCE_COORDINATE_KIND.ICRS,
-      raStr: '12:34:56',
-      decStr: '-45:00:00'
-    }
-  };
+  beforeEach(() => {
+    getVisibility.mockReset();
+  });
 
   it('shows loading placeholder while fetching', () => {
-    (GetVisibility as any).mockResolvedValue({ data: '<svg>test</svg>' });
+    getVisibility.mockReturnValue(new Promise<Visibility>(() => {}));
 
-    render(<Visualization target={mockTarget} show={true} />);
+    render(<Visualization ra="12:34:56" dec="-45:00:00" />);
 
     expect(screen.getByText('visualization.loading')).toBeInTheDocument();
   });
 
   it('renders SVG once loaded', async () => {
-    (GetVisibility as any).mockResolvedValue({ data: '<svg>test</svg>' });
+    getVisibility.mockResolvedValue(plot('<svg>test</svg>'));
 
-    render(<Visualization target={mockTarget} show={true} />);
+    render(<Visualization ra="12:34:56" dec="-45:00:00" />);
 
-    await waitFor(() => {
-      const img = screen.getByRole('img');
-      expect(img).toBeInTheDocument();
-      expect(img.getAttribute('src')).toContain('data:image/svg+xml');
-    });
+    const img = await screen.findByRole('img');
+    expect(img.getAttribute('src')).toContain('data:image/svg+xml');
+    expect(getVisibility).toHaveBeenCalledWith('12:34:56', '-45:00:00', 'LOW');
   });
 
-  it('renders nothing when show=false', () => {
-    render(<Visualization target={mockTarget} show={false} />);
-    expect(screen.queryByText('visualization.loading')).toBeNull();
+  it('shows an error when the lookup fails', async () => {
+    getVisibility.mockResolvedValue({ error: 'failed' });
+
+    render(<Visualization ra="12:34:56" dec="-45:00:00" />);
+
+    expect(await screen.findByText('visualization.error')).toBeInTheDocument();
   });
 
-  it("looks up the visibility by an ICRS target's coordinates", async () => {
-    (GetVisibility as any).mockResolvedValue({ data: '<svg>test</svg>' });
+  it('does not show a late plot for earlier coordinates', async () => {
+    let resolveFirst: (value: Visibility) => void = () => {};
+    getVisibility
+      .mockReturnValueOnce(new Promise<Visibility>((resolve) => (resolveFirst = resolve)))
+      .mockResolvedValueOnce(plot('<svg>second</svg>'));
 
-    render(<Visualization target={mockTarget} show={true} />);
+    const { rerender } = render(<Visualization ra="12:34:56" dec="-45:00:00" />);
+    rerender(<Visualization ra="01:00:00" dec="10:00:00" />);
+    await screen.findByRole('img');
+    resolveFirst(plot('<svg>first</svg>'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
-    await waitFor(() => expect(GetVisibility).toHaveBeenCalledWith('12:34:56', '-45:00:00', 'LOW'));
+    expect(screen.getByRole('img').getAttribute('src')).toContain('second');
   });
 
-  it('does not look up the visibility of a Galactic target', () => {
-    vi.mocked(GetVisibility).mockClear();
-    const galactic = {
-      ...newTarget('target-2', REFERENCE_COORDINATE_KIND.GALACTIC),
-      referenceCoordinate: { kind: REFERENCE_COORDINATE_KIND.GALACTIC, l: 10, b: 20 }
-    };
+  it('does not look the plot up again when re-rendered with the same coordinates', async () => {
+    getVisibility.mockResolvedValue(plot('<svg>test</svg>'));
 
-    render(<Visualization target={galactic} show={true} />);
+    const { rerender } = render(<Visualization ra="12:34:56" dec="-45:00:00" />);
+    await screen.findByRole('img');
+    rerender(<Visualization ra="12:34:56" dec="-45:00:00" />);
 
-    expect(GetVisibility).not.toHaveBeenCalled();
-  });
-
-  it('renders nothing when target is undefined', () => {
-    render(<Visualization target={undefined} show={true} />);
-    expect(screen.queryByText('visualization.loading')).toBeNull();
+    expect(getVisibility).toHaveBeenCalledTimes(1);
   });
 });

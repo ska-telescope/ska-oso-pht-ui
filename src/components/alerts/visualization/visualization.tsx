@@ -1,67 +1,54 @@
 import React from 'react';
 import { Box } from '@mui/material';
-import { REFERENCE_COORDINATE_KIND, TargetInput } from '@/models/proposals/targets';
 import GetVisibility from '@services/axios/get/getVisibilitySVG/getVisibilitySVG.tsx';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 
 interface VisualizationProps {
-  target: TargetInput | undefined;
-  show?: boolean;
+  ra: string;
+  dec: string;
 }
 
 const FIELD = 'visualization.';
 
-export default function Visualization({ target, show }: VisualizationProps) {
-  const [visibilitySVG, setVisibilitySVG] = React.useState<string | null>(null);
+export default function Visualization({ ra, dec }: VisualizationProps) {
   const { t } = useScopedTranslation();
+  const [plot, setPlot] = React.useState<{ ra: string; dec: string; svg: string | null } | null>(
+    null
+  );
+  const loaded = plot?.ra === ra && plot?.dec === dec;
 
   React.useEffect(() => {
-    if (!target) {
-      setVisibilitySVG(null);
-      return;
-    }
-
-    // The visibility is looked up by an ICRS target's coordinates
-    const coord = target.referenceCoordinate;
-    if (coord.kind !== REFERENCE_COORDINATE_KIND.ICRS) {
-      return;
-    }
-    const { raStr: ra, decStr: dec } = coord;
-
-    if (show && ra.length > 0 && dec.length > 0) {
-      setVisibilitySVG(null); // reset while loading
-
-      GetVisibility(ra, dec, 'LOW').then((response) => {
-        if (response && typeof response === 'object' && 'data' in response) {
-          setVisibilitySVG(response.data);
-        } else {
-          setVisibilitySVG(null);
-        }
-      });
-    }
-  }, [target, show]);
+    let current = true; // a response for earlier coordinates is dropped
+    GetVisibility(ra, dec, 'LOW').then((response) => {
+      if (current) {
+        const svg = typeof response === 'object' && 'data' in response ? response.data : null;
+        setPlot({ ra, dec, svg });
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [ra, dec]);
 
   return (
-    <>
-      {show && target ? (
-        <Box
-          sx={{
-            flexGrow: 1,
-            minHeight: 0,
-            overflow: 'auto',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}
-        >
-          {visibilitySVG ? (
-            <SvgAsImg svgXml={visibilitySVG} />
-          ) : (
-            <Box sx={{ opacity: 0.6 }}>{t(FIELD + 'loading')}</Box>
-          )}
-        </Box>
-      ) : null}
-    </>
+    <Box
+      sx={{
+        flexGrow: 1,
+        minHeight: 0,
+        overflow: 'auto',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center'
+      }}
+    >
+      {!loaded ? (
+        <Box sx={{ opacity: 0.6 }}>{t(FIELD + 'loading')}</Box>
+      ) : plot.svg ? (
+        <SvgAsImg svgXml={plot.svg} />
+      ) : (
+        <Box sx={{ opacity: 0.6 }}>{t(FIELD + 'error')}</Box>
+      )}
+    </Box>
   );
 }
 
