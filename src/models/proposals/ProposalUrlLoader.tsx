@@ -17,6 +17,7 @@ type ProposalUrlLoaderProps = React.PropsWithChildren<{ proposalId: string }>;
 
 type LoadState = {
   proposalId: string;
+  accountId: string;
   status: 'loading' | 'ready' | 'error';
   message?: string;
 };
@@ -42,7 +43,11 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
     updateAppContent4,
     validateProposal
   });
-  const [loadState, setLoadState] = React.useState<LoadState>({ proposalId, status: 'loading' });
+  const [loadState, setLoadState] = React.useState<LoadState>({
+    proposalId,
+    accountId,
+    status: 'loading'
+  });
 
   React.useEffect(() => {
     latestRef.current = {
@@ -69,6 +74,7 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
         clearCurrentProposal();
         setLoadState({
           proposalId,
+          accountId,
           status: 'error',
           message: 'Sign in with an account that has edit access to this proposal.'
         });
@@ -81,7 +87,7 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
       if (!active) return;
       if (typeof userAccess === 'string') {
         if (!alreadyLoaded) clearCurrentProposal();
-        setLoadState({ proposalId, status: 'error', message: userAccess });
+        setLoadState({ proposalId, accountId, status: 'error', message: userAccess });
         return;
       }
 
@@ -93,6 +99,7 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
         clearCurrentProposal();
         setLoadState({
           proposalId,
+          accountId,
           status: 'error',
           message: 'You do not have edit access to this proposal.'
         });
@@ -101,7 +108,7 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
 
       if (alreadyLoaded) {
         if (hasRecord) latestRef.current.updateAppContent4(userAccess);
-        setLoadState({ proposalId, status: 'ready' });
+        setLoadState({ proposalId, accountId, status: 'ready' });
         return;
       }
 
@@ -113,6 +120,7 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
         clearCurrentProposal();
         setLoadState({
           proposalId,
+          accountId,
           status: 'error',
           message: loadedProposal?.error ?? 'The proposal could not be loaded.'
         });
@@ -121,7 +129,7 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
 
       // The statuses of the proposal's pages, which the page indicators show
       latestRef.current.updateAppContent1(latestRef.current.validateProposal(loadedValues));
-      setLoadState({ proposalId, status: 'ready' });
+      setLoadState({ proposalId, accountId, status: 'ready' });
     };
 
     void load().catch((error: unknown) => {
@@ -129,6 +137,7 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
       clearCurrentProposal();
       setLoadState({
         proposalId,
+        accountId,
         status: 'error',
         message: error instanceof Error ? error.message : 'The proposal could not be loaded.'
       });
@@ -140,6 +149,8 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
   }, [accountId, proposalId]);
 
   const needsCycle =
+    loadState.accountId === accountId &&
+    loadState.proposalId === proposalId &&
     loadState.status === 'ready' &&
     !!cycle &&
     selectedCycleId !== cycle &&
@@ -149,7 +160,12 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
     if (needsCycle) setSelectedPolicyByCycleId(cycle);
   }, [needsCycle, cycle]);
 
-  if (loadState.proposalId !== proposalId || loadState.status === 'loading' || needsCycle) {
+  if (
+    loadState.proposalId !== proposalId ||
+    loadState.accountId !== accountId ||
+    loadState.status === 'loading' ||
+    needsCycle
+  ) {
     return <div role="status">Loading proposal...</div>;
   }
   if (loadState.status === 'error') {

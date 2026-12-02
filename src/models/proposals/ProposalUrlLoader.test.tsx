@@ -190,6 +190,31 @@ describe('ProposalUrlLoader', () => {
     expect(screen.getByTestId('current-proposal-id')).toBeEmptyDOMElement();
   });
 
+  test("hides the editor while another account's access is being checked", async () => {
+    const update = {
+      prslId: 'proposal-1',
+      userId: 'user-1',
+      permissions: ['update'],
+      role: 'Co-Investigator'
+    };
+    mocks.getAccess.mockResolvedValue([update]);
+    const view = renderLoader('proposal-1', { prslId: 'proposal-1' });
+    expect(await screen.findByTestId('editor')).toBeInTheDocument();
+
+    mocks.getAccess.mockReturnValue(new Promise(() => {}));
+    mocks.accounts = [{ localAccountId: 'user-2' }];
+    view.rerender(
+      <TestProposalFormProvider values={{ prslId: 'proposal-1' }}>
+        <ProposalUrlLoader proposalId="proposal-1">
+          <div data-testid="editor">Editor</div>
+        </ProposalUrlLoader>
+      </TestProposalFormProvider>
+    );
+
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
+  });
+
   test('denies an already loaded proposal with no access record that was not created here', async () => {
     mocks.getAccess.mockResolvedValue([]);
     renderLoader('proposal-1', { prslId: 'proposal-1' });
