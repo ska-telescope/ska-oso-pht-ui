@@ -21,8 +21,8 @@ import { useProposalOda } from '@/models/proposals/useProposalOda';
 import { getProposalFormDefaults } from '@/models/proposals/useProposalForm';
 import { UNKNOWN_API_ERROR } from '@/services/api/apiResult';
 import { ProposalType } from '@/models/proposals/proposal';
-import { listMyProposals } from '@/services/api/proposals';
-import { listAccessForUser } from '@/services/api/proposalAccess';
+import { listMyProposals } from '@/services/api/proposalPreparation/proposals';
+import { listAccessForUser } from '@/services/api/proposalPreparation/proposalAccess';
 import type { ProposalSummary } from '@/models/proposals/proposalSummary';
 import { useValidateProposal } from '@/utils/validation/validation';
 import {

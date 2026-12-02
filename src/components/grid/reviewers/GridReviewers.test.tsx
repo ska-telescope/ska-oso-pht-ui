@@ -6,7 +6,7 @@ import { MockReviewersList } from '@/models/reviews/testing/mockReviewerList';
 import GridReviewers, { filterReviewers } from './GridReviewers';
 
 const { mockListReviewers } = vi.hoisted(() => ({ mockListReviewers: vi.fn() }));
-vi.mock('@/services/api/reviewers', () => ({ listReviewers: mockListReviewers }));
+vi.mock('@/services/api/proposalManagement/reviewers', () => ({ listReviewers: mockListReviewers }));
 import { IdObject } from '@/utils/types/idObject';
 
 const mockedSelectedReviewers: IdObject[] = [

@@ -56,7 +56,7 @@ vi.mock('../../components/info/helpPanel/HelpPanel', () => ({
 }));
 
 // Mock API calls
-vi.mock('@/services/api/documents', () => ({
+vi.mock('@/services/api/proposalPreparation/documents', () => ({
   getUploadUrl: vi.fn().mockResolvedValue({ data: 'https://upload-url' }),
   uploadToSignedUrl: vi.fn().mockResolvedValue({ data: undefined }),
   getDownloadUrl: vi.fn().mockResolvedValue({ data: 'https://download-url' }),
@@ -151,7 +151,7 @@ const makeFile = (name = 'test.pdf', sizeOverride?: number): File => {
 const makeNonPdfFile = (name = 'test.txt'): File =>
   new File(['dummy'], name, { type: 'text/plain' });
 
-import { getUploadUrl, uploadToSignedUrl } from '@/services/api/documents';
+import { getUploadUrl, uploadToSignedUrl } from '@/services/api/proposalPreparation/documents';
 
 describe('SciencePage', () => {
   beforeEach(() => {

@@ -1,7 +1,7 @@
 import { storageObject } from '@utils/storage/store';
 import { useState, useEffect } from 'react';
 import ObservatoryData from '@/utils/types/observatoryData';
-import { getCycles } from '@/services/api/osd';
+import { getCycles } from '@/services/api/proposalPreparation/osd';
 
 export const useOSDAPI = (setAxiosError: (error: string) => void, enabled: boolean) => {
   const { application, updateAppContent3 } = storageObject.useStore();

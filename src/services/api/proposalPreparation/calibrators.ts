@@ -11,8 +11,8 @@ import {
   calibratorFromPdm,
   DEFAULT_CALIBRATOR_SELECTION
 } from '@/models/proposals/calibrationStrategy';
-import { type ApiResult, callApi, UNKNOWN_API_ERROR } from './apiResult';
-import { api } from './client';
+import { type ApiResult, callApi, UNKNOWN_API_ERROR } from '../apiResult';
+import { api } from '../client';
 
 export const CALIBRATOR_NOT_SUPPORTED_FOR_SSO = 'error.CALIBRATOR_NOT_SUPPORTED_FOR_SSO';
 export const CALIBRATOR_REQUIRES_INTEGRATION_TIME = 'error.CALIBRATOR_REQUIRES_INTEGRATION_TIME';

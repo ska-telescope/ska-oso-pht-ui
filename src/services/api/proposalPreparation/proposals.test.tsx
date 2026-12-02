@@ -5,7 +5,7 @@ import { MockProposalBackend } from '@/models/proposals/testing/mockProposalBack
 import MockProposalBackendList from '@/models/proposals/testing/mockProposalBackendList';
 import MockProposalSummaries from '@/models/proposals/testing/mockProposalSummaries';
 import type { Proposal as ProposalPDM } from '@/generated/models/proposal';
-import { UNKNOWN_API_ERROR } from './apiResult';
+import { UNKNOWN_API_ERROR } from '../apiResult';
 import {
   createProposal,
   getProposal,
@@ -30,7 +30,7 @@ const { mockMine, mockReviewable, mockGet, mockUpdate, mockCreate, mockValidate 
   })
 );
 
-vi.mock('./client', () => ({
+vi.mock('../client', () => ({
   osoApiBasePath: '',
   api: {
     proposals: {

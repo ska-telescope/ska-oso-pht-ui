@@ -10,7 +10,7 @@ import TargetEntry from './TargetEntry';
 import { useFormContext, UseFormReturn } from 'react-hook-form';
 import { ProposalType } from '@/models/proposals/proposal';
 import { linkTarget } from '@/utils/autoLinking/AutoLinking';
-import { resolveCoordinates } from '@/services/api/coordinates';
+import { resolveCoordinates } from '@/services/api/proposalPreparation/coordinates';
 import phtTranslations from '@/locales/en/pht.json';
 
 // Exposes the global form, which holds the entry and the targets
@@ -51,7 +51,7 @@ vi.mock('@/utils/autoLinking/AutoLinking', () => ({
   linkTarget: vi.fn()
 }));
 
-vi.mock('@/services/api/coordinates', () => ({
+vi.mock('@/services/api/proposalPreparation/coordinates', () => ({
   resolveCoordinates: vi.fn(),
   RESOLVE_ERROR_UNKNOWN: 'API_UNKNOWN_ERROR'
 }));

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import MockProposalAccessBackend from '@/models/proposalAccess/mockProposalAccessBackend';
 import MockProposalAccessFrontend from '@/models/proposalAccess/mockProposalAccessFrontend';
-import { UNKNOWN_API_ERROR } from './apiResult';
+import { UNKNOWN_API_ERROR } from '../apiResult';
 import {
   createAccess,
   listAccessForProposal,
@@ -18,7 +18,7 @@ const { mockForUser, mockForProposal, mockCreate, mockUpdate } = vi.hoisted(() =
   mockUpdate: vi.fn()
 }));
 
-vi.mock('./client', () => ({
+vi.mock('../client', () => ({
   osoApiBasePath: '',
   api: {
     access: {

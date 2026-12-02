@@ -2,8 +2,8 @@ import { PROPOSAL_STATUS } from '@utils/constants.ts';
 import { getUserId } from '@utils/aaa/aaaUtils.tsx';
 import type { Proposal as ProposalPDM } from '@/generated/models/proposal';
 import { type ProposalSummary, proposalSummariesFromPdm } from '@/models/proposals/proposalSummary';
-import { type ApiResult, callApi, UNKNOWN_API_ERROR } from './apiResult';
-import { api } from './client';
+import { type ApiResult, callApi, UNKNOWN_API_ERROR } from '../apiResult';
+import { api } from '../client';
 
 /*
  * The proposal lists.

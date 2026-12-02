@@ -1,7 +1,7 @@
 import { ReviewDashboard, ReviewDashboardBackend } from '@utils/types/reviewDashboard.tsx';
 import { reviewDashboardFromPdm } from '@/models/reviews/reviewDashboard';
-import { type ApiResult, callApi, UNKNOWN_API_ERROR } from './apiResult';
-import { api } from './client';
+import { type ApiResult, callApi, UNKNOWN_API_ERROR } from '../apiResult';
+import { api } from '../client';
 
 /** The review dashboard report, one row per proposal, panel and reviewer. */
 export const getReviewDashboard = (): Promise<ApiResult<ReviewDashboard[]>> =>

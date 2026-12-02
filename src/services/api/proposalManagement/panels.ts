@@ -5,8 +5,8 @@ import type {
   ResponseAutoAssignToPanelOsoApiV17PhtPanelsAssignmentsPost,
   ResponseAutoCreatePanelOsoApiV17PhtPanelsGeneratePost
 } from '@/generated/models';
-import { type ApiResult, callApi, UNKNOWN_API_ERROR } from './apiResult';
-import { api } from './client';
+import { type ApiResult, callApi, UNKNOWN_API_ERROR } from '../apiResult';
+import { api } from '../client';
 
 /** The review panels, the latest version of each. */
 export const listPanels = (): Promise<ApiResult<Panel[]>> =>

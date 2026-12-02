@@ -21,7 +21,7 @@ const wrapper = (component: React.ReactElement, values?: Partial<ProposalType>) 
   );
 };
 
-vi.mock('@/services/api/calibrators', () => ({
+vi.mock('@/services/api/proposalPreparation/calibrators', () => ({
   findCalibrators: vi.fn().mockResolvedValue({ data: MockCalibratorFrontendList })
 }));
 

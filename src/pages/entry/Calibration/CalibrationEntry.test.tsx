@@ -31,7 +31,7 @@ vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', () => ({
   })
 }));
 
-vi.mock('@/services/api/calibrators', () => ({
+vi.mock('@/services/api/proposalPreparation/calibrators', () => ({
   findCalibrators: vi.fn(async () => ({
     data: [
       {

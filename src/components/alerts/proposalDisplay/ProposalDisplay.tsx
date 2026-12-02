@@ -6,7 +6,7 @@ import { presentLatex } from '@utils/present/present';
 import CancelButton from '../../button/Cancel/Cancel';
 import ConfirmButton from '../../button/Confirm/Confirm';
 import { ProposalType } from '@/models/proposals/proposal';
-import { getDownloadUrl } from '@/services/api/documents';
+import { getDownloadUrl } from '@/services/api/proposalPreparation/documents';
 import { OBSERVING_MODE_TRANSLATION_KEY } from '@/models/proposals/observations';
 import {
   NOT_SPECIFIED,

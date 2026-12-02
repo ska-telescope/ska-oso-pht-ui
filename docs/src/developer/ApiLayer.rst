@@ -9,13 +9,25 @@ Layers
 
 .. code-block:: text
 
-   src/generated                   generated client: transport and PDM types, never edited
+   src/generated                         generated client: transport and PDM types, never edited
       ↓
-   src/services/api/<domain>.ts    thin: call a generated method, map the response, return ApiResult
+   src/services/api/<area>/<domain>.ts   thin: call a generated method, map the response, return ApiResult
       ↓
-   src/models/<domain>             app models and pure PDM ↔ model mappers; no I/O, no React
+   src/models/<domain>                   app models and pure PDM ↔ model mappers; no I/O, no React
       ↓
-   hooks / pages / components      UI: state, notifications, the proposal form
+   hooks / pages / components            UI: state, notifications, the proposal form
+
+Package layout
+==============
+
+* ``src/services/api``: what every call shares. ``apiResult.ts`` (``ApiResult``, ``callApi``),
+  ``client.ts`` (the generated factory instances), ``auth.ts``, ``requestTimeout.ts``,
+  ``localAuthToken.ts`` and ``useAxiosInterceptor.ts``.
+* ``src/services/api/proposalPreparation``: the proposal editor's calls. Proposals, access, team
+  invitations (``users.ts``), documents, calibrators, cycles (``osd.ts``), and target name
+  resolution and visibility, which the editor's target pages use.
+* ``src/services/api/proposalManagement``: proposal review and panel management. Panels, panel
+  decisions, reviews, reviewers and the review dashboard report.
 
 Rules
 =====
@@ -71,7 +83,7 @@ Authentication
 Testing
 =======
 
-* **Service tests:** mock ``./client`` (``api``) and check what the call sends and how it
+* **Service tests:** mock ``../client`` (``api``) and check what the call sends and how it
   reads the response. For example, see ``proposals.test.tsx``.
-* **Caller tests:** mock the domain module, e.g. ``vi.mock('@/services/api/panels')``.
+* **Caller tests:** mock the domain module, e.g. ``vi.mock('@/services/api/proposalManagement/panels')``.
 * **Mapper tests:** call the mapper directly with the fixtures in ``testing/``.

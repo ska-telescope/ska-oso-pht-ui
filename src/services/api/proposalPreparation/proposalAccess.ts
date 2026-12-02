@@ -1,7 +1,7 @@
 import ProposalAccess from '@utils/types/proposalAccess.tsx';
 import { proposalAccessFromPdm, proposalAccessToPdm } from '@/models/proposalAccess/proposalAccess';
-import { type ApiResult, callApi, UNKNOWN_API_ERROR } from './apiResult';
-import { api } from './client';
+import { type ApiResult, callApi, UNKNOWN_API_ERROR } from '../apiResult';
+import { api } from '../client';
 
 // A list response that isn't a list is malformed, so it is an error rather than an empty list
 const accessFromList = (data: Parameters<typeof proposalAccessFromPdm>[0][]) => {

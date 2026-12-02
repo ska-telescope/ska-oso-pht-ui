@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box } from '@mui/material';
 import Target from '@/utils/types/target';
-import { getVisibilitySvg } from '@/services/api/visibility';
+import { getVisibilitySvg } from '@/services/api/proposalPreparation/visibility';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 
 interface VisualizationProps {

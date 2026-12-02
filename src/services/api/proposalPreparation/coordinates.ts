@@ -1,8 +1,8 @@
 import { isAxiosError } from 'axios';
 import { ReferenceFrame } from '@/generated/models';
 import { resolvedTargetFieldsFromPdm, type TargetEntryType } from '@/models/proposals/targetEntry';
-import type { ApiResult } from './apiResult';
-import { publicApi } from './client';
+import type { ApiResult } from '../apiResult';
+import { publicApi } from '../client';
 
 // The reference frames, by the entry's coordinate kind (ICRS, galactic). Any other kind is
 // resolved as equatorial.

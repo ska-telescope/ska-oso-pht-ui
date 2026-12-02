@@ -5,7 +5,7 @@ import { StoreProvider } from '@utils/storage/store';
 import GridProposals, { filterProposals } from './GridProposals';
 import MockProposalFrontendList from '@/models/proposals/testing/mockProposalSummaries';
 import MockProposalBackendList from '@/models/proposals/testing/mockProposalBackendList';
-import { listReviewableProposals } from '@/services/api/proposals';
+import { listReviewableProposals } from '@/services/api/proposalPreparation/proposals';
 import { proposalSummariesFromPdm } from '@/models/proposals/proposalSummary';
 import type { Proposal as ProposalPDM } from '@/generated/models/proposal';
 import { IdObject } from '@/utils/types/idObject';
@@ -16,7 +16,7 @@ const mockedSelectedProposals: IdObject[] = [
   { id: MockProposalBackendList[1].prsl_id as string }
 ];
 
-vi.mock('@/services/api/proposals', () => ({ listReviewableProposals: vi.fn() }));
+vi.mock('@/services/api/proposalPreparation/proposals', () => ({ listReviewableProposals: vi.fn() }));
 
 // Returns the given proposals from the ODA as the list call would, or an error for anything else
 const mockReviewable = (data: unknown) =>

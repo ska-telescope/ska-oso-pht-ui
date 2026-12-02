@@ -12,7 +12,7 @@ import {
   resolveCoordinates,
   RESOLVE_ERROR_UNKNOWN,
   ResolveError
-} from '@/services/api/coordinates';
+} from '@/services/api/proposalPreparation/coordinates';
 import { generateTargetId } from '@utils/helpers.ts';
 import AddButton from '@/components/button/Add/Add';
 import CancelButton from '@/components/button/Cancel/Cancel';

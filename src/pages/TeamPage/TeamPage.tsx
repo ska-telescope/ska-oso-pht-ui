@@ -19,7 +19,7 @@ import TeamFileImport from './TeamFileImport/TeamFileImport';
 import MemberAccess from './MemberAccess/MemberAccess';
 import ProposalAccess from '@/utils/types/proposalAccess';
 import { useNotify } from '@/utils/notify/useNotify';
-import { listAccessForProposal, updateAccess as saveAccess } from '@/services/api/proposalAccess';
+import { listAccessForProposal, updateAccess as saveAccess } from '@/services/api/proposalPreparation/proposalAccess';
 import { accessPI } from '@/utils/aaa/aaaUtils';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';

@@ -14,12 +14,12 @@ import {
 import TeamInviteButton from '../../../components/button/TeamInvite/TeamInvite';
 import Investigator from '../../../utils/types/investigator';
 import { useNotify } from '@/utils/notify/useNotify';
-import { createAccess } from '@/services/api/proposalAccess';
+import { createAccess } from '@/services/api/proposalPreparation/proposalAccess';
 import ProposalAccess from '@/utils/types/proposalAccess';
 import { PROPOSAL_ACCESS_VIEW } from '@/utils/aaa/aaaUtils';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import UserSearchButton from '@/components/button/Search/Search';
-import { findUserByEmail, sendInvite } from '@/services/api/users';
+import { findUserByEmail, sendInvite } from '@/services/api/proposalPreparation/users';
 import ResetButton from '@/components/button/Reset/Reset';
 import { useHelp } from '@/utils/help/useHelp';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';

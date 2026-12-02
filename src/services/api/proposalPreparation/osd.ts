@@ -2,8 +2,8 @@ import type { ObservatoryData, ObservatoryDataBackend } from '@/utils/types/obse
 import type { ODTConfigurationBackend } from '@utils/types/odtConfiguration.tsx';
 import { osdMapping } from '@/utils/osd/osdMapping';
 import { ODT_CONFIGURATION_FALLBACK } from '@/utils/osd/odtConfigurationFallback';
-import { type ApiResult, callApi, handleApiError, UNKNOWN_API_ERROR } from './apiResult';
-import { api } from './client';
+import { type ApiResult, callApi, handleApiError, UNKNOWN_API_ERROR } from '../apiResult';
+import { api } from '../client';
 
 /**
  * Fetches the OSD for all cycles, with the ODT configuration, mapped to the app's observatory

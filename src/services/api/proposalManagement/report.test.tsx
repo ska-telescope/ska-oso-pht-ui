@@ -3,12 +3,12 @@ import {
   mockReviewDashboardBackend,
   mockReviewDashboardFrontend
 } from '@/models/reviews/testing/mockReviewDashboard';
-import { UNKNOWN_API_ERROR } from './apiResult';
+import { UNKNOWN_API_ERROR } from '../apiResult';
 import { getReviewDashboard } from './report';
 
 const { mockGet } = vi.hoisted(() => ({ mockGet: vi.fn() }));
 
-vi.mock('./client', () => ({
+vi.mock('../client', () => ({
   osoApiBasePath: '',
   api: { report: { getReportOsoApiV17PhtReportGet: mockGet } }
 }));

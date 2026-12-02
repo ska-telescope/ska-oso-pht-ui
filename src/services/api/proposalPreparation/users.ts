@@ -1,7 +1,7 @@
 import Investigator, { InvestigatorMSGraph } from '@utils/types/investigator.tsx';
 import { investigatorFromUser } from '@/models/proposals/team';
-import { type ApiResult, callApi, UNKNOWN_API_ERROR } from './apiResult';
-import { api } from './client';
+import { type ApiResult, callApi, UNKNOWN_API_ERROR } from '../apiResult';
+import { api } from '../client';
 
 /** Finds the user with the given email in the directory, as an investigator to invite. */
 export const findUserByEmail = (email: string): Promise<ApiResult<Investigator>> =>

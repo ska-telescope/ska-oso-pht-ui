@@ -4,7 +4,7 @@ import { MockProposalScienceReviewFrontend } from '@/models/reviews/testing/mock
 import { MockProposalScienceReviewPdm } from '@/models/reviews/testing/mockProposalReviewPdm';
 import { MockProposalReviewList } from '@/models/reviews/testing/mockProposalReviewList';
 import { MockProposalReviewListPdm } from '@/models/reviews/testing/mockProposalReviewListPdm';
-import { UNKNOWN_API_ERROR } from './apiResult';
+import { UNKNOWN_API_ERROR } from '../apiResult';
 import { createReview, listMyReviews, updateReview } from './reviews';
 
 // The error handling common to every call is tested with callApi (apiResult.test.tsx)
@@ -15,7 +15,7 @@ const { mockList, mockCreate, mockUpdate } = vi.hoisted(() => ({
   mockUpdate: vi.fn()
 }));
 
-vi.mock('./client', () => ({
+vi.mock('../client', () => ({
   osoApiBasePath: '',
   api: {
     reviews: {

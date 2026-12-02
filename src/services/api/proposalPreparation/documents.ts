@@ -1,6 +1,6 @@
 import axios from 'axios';
-import { type ApiResult, callApi, UNKNOWN_API_ERROR } from './apiResult';
-import { api } from './client';
+import { type ApiResult, callApi, UNKNOWN_API_ERROR } from '../apiResult';
+import { api } from '../client';
 
 /*
  * The proposal's PDF documents. ska-oso-services hands out S3 signed URLs for a file, and the file

@@ -5,7 +5,7 @@ import {
   getDownloadUrl,
   getUploadUrl,
   uploadToSignedUrl
-} from '@/services/api/documents';
+} from '@/services/api/proposalPreparation/documents';
 import { UNKNOWN_API_ERROR } from '@/services/api/apiResult';
 import { isLoggedIn } from '@ska-telescope/ska-login-page';
 import { Box, FormHelperText, Grid } from '@mui/material';

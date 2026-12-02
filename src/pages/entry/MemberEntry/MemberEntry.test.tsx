@@ -4,15 +4,15 @@ import '@testing-library/jest-dom';
 import { StoreProvider } from '@utils/storage/store';
 import { MockUserFrontendList } from '@/models/proposals/testing/mockUserFrontend';
 import MemberEntry from './MemberEntry';
-import { findUserByEmail } from '@/services/api/users';
+import { findUserByEmail } from '@/services/api/proposalPreparation/users';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import TestProposalFormProvider from '@/models/proposals/testing/TestProposalFormProvider';
 
 let isSVFromContext: boolean;
 
-vi.mock('@/services/api/users', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/services/api/users')>()),
+vi.mock('@/services/api/proposalPreparation/users', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/api/proposalPreparation/users')>()),
   findUserByEmail: vi.fn()
 }));
 

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Panel as PanelPDM } from '@/generated/models';
 import { Panel } from '@utils/types/panel.tsx';
 import { panelToPdm } from '@/models/panels/panels';
-import { UNKNOWN_API_ERROR } from './apiResult';
+import { UNKNOWN_API_ERROR } from '../apiResult';
 import { assignToPanels, generatePanels, listPanels, updatePanel } from './panels';
 
 // The error handling common to every call is tested with callApi (apiResult.test.tsx), and the
@@ -16,7 +16,7 @@ const { mockList, mockUpdate, mockGenerate, mockAssign } = vi.hoisted(() => ({
   mockAssign: vi.fn()
 }));
 
-vi.mock('./client', () => ({
+vi.mock('../client', () => ({
   osoApiBasePath: '',
   api: {
     panels: {

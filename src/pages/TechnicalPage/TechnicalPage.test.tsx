@@ -54,7 +54,7 @@ vi.mock('../../components/info/helpPanel/HelpPanel', () => ({
 }));
 
 // Mock API calls
-vi.mock('@/services/api/documents', () => ({
+vi.mock('@/services/api/proposalPreparation/documents', () => ({
   getUploadUrl: vi.fn().mockResolvedValue({ data: 'https://upload-url' }),
   uploadToSignedUrl: vi.fn().mockResolvedValue({ data: undefined }),
   getDownloadUrl: vi.fn().mockResolvedValue({ data: 'https://download-url' }),

@@ -5,8 +5,8 @@ import {
   reviewsFromPdm,
   reviewToPdm
 } from '@/models/reviews/reviews';
-import { type ApiResult, callApi, UNKNOWN_API_ERROR } from './apiResult';
-import { api } from './client';
+import { type ApiResult, callApi, UNKNOWN_API_ERROR } from '../apiResult';
+import { api } from '../client';
 
 /** The reviews assigned to the user, the latest version of each. */
 export const listMyReviews = (): Promise<ApiResult<ProposalReview[]>> =>

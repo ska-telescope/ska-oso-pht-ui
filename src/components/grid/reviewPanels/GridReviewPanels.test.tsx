@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
-import { generatePanels, listPanels } from '@/services/api/panels';
+import { generatePanels, listPanels } from '@/services/api/proposalManagement/panels';
 import { Panel } from '@/utils/types/panel';
 import GridReviewPanels from './GridReviewPanels';
 
-vi.mock('@/services/api/panels', () => ({
+vi.mock('@/services/api/proposalManagement/panels', () => ({
   listPanels: vi.fn(),
   generatePanels: vi.fn()
 }));

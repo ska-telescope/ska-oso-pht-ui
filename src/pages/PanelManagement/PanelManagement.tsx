@@ -20,7 +20,7 @@ import { PanelProposal } from '@/utils/types/panelProposal';
 import type { ProposalSummary } from '@/models/proposals/proposalSummary';
 import { Reviewer } from '@/utils/types/reviewer';
 import { IdObject } from '@/utils/types/idObject';
-import { assignToPanels, updatePanel } from '@/services/api/panels';
+import { assignToPanels, updatePanel } from '@/services/api/proposalManagement/panels';
 import type { ApiResult } from '@/services/api/apiResult';
 import AssignButton from '@/components/button/Assign/Assign';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';

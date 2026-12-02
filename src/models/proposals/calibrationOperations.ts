@@ -1,4 +1,4 @@
-import { findCalibrators } from '@/services/api/calibrators';
+import { findCalibrators } from '@/services/api/proposalPreparation/calibrators';
 import { generateCalibrationId } from '@/utils/helpers';
 import { CalibrationStrategy, Calibrator } from '@/utils/types/calibrationStrategy';
 import type { ObservationInput } from './observations';

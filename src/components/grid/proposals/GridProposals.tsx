@@ -18,7 +18,7 @@ import {
   getColProposalType,
   getColProposalTypeCycle
 } from './columns/Columns';
-import { listReviewableProposals } from '@/services/api/proposals';
+import { listReviewableProposals } from '@/services/api/proposalPreparation/proposals';
 import { UNKNOWN_API_ERROR } from '@/services/api/apiResult';
 import type { ProposalSummary } from '@/models/proposals/proposalSummary';
 import { PROPOSAL_STATUS, DETAILS, PROPOSAL_TYPE } from '@/utils/constants';

@@ -7,7 +7,7 @@ import {
   type ProposalValidation,
   updateProposal,
   validateProposal
-} from '@/services/api/proposals';
+} from '@/services/api/proposalPreparation/proposals';
 import { type ApiResult, UNKNOWN_API_ERROR } from '@/services/api/apiResult';
 import { useRefreshAuthToken } from '@/services/api/auth';
 import { ProposalType } from './proposal';

@@ -9,14 +9,14 @@ import { ProposalType } from '@/models/proposals/proposal';
 import TestProposalFormProvider from '@/models/proposals/testing/TestProposalFormProvider';
 import completeMockStore from '@/utils/MockStore';
 import { PROPOSAL_TYPE, SENSITIVITY_STATE, STATUS_ERROR } from '@/utils/constants';
-import { findCalibrators } from '@/services/api/calibrators';
+import { findCalibrators } from '@/services/api/proposalPreparation/calibrators';
 import SensCalcModalMultiple from '@/components/alerts/sensCalcModal/multiple/SensCalcModalMultiple';
 import { getProposalFormDefaults } from '@/models/proposals/useProposalForm';
 import { newSvObservation, OBSERVING_MODE } from '@/models/proposals/observations';
 import { DATA_PRODUCT_KIND, newDataProduct } from '@/models/proposals/dataProducts';
 
 vi.mock('@ska-telescope/ska-login-page', () => ({ isLoggedIn: () => true }));
-vi.mock('@/services/api/calibrators', () => ({
+vi.mock('@/services/api/proposalPreparation/calibrators', () => ({
   findCalibrators: vi.fn(async () => ({ data: [] }))
 }));
 // The results dialog, to see what the page passes it

@@ -4,7 +4,7 @@ import { Typography, Grid } from '@mui/material';
 import Alert from '../../alerts/standardAlert/StandardAlert';
 import { Panel } from '@/utils/types/panel';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
-import { generatePanels, listPanels } from '@/services/api/panels';
+import { generatePanels, listPanels } from '@/services/api/proposalManagement/panels';
 import { PAGE_OBSERVATION_UPDATE } from '@/utils/constants';
 
 interface GridReviewPanelsProps {

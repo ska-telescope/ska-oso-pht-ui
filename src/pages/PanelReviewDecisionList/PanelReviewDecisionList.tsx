@@ -2,7 +2,7 @@ import React from 'react';
 import { Grid } from '@mui/material';
 import { AlertColorTypes, SearchEntry } from '@ska-telescope/ska-gui-components';
 import { Spacer, SPACER_VERTICAL } from '@ska-telescope/ska-gui-components';
-import { listReviewableProposals } from '@/services/api/proposals';
+import { listReviewableProposals } from '@/services/api/proposalPreparation/proposals';
 import { UNKNOWN_API_ERROR } from '@/services/api/apiResult';
 import type { ProposalSummary } from '@/models/proposals/proposalSummary';
 import { FEASIBLE_NO, FOOTER_SPACER, PROPOSAL_STATUS, REVIEW_TYPE } from '@/utils/constants';
@@ -11,10 +11,10 @@ import PageBannerPMT from '@/components/layout/pageBannerPMT/PageBannerPMT';
 import TableReviewDecision from '@/components/table/tableReviewDecision/TableReviewDecision';
 import { ProposalReview, ScienceReview } from '@/utils/types/proposalReview';
 import { PanelDecision } from '@/utils/types/panelDecision';
-import { createReview, listMyReviews } from '@/services/api/reviews';
+import { createReview, listMyReviews } from '@/services/api/proposalManagement/reviews';
 import { useNotify } from '@/utils/notify/useNotify';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
-import { listPanelDecisions, updatePanelDecision } from '@/services/api/panelDecisions';
+import { listPanelDecisions, updatePanelDecision } from '@/services/api/proposalManagement/panelDecisions';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 
 export default function ReviewDecisionListPage() {

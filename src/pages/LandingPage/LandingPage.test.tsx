@@ -5,8 +5,8 @@ import { StoreProvider, storageObject } from '@utils/storage/store';
 import { isLoggedIn } from '@ska-telescope/ska-login-page';
 import LandingPage from './LandingPage';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
-import { listMyProposals } from '@/services/api/proposals';
-import { listAccessForUser } from '@/services/api/proposalAccess';
+import { listMyProposals } from '@/services/api/proposalPreparation/proposals';
+import { listAccessForUser } from '@/services/api/proposalPreparation/proposalAccess';
 const mockValidateFn = vi.hoisted(() => vi.fn(() => []));
 const mockNotifyError = vi.hoisted(() => vi.fn());
 const mockNotifySuccess = vi.hoisted(() => vi.fn());
@@ -67,11 +67,11 @@ vi.mock('@/models/proposals/useProposalOda', () => ({
   })
 }));
 
-vi.mock('@/services/api/proposals', () => ({
+vi.mock('@/services/api/proposalPreparation/proposals', () => ({
   listMyProposals: vi.fn()
 }));
 
-vi.mock('@/services/api/proposalAccess', () => ({
+vi.mock('@/services/api/proposalPreparation/proposalAccess', () => ({
   listAccessForUser: vi.fn()
 }));
 

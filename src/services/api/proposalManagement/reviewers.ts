@@ -1,7 +1,7 @@
 import { Reviewer, ReviewerBackend } from '@utils/types/reviewer.tsx';
 import { combineReviewers, getReviewersAlphabetical } from '@/models/reviews/reviewers';
-import { type ApiResult, callApi, UNKNOWN_API_ERROR } from './apiResult';
-import { api } from './client';
+import { type ApiResult, callApi, UNKNOWN_API_ERROR } from '../apiResult';
+import { api } from '../client';
 
 // The generated client types the reviewers response as any object, so its shape is given here
 interface ReviewersResponseData {

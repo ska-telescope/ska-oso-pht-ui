@@ -1,5 +1,5 @@
-import { type ApiResult, callApi } from './apiResult';
-import { publicApi } from './client';
+import { type ApiResult, callApi } from '../apiResult';
+import { publicApi } from '../client';
 
 /**
  * Fetches the visibility plot of the given equatorial coordinates for an array (LOW or MID), as

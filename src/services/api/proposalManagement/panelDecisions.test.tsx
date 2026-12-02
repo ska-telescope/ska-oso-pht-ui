@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { PanelDecision as PanelDecisionPDM } from '@/generated/models';
 import { PanelDecision } from '@utils/types/panelDecision.tsx';
 import { panelDecisionToPdm } from '@/models/panels/panelDecisions';
-import { UNKNOWN_API_ERROR } from './apiResult';
+import { UNKNOWN_API_ERROR } from '../apiResult';
 import { listPanelDecisions, updatePanelDecision } from './panelDecisions';
 
 // The error handling common to every call is tested with callApi (apiResult.test.tsx), and the
@@ -13,7 +13,7 @@ const { mockList, mockUpdate } = vi.hoisted(() => ({
   mockUpdate: vi.fn()
 }));
 
-vi.mock('./client', () => ({
+vi.mock('../client', () => ({
   osoApiBasePath: '',
   api: {
     panelDecisions: {

@@ -18,7 +18,7 @@ import {
   REVIEW_TYPE
 } from '@utils/constants.ts';
 import Typography from '@mui/material/Typography';
-import { getDownloadUrl } from '@/services/api/documents';
+import { getDownloadUrl } from '@/services/api/proposalPreparation/documents';
 import SaveButton from '../../../components/button/Save/Save';
 import SubmitButton from '@/components/button/Submit/Submit';
 import PageBannerPMT from '@/components/layout/pageBannerPMT/PageBannerPMT';
@@ -27,7 +27,7 @@ import { presentLatex } from '@/utils/present/present';
 import RankEntryField from '@/components/fields/rankEntryField/RankEntryField';
 import PDFViewer from '@/components/layout/PDFViewer/PDFViewer';
 import { ProposalReview, ScienceReview, TechnicalReview } from '@/utils/types/proposalReview';
-import { updateReview as saveReview } from '@/services/api/reviews';
+import { updateReview as saveReview } from '@/services/api/proposalManagement/reviews';
 import { getUserId } from '@/utils/aaa/aaaUtils';
 import { useNotify } from '@/utils/notify/useNotify';
 import { ChoiceCards } from '@/components/fields/choiceCards/choiceCards';

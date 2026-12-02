@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { UNKNOWN_API_ERROR } from './apiResult';
+import { UNKNOWN_API_ERROR } from '../apiResult';
 import { getVisibilitySvg } from './visibility';
 
 const { mockVisibility } = vi.hoisted(() => ({ mockVisibility: vi.fn() }));
 
-vi.mock('./client', () => ({
+vi.mock('../client', () => ({
   osoApiBasePath: '',
   publicApi: { common: { visibilitySvgOsoApiV17VisibilityVisibilityGet: mockVisibility } }
 }));

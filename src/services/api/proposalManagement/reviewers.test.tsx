@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { MockReviewersBackendList } from '@/models/reviews/testing/mockReviewerList';
-import { UNKNOWN_API_ERROR } from './apiResult';
+import { UNKNOWN_API_ERROR } from '../apiResult';
 import { listReviewers } from './reviewers';
 
 const { mockGet } = vi.hoisted(() => ({ mockGet: vi.fn() }));
 
-vi.mock('./client', () => ({
+vi.mock('../client', () => ({
   osoApiBasePath: '',
   api: { reviewers: { getReviewersOsoApiV17PhtReviewersGet: mockGet } }
 }));

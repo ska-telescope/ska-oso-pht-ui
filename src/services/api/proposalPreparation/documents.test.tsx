@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { UNKNOWN_API_ERROR } from './apiResult';
+import { UNKNOWN_API_ERROR } from '../apiResult';
 import {
   deleteAtSignedUrl,
   getDeleteUrl,
@@ -18,7 +18,7 @@ const { mockUploadUrl, mockDownloadUrl, mockDeleteUrl, mockPut, mockDelete } = v
   mockDelete: vi.fn()
 }));
 
-vi.mock('./client', () => ({
+vi.mock('../client', () => ({
   osoApiBasePath: '',
   api: {
     proposals: {

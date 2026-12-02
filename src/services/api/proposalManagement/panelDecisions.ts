@@ -5,8 +5,8 @@ import {
   panelDecisionToPdm
 } from '@/models/panels/panelDecisions';
 import type { PanelDecision as PanelDecisionPDM } from '@/generated/models';
-import { type ApiResult, callApi, UNKNOWN_API_ERROR } from './apiResult';
-import { api } from './client';
+import { type ApiResult, callApi, UNKNOWN_API_ERROR } from '../apiResult';
+import { api } from '../client';
 
 /** The panel decisions the user can see, the latest version of each, in the given cycle. */
 export const listPanelDecisions = (cycleId: string): Promise<ApiResult<PanelDecision[]>> =>

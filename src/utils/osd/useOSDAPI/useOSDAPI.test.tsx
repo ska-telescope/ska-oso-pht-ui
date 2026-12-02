@@ -3,7 +3,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { useOSDAPI } from './useOSDAPI';
 import ObservatoryData from '@/utils/types/observatoryData';
 import { SA_AA2 } from '@/utils/constants';
-import { getCycles } from '@/services/api/osd';
+import { getCycles } from '@/services/api/proposalPreparation/osd';
 
 const mockCapabilities: ObservatoryData['capabilities'] = {
   low: {
@@ -120,7 +120,7 @@ vi.mock('@utils/storage/store', () => ({
   }
 }));
 
-vi.mock('@/services/api/osd', () => ({
+vi.mock('@/services/api/proposalPreparation/osd', () => ({
   getCycles: vi.fn(() => Promise.resolve({ data: mockObservatoryData }))
 }));
 

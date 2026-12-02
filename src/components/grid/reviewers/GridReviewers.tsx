@@ -7,7 +7,7 @@ import {
 } from '@ska-telescope/ska-gui-components';
 import { Typography, Grid, Box } from '@mui/material';
 import React from 'react';
-import { listReviewers } from '@/services/api/reviewers';
+import { listReviewers } from '@/services/api/proposalManagement/reviewers';
 import { UNKNOWN_API_ERROR } from '@/services/api/apiResult';
 import Alert from '../../alerts/standardAlert/StandardAlert';
 import {

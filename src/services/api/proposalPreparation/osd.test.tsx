@@ -5,7 +5,7 @@ import {
 } from '@/utils/osd/testing/mockObservatoryDataBackend';
 import { ODT_CONFIGURATION_FALLBACK } from '@/utils/osd/odtConfigurationFallback';
 import { osdMapping } from '@/utils/osd/osdMapping';
-import { UNKNOWN_API_ERROR } from './apiResult';
+import { UNKNOWN_API_ERROR } from '../apiResult';
 import { getCycles } from './osd';
 
 const { mockGetCycles, mockGetConfig } = vi.hoisted(() => ({
@@ -13,7 +13,7 @@ const { mockGetCycles, mockGetConfig } = vi.hoisted(() => ({
   mockGetConfig: vi.fn()
 }));
 
-vi.mock('./client', () => ({
+vi.mock('../client', () => ({
   osoApiBasePath: '',
   api: {
     proposals: { getAllOsdCyclesOsoApiV17PhtPrslsOsdCyclesGet: mockGetCycles },

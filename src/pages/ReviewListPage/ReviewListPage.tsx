@@ -21,7 +21,7 @@ import {
 import ScienceIcon from '../../components/icon/scienceIcon/scienceIcon';
 import Alert from '../../components/alerts/standardAlert/StandardAlert';
 import type { ProposalSummary } from '@/models/proposals/proposalSummary';
-import { listReviewableProposals } from '@/services/api/proposals';
+import { listReviewableProposals } from '@/services/api/proposalPreparation/proposals';
 import { UNKNOWN_API_ERROR } from '@/services/api/apiResult';
 import PageBannerPMT from '@/components/layout/pageBannerPMT/PageBannerPMT';
 import { PMT } from '@/utils/constants';
@@ -29,7 +29,7 @@ import SubmitButton from '@/components/button/Submit/Submit';
 import { ProposalReview, ScienceReview, TechnicalReview } from '@/utils/types/proposalReview';
 import SubmitIcon from '@/components/icon/submitIcon/submitIcon';
 import TechnicalIcon from '@/components/icon/technicalIcon/technicalIcon';
-import { listMyReviews, updateReview as saveReview } from '@/services/api/reviews';
+import { listMyReviews, updateReview as saveReview } from '@/services/api/proposalManagement/reviews';
 import { useNotify } from '@/utils/notify/useNotify';
 import {
   getUserId,

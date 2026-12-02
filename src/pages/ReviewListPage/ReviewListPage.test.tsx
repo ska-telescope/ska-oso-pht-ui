@@ -4,8 +4,8 @@ import '@testing-library/jest-dom';
 import { StoreProvider } from '@utils/storage/store';
 import ReviewListPage from './ReviewListPage';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
-import { listReviewableProposals } from '@/services/api/proposals';
-import { listMyReviews } from '@/services/api/reviews';
+import { listReviewableProposals } from '@/services/api/proposalPreparation/proposals';
+import { listMyReviews } from '@/services/api/proposalManagement/reviews';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import type { ProposalSummary } from '@/models/proposals/proposalSummary';
 
@@ -19,11 +19,11 @@ vi.mock('@/utils/aaa/aaaUtils', async (importOriginal) => {
   };
 });
 
-vi.mock('@/services/api/proposals', () => ({
+vi.mock('@/services/api/proposalPreparation/proposals', () => ({
   listReviewableProposals: vi.fn()
 }));
 
-vi.mock('@/services/api/reviews', () => ({
+vi.mock('@/services/api/proposalManagement/reviews', () => ({
   listMyReviews: vi.fn(),
   updateReview: vi.fn()
 }));

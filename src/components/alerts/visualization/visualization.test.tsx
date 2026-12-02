@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import Visualization from './visualization';
-import { getVisibilitySvg } from '@/services/api/visibility';
+import { getVisibilitySvg } from '@/services/api/proposalPreparation/visibility';
 
 // Mock async API call
-vi.mock('@/services/api/visibility', () => ({
+vi.mock('@/services/api/proposalPreparation/visibility', () => ({
   getVisibilitySvg: vi.fn()
 }));
 

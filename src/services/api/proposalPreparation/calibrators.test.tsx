@@ -15,7 +15,7 @@ import {
 import { targetsToPdm } from '@/models/proposals/targets';
 import { MockCalibratorBackendList } from '@/models/proposals/testing/mockCalibratorsPdm';
 import { MockCalibratorFrontendList } from '@/models/proposals/testing/mockCalibrators';
-import { UNKNOWN_API_ERROR } from './apiResult';
+import { UNKNOWN_API_ERROR } from '../apiResult';
 import {
   CALIBRATOR_NOT_SUPPORTED_FOR_SSO,
   CALIBRATOR_REQUIRES_INTEGRATION_TIME,
@@ -26,7 +26,7 @@ import {
 
 const { mockGetCalibrators } = vi.hoisted(() => ({ mockGetCalibrators: vi.fn() }));
 
-vi.mock('./client', () => ({
+vi.mock('../client', () => ({
   osoApiBasePath: '',
   api: { proposals: { getCalibratorsOsoApiV17PhtCalibratorsPost: mockGetCalibrators } }
 }));
