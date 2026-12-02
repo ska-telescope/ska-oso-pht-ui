@@ -8,6 +8,7 @@ import { ProposalType } from './proposal';
 import useAxiosAuthClient from '@/services/axios/axiosAuthClient/axiosAuthClient';
 import GetProposalAccessForProposal from '@/services/axios/get/getProposalAccess/proposal/getProposalAccessForProposal';
 import { accessUpdate } from '@/utils/aaa/aaaUtils';
+import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 
 type ProposalUrlLoaderProps = React.PropsWithChildren<{ proposalId: string }>;
 
@@ -18,6 +19,7 @@ type LoadState = {
 };
 
 export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlLoaderProps) {
+  const { t } = useScopedTranslation();
   const { accounts } = useMsal();
   const accountId = accounts[0]?.localAccountId ?? '';
   const { updateAppContent4 } = storageObject.useStore();
@@ -93,7 +95,7 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
         return;
       }
 
-      latestRef.current.updateAppContent4(accessResponse);
+      latestRef.current.updateAppContent4(userAccess);
       const loadedProposal = await latestRef.current.loadFromOda(proposalId, () => active);
       if (!active) return;
       const loadedValues = loadedProposal?.data;
@@ -128,7 +130,8 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
     return <div role="status">Loading proposal...</div>;
   }
   if (loadState.status === 'error') {
-    return <div role="alert">{loadState.message}</div>;
+    const { message } = loadState;
+    return <div role="alert">{message?.startsWith('error.') ? t(message) : message}</div>;
   }
   return children;
 }

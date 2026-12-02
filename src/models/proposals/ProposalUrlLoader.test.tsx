@@ -13,6 +13,12 @@ const mocks = vi.hoisted(() => ({
   accounts: [{ localAccountId: 'user-1' }]
 }));
 
+vi.mock('@/services/i18n/useScopedTranslation', () => ({
+  useScopedTranslation: () => ({
+    t: (key: string) => (key === 'error.API_UNKNOWN_ERROR' ? 'Translated unknown error' : key)
+  })
+}));
+
 vi.mock('@azure/msal-react', () => ({
   useMsal: () => ({ accounts: mocks.accounts })
 }));
@@ -59,7 +65,13 @@ describe('ProposalUrlLoader', () => {
     const access = [
       { prslId: 'proposal-1', userId: 'user-1', permissions: ['update'], role: 'Co-Investigator' }
     ];
-    mocks.getAccess.mockResolvedValue(access);
+    const pi = {
+      prslId: 'proposal-1',
+      userId: 'user-2',
+      permissions: ['view', 'update', 'submit'],
+      role: 'Principal Investigator'
+    };
+    mocks.getAccess.mockResolvedValue([pi, ...access]);
     mocks.loadFromOda.mockResolvedValue({
       data: { ...getProposalFormDefaults(), prslId: 'proposal-1' }
     });
@@ -110,6 +122,14 @@ describe('ProposalUrlLoader', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load proposal.');
     expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
+  });
+
+  test('translates an error key returned by the access lookup', async () => {
+    mocks.getAccess.mockResolvedValue('error.API_UNKNOWN_ERROR');
+
+    renderLoader('proposal-1');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Translated unknown error');
   });
 
   test('keeps an already loaded proposal without an access lookup', async () => {

@@ -7,7 +7,7 @@ import { useProposalFormBackup } from './useProposalFormBackup';
 
 const renderProposalForm = (proposalId: string, title: string) =>
   renderHook(() => {
-    const form = useProposalForm({ id: proposalId, title });
+    const form = useProposalForm({}, { ...getProposalFormDefaults(), prslId: proposalId, title });
     useProposalFormBackup(form, proposalId);
     return form;
   });
@@ -30,6 +30,47 @@ describe('useProposalFormBackup', () => {
 
     expect(loadProposalFormBackup('proposal-1')?.title).toBe('Local edit');
     expect(loadProposalFormBackup('proposal-2')).toBeNull();
+  });
+
+  test('removes the backup when the form returns to the server values', () => {
+    const { result } = renderProposalForm('proposal-1', 'Server title');
+
+    act(() => result.current.setValue('title', 'Local edit'));
+    act(() => vi.advanceTimersByTime(350));
+    expect(loadProposalFormBackup('proposal-1')).not.toBeNull();
+
+    act(() => result.current.setValue('title', 'Server title'));
+
+    expect(loadProposalFormBackup('proposal-1')).toBeNull();
+  });
+
+  test('flushes pending edits on beforeunload', () => {
+    const { result } = renderProposalForm('proposal-1', 'Server title');
+
+    act(() => result.current.setValue('title', 'Local edit'));
+    expect(loadProposalFormBackup('proposal-1')).toBeNull();
+    act(() => {
+      window.dispatchEvent(new Event('beforeunload'));
+    });
+
+    expect(loadProposalFormBackup('proposal-1')?.title).toBe('Local edit');
+  });
+
+  test('flushes pending edits when unmounted', () => {
+    const { result, unmount } = renderProposalForm('proposal-1', 'Server title');
+
+    act(() => result.current.setValue('title', 'Local edit'));
+    unmount();
+
+    expect(loadProposalFormBackup('proposal-1')?.title).toBe('Local edit');
+  });
+
+  test('keeps a restored backup', () => {
+    saveProposalFormBackup('proposal-1', { ...getProposalFormDefaults(), title: 'Local edit' });
+
+    renderProposalForm('proposal-1', 'Server title');
+
+    expect(loadProposalFormBackup('proposal-1')?.title).toBe('Local edit');
   });
 
   test('restores a matching proposal backup over the server values', () => {

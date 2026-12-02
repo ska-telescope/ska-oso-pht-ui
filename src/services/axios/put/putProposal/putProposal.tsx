@@ -4,7 +4,23 @@ import { type ApiResult, handleApiError, UNKNOWN_API_ERROR } from '../../apiResu
 import { osoApiConfiguration } from '../../generatedClient/osoApiConfig.ts';
 import type { Proposal as ProposalPDM } from '@/generated/models/proposal';
 import { PPTAPIProposalPreparationApiFactory } from '@/generated';
-import { clearProposalFormBackup } from '@/models/proposals/proposalFormBackupStorage';
+import {
+  clearProposalFormBackup,
+  loadProposalFormBackup
+} from '@/models/proposals/proposalFormBackupStorage';
+import { mapFormToPdm } from '@/models/proposals/pdmMapper';
+
+function clearSavedBackup(saved: ProposalPDM) {
+  const proposalId = saved.prsl_id as string;
+  const backup = loadProposalFormBackup(proposalId);
+  if (!backup) return;
+  try {
+    if (JSON.stringify(mapFormToPdm(backup)) !== JSON.stringify(saved)) return;
+  } catch {
+    return;
+  }
+  clearProposalFormBackup(proposalId);
+}
 
 async function PutProposal(
   pdm: ProposalPDM,
@@ -26,8 +42,8 @@ async function PutProposal(
     if (!result?.data) {
       return { error: UNKNOWN_API_ERROR };
     }
-    if (payload.prsl_id) {
-      clearProposalFormBackup(payload.prsl_id);
+    if (pdm.prsl_id) {
+      clearSavedBackup(pdm);
     }
     return { data: result.data };
   } catch (err) {

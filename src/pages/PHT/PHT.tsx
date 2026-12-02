@@ -147,7 +147,11 @@ export default function PHT({
   const REQUIRED_WIDTH = useMediaQuery('(min-width:600px)');
 
   React.useEffect(() => {
-    if (location.pathname !== '/') {
+    const isProposalUrl =
+      new URLSearchParams(location.search).has(PROPOSAL_ID_QUERY_PARAM) &&
+      (NAV.includes(location.pathname) ||
+        [PATH[2], PATH[3], PATH[4], PATH[5]].includes(location.pathname));
+    if (location.pathname !== '/' && !isProposalUrl) {
       navigate(PATH[0]);
     }
   }, []);
@@ -178,7 +182,7 @@ export default function PHT({
     if (!proposalId || !NAV.includes(location.pathname)) return;
 
     const search = new URLSearchParams(location.search);
-    if (search.get(PROPOSAL_ID_QUERY_PARAM) === proposalId) return;
+    if (search.has(PROPOSAL_ID_QUERY_PARAM)) return;
 
     search.set(PROPOSAL_ID_QUERY_PARAM, proposalId);
     navigate({ pathname: location.pathname, search: `?${search.toString()}` }, { replace: true });

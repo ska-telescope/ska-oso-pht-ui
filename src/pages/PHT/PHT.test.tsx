@@ -22,6 +22,7 @@ import { ProposalType } from '@/models/proposals/proposal';
 const mockNavigate = vi.fn();
 const mockSetHelp = vi.fn();
 const mockPathname = { current: PATH[0] };
+const mockSearch = { current: '' };
 const mockLocationState: { current: unknown } = { current: null };
 const mockOpenProposal: { current: Partial<ProposalType> } = { current: { prslId: 'prp-123' } };
 const mockApplicationContent5 = { current: { message: '', level: '', delay: 0 } as any };
@@ -30,7 +31,7 @@ vi.mock('react-router', () => ({
   useNavigate: () => mockNavigate,
   useLocation: () => ({
     pathname: mockPathname.current,
-    search: '',
+    search: mockSearch.current,
     state: mockLocationState.current
   }),
   MemoryRouter: ({ children }: React.PropsWithChildren) => <>{children}</>,
@@ -194,6 +195,7 @@ describe('<PHT />', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockPathname.current = PATH[0];
+    mockSearch.current = '';
     mockLocationState.current = null;
     mockOpenProposal.current = { prslId: 'prp-123' };
     mockApplicationContent5.current = { message: '', level: '', delay: 0 };
@@ -217,6 +219,19 @@ describe('<PHT />', () => {
         { replace: true }
       );
     });
+  });
+
+  test('keeps a different proposal ID requested in the URL', async () => {
+    const { rerenderPHT } = renderPHT();
+    mockPathname.current = NAV[0];
+    mockSearch.current = `?${PROPOSAL_ID_QUERY_PARAM}=prp-other`;
+    rerenderPHT();
+
+    await waitFor(() => expect(mockSetHelp).toHaveBeenCalled());
+    expect(mockNavigate).not.toHaveBeenCalledWith(
+      expect.objectContaining({ search: expect.any(String) }),
+      expect.anything()
+    );
   });
 
   test('renders the footer notification when a notification message is present', () => {
@@ -359,6 +374,7 @@ describe('<PHT />', () => {
 
 describe('<PHT /> auto-repair for a linked target with no observation', () => {
   beforeEach(() => {
+    window.localStorage.clear();
     vi.clearAllMocks();
     vi.mocked(linkTarget).mockResolvedValue();
     mockProposal.targetObservation = [];

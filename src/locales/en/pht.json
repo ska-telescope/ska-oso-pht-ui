@@ -1689,6 +1689,7 @@
     }
   },
   "error": {
+    "API_UNKNOWN_ERROR": "An unexpected error occurred. Please try again.",
     "axios": {
       "format": "Unexpected data format returned from API."
     },
