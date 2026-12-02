@@ -151,14 +151,15 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
     };
   }, [accountId, proposalId]);
 
-  const needsCycle =
+  const osdReady =
     loadState.accountId === accountId &&
     loadState.proposalId === proposalId &&
     loadState.status === 'ready' &&
     !osdLoading &&
-    !!cycle &&
-    selectedCycleId !== cycle &&
-    osdPolicies.some((p) => p.cycleInformation?.cycleId === cycle);
+    !osdError;
+  const hasCyclePolicy = osdPolicies.some((p) => p.cycleInformation?.cycleId === cycle);
+  const missingCyclePolicy = osdReady && !!cycle && !hasCyclePolicy;
+  const needsCycle = osdReady && !!cycle && hasCyclePolicy && selectedCycleId !== cycle;
 
   React.useEffect(() => {
     if (needsCycle) setSelectedPolicyByCycleId(cycle);
@@ -172,6 +173,9 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
     needsCycle
   ) {
     return <div role="status">Loading proposal...</div>;
+  }
+  if (missingCyclePolicy) {
+    return <div role="alert">{`No observatory policy was found for cycle ${cycle}.`}</div>;
   }
   if (loadState.status === 'ready' && osdError) {
     return <div role="alert">{osdError.startsWith('error.') ? t(osdError) : osdError}</div>;

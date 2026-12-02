@@ -195,6 +195,18 @@ describe('ProposalUrlLoader', () => {
     await waitFor(() => expect(mocks.setCycle).toHaveBeenCalledWith('cycle-2'));
   });
 
+  test('shows an error when no OSD policy matches the proposal cycle', async () => {
+    mocks.osd.policies = [{ cycleInformation: { cycleId: 'cycle-1' } }];
+    mocks.getAccess.mockResolvedValue([
+      { prslId: 'proposal-1', userId: 'user-1', permissions: ['update'], role: 'Co-Investigator' }
+    ]);
+    renderLoader('proposal-1', { prslId: 'proposal-1', cycle: 'cycle-2' });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('cycle-2');
+    expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
+    expect(mocks.setCycle).not.toHaveBeenCalled();
+  });
+
   test('shows an error when the OSD policies cannot be loaded', async () => {
     mocks.osdError = 'OSD failed';
     mocks.getAccess.mockResolvedValue([
