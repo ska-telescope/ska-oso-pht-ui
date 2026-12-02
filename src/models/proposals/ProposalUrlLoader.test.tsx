@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { useFormContext } from 'react-hook-form';
 import ProposalUrlLoader from './ProposalUrlLoader';
@@ -148,11 +148,12 @@ describe('ProposalUrlLoader', () => {
       { cycleInformation: { cycleId: 'cycle-1' } },
       { cycleInformation: { cycleId: 'cycle-2' } }
     ];
+    mocks.getAccess.mockResolvedValue([]);
     renderLoader('proposal-1', { prslId: 'proposal-1', cycle: 'cycle-2' });
 
     expect(screen.getByRole('status')).toBeInTheDocument();
     expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
-    expect(mocks.setCycle).toHaveBeenCalledWith('cycle-2');
+    await waitFor(() => expect(mocks.setCycle).toHaveBeenCalledWith('cycle-2'));
   });
 
   test('translates an error key returned by the access lookup', async () => {
@@ -163,13 +164,47 @@ describe('ProposalUrlLoader', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Translated unknown error');
   });
 
-  test('keeps an already loaded proposal without an access lookup', async () => {
+  test('keeps an already loaded proposal without reloading it when access allows editing', async () => {
+    mocks.getAccess.mockResolvedValue([
+      { prslId: 'proposal-1', userId: 'user-1', permissions: ['update'], role: 'Co-Investigator' }
+    ]);
     renderLoader('proposal-1', { prslId: 'proposal-1' });
 
     expect(await screen.findByTestId('editor')).toBeInTheDocument();
-    expect(mocks.getAccess).not.toHaveBeenCalled();
+    expect(mocks.getAccess).toHaveBeenCalled();
     expect(mocks.loadFromOda).not.toHaveBeenCalled();
+  });
+
+  test('denies editing an already loaded proposal the user can only view', async () => {
+    mocks.getAccess.mockResolvedValue([
+      { prslId: 'proposal-1', userId: 'user-1', permissions: ['view'], role: 'Co-Investigator' }
+    ]);
+    renderLoader('proposal-1', { prslId: 'proposal-1' });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('edit access');
+    expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
+    expect(screen.getByTestId('current-proposal-id')).toBeEmptyDOMElement();
+  });
+
+  test('opens a newly created proposal that has no access record yet', async () => {
+    mocks.getAccess.mockResolvedValue([]);
+    renderLoader('proposal-1', { prslId: 'proposal-1' });
+
+    expect(await screen.findByTestId('editor')).toBeInTheDocument();
     expect(mocks.updateAppContent4).not.toHaveBeenCalled();
+  });
+
+  test('clears the form when the loaded proposal has a different ID', async () => {
+    mocks.getAccess.mockResolvedValue([
+      { prslId: 'proposal-1', userId: 'user-1', permissions: ['update'], role: 'Co-Investigator' }
+    ]);
+    mocks.loadFromOda.mockResolvedValue({
+      data: { ...getProposalFormDefaults(), prslId: 'proposal-2' }
+    });
+    renderLoader('proposal-1');
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByTestId('current-proposal-id')).toBeEmptyDOMElement();
   });
 });
 

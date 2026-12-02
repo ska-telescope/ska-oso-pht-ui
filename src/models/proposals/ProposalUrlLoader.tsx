@@ -74,23 +74,21 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
         return;
       }
 
-      // A proposal already in the form was loaded or created through an authorized flow. The
-      // URL is synced after that, so don't re-check access and discard that in-memory form.
-      if (latestRef.current.currentProposalId === proposalId) {
-        setLoadState({ proposalId, status: 'ready' });
-        return;
-      }
-
-      clearCurrentProposal();
+      const alreadyLoaded = latestRef.current.currentProposalId === proposalId;
+      if (!alreadyLoaded) clearCurrentProposal();
       const userAccess = await GetProposalAccessForUser(latestRef.current.axiosClient);
       if (!active) return;
       if (typeof userAccess === 'string') {
-        clearCurrentProposal();
+        if (!alreadyLoaded) clearCurrentProposal();
         setLoadState({ proposalId, status: 'error', message: userAccess });
         return;
       }
 
-      if (!accessUpdate(userAccess, proposalId)) {
+      const hasRecord = userAccess.some((access) => access.prslId === proposalId);
+      const denied = alreadyLoaded
+        ? hasRecord && !accessUpdate(userAccess, proposalId)
+        : !accessUpdate(userAccess, proposalId);
+      if (denied) {
         clearCurrentProposal();
         setLoadState({
           proposalId,
@@ -100,11 +98,18 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
         return;
       }
 
+      if (alreadyLoaded) {
+        if (hasRecord) latestRef.current.updateAppContent4(userAccess);
+        setLoadState({ proposalId, status: 'ready' });
+        return;
+      }
+
       latestRef.current.updateAppContent4(userAccess);
       const loadedProposal = await latestRef.current.loadFromOda(proposalId, () => active);
       if (!active) return;
       const loadedValues = loadedProposal?.data;
       if (!loadedValues || loadedValues.prslId !== proposalId) {
+        clearCurrentProposal();
         setLoadState({
           proposalId,
           status: 'error',
