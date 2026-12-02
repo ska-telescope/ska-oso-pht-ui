@@ -33,6 +33,7 @@ import {
   NAV,
   PAGE_LANDING,
   PATH,
+  PROPOSAL_ID_QUERY_PARAM,
   PROPOSAL_STATUS_OPTIONS,
   PROPOSAL_TYPE
 } from '@/utils/constants';
@@ -176,10 +177,10 @@ export default function LandingPage() {
   const editIconClicked = (id: string) => {
     if (!loggedIn) return;
 
-    return openProposal(id, () => {
-      window.scrollTo(0, 0);
-      goToTitlePage();
-    });
+    setHelp('');
+    updateAppContent5({});
+    window.scrollTo(0, 0);
+    navigate({ pathname: NAV[0], search: `?${PROPOSAL_ID_QUERY_PARAM}=${encodeURIComponent(id)}` });
   };
 
   const cloneIconClicked = (id: string) => openProposal(id, () => setOpenCloneDialog(true));

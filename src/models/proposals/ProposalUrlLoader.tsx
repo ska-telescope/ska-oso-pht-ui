@@ -8,6 +8,8 @@ import { ProposalType } from './proposal';
 import useAxiosAuthClient from '@/services/axios/axiosAuthClient/axiosAuthClient';
 import GetProposalAccessForProposal from '@/services/axios/get/getProposalAccess/proposal/getProposalAccessForProposal';
 import { accessUpdate } from '@/utils/aaa/aaaUtils';
+import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
+import { useValidateProposal } from '@/utils/validation/validation';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 
 type ProposalUrlLoaderProps = React.PropsWithChildren<{ proposalId: string }>;
@@ -22,17 +24,22 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
   const { t } = useScopedTranslation();
   const { accounts } = useMsal();
   const accountId = accounts[0]?.localAccountId ?? '';
-  const { updateAppContent4 } = storageObject.useStore();
+  const { updateAppContent1, updateAppContent4 } = storageObject.useStore();
+  const validateProposal = useValidateProposal();
   const form = useFormContext<ProposalType>();
   const currentProposalId = useWatch({ control: form.control, name: 'prslId' });
   const { axiosClient } = useAxiosAuthClient();
   const { loadFromOda } = useProposalOda();
+  const { osdPolicies, selectedCycleId, setSelectedPolicyByCycleId } = useOSDAccessors();
+  const cycle = useWatch({ control: form.control, name: 'cycle' });
   const latestRef = React.useRef({
     currentProposalId,
     form,
     axiosClient,
     loadFromOda,
-    updateAppContent4
+    updateAppContent1,
+    updateAppContent4,
+    validateProposal
   });
   const [loadState, setLoadState] = React.useState<LoadState>({ proposalId, status: 'loading' });
 
@@ -42,7 +49,9 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
       form,
       axiosClient,
       loadFromOda,
-      updateAppContent4
+      updateAppContent1,
+      updateAppContent4,
+      validateProposal
     };
   });
 
@@ -108,6 +117,8 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
         return;
       }
 
+      // The statuses of the proposal's pages, which the page indicators show
+      latestRef.current.updateAppContent1(latestRef.current.validateProposal(loadedValues));
       setLoadState({ proposalId, status: 'ready' });
     };
 
@@ -126,7 +137,17 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
     };
   }, [accountId, proposalId]);
 
-  if (loadState.proposalId !== proposalId || loadState.status === 'loading') {
+  const needsCycle =
+    loadState.status === 'ready' &&
+    !!cycle &&
+    selectedCycleId !== cycle &&
+    osdPolicies.some((p) => p.cycleInformation?.cycleId === cycle);
+
+  React.useEffect(() => {
+    if (needsCycle) setSelectedPolicyByCycleId(cycle);
+  }, [needsCycle, cycle]);
+
+  if (loadState.proposalId !== proposalId || loadState.status === 'loading' || needsCycle) {
     return <div role="status">Loading proposal...</div>;
   }
   if (loadState.status === 'error') {

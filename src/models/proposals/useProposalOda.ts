@@ -8,6 +8,7 @@ import { type ApiResult, UNKNOWN_API_ERROR } from '@services/axios/apiResult/api
 import { useRefreshAuthToken } from '@services/axios/axiosAuthClient/axiosAuthClient';
 import { ProposalType } from './proposal';
 import { mapFormToPdm, mapPdmToForm } from './pdmMapper';
+import { notifyProposalSaved } from './proposalFormBackupStorage';
 import { withSvDefaults } from '@/utils/autoLinking/AutoLinking';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import type { Proposal as ProposalPDM } from '@/generated/models/proposal';
@@ -61,7 +62,12 @@ export async function saveValuesToOda(
   status: string = PROPOSAL_STATUS.DRAFT
 ): Promise<ApiResult<ProposalPDM>> {
   const { data: pdm, error } = formToPdm(values);
-  return pdm ? PutProposal(pdm, status) : { error: error ?? UNKNOWN_API_ERROR };
+  if (!pdm) return { error: error ?? UNKNOWN_API_ERROR };
+  const result = await PutProposal(pdm, status);
+  if (result.data && values.prslId) {
+    notifyProposalSaved(values.prslId, values);
+  }
+  return result;
 }
 
 /**

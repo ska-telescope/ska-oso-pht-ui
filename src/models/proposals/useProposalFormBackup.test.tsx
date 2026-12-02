@@ -2,7 +2,11 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ProposalType } from './proposal';
 import { getProposalFormDefaults, useProposalForm } from './useProposalForm';
-import { loadProposalFormBackup, saveProposalFormBackup } from './proposalFormBackupStorage';
+import {
+  loadProposalFormBackup,
+  notifyProposalSaved,
+  saveProposalFormBackup
+} from './proposalFormBackupStorage';
 import { useProposalFormBackup } from './useProposalFormBackup';
 
 const renderProposalForm = (proposalId: string, title: string) =>
@@ -40,6 +44,30 @@ describe('useProposalFormBackup', () => {
     expect(loadProposalFormBackup('proposal-1')).not.toBeNull();
 
     act(() => result.current.setValue('title', 'Server title'));
+
+    expect(loadProposalFormBackup('proposal-1')).toBeNull();
+  });
+
+  test('keeps the backup of a revert to the values from before a save', () => {
+    const { result } = renderProposalForm('proposal-1', 'A');
+
+    act(() => result.current.setValue('title', 'B'));
+    act(() => vi.advanceTimersByTime(350));
+    act(() => notifyProposalSaved('proposal-1', result.current.getValues()));
+    act(() => result.current.setValue('title', 'A'));
+    act(() => vi.advanceTimersByTime(350));
+
+    expect(loadProposalFormBackup('proposal-1')?.title).toBe('A');
+  });
+
+  test('removes the backup when edits return to the saved values', () => {
+    const { result } = renderProposalForm('proposal-1', 'A');
+
+    act(() => result.current.setValue('title', 'B'));
+    act(() => notifyProposalSaved('proposal-1', result.current.getValues()));
+    act(() => result.current.setValue('title', 'C'));
+    act(() => vi.advanceTimersByTime(350));
+    act(() => result.current.setValue('title', 'B'));
 
     expect(loadProposalFormBackup('proposal-1')).toBeNull();
   });

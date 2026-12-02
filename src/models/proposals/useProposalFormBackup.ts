@@ -4,6 +4,7 @@ import { ProposalType } from './proposal';
 import {
   clearProposalFormBackup,
   loadProposalFormBackup,
+  onProposalSaved,
   saveProposalFormBackup
 } from './proposalFormBackupStorage';
 
@@ -60,6 +61,20 @@ export function useProposalFormBackup(
     const timeout = window.setTimeout(flush, BACKUP_DELAY_MS);
     return () => window.clearTimeout(timeout);
   }, [flush, getValues, proposalId, watchedSnapshot]);
+
+  React.useEffect(
+    () =>
+      onProposalSaved((savedId, savedValues) => {
+        const baseline = baselineRef.current;
+        if (!baseline || baseline.proposalId !== savedId) return;
+        const snapshot = JSON.stringify(savedValues);
+        baselineRef.current = { proposalId: savedId, snapshot };
+        if (pendingRef.current && JSON.stringify(pendingRef.current.values) === snapshot) {
+          pendingRef.current = null;
+        }
+      }),
+    []
+  );
 
   React.useEffect(() => {
     window.addEventListener('beforeunload', flush);

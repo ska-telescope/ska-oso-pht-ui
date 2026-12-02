@@ -9,8 +9,24 @@ import { ProposalType } from './proposal';
 const mocks = vi.hoisted(() => ({
   getAccess: vi.fn(),
   loadFromOda: vi.fn(),
+  updateAppContent1: vi.fn(),
   updateAppContent4: vi.fn(),
-  accounts: [{ localAccountId: 'user-1' }]
+  validate: vi.fn(() => [1, 2]),
+  accounts: [{ localAccountId: 'user-1' }],
+  osd: { policies: [] as { cycleInformation: { cycleId: string } }[], selected: 'cycle-1' },
+  setCycle: vi.fn()
+}));
+
+vi.mock('@/utils/validation/validation', () => ({
+  useValidateProposal: () => mocks.validate
+}));
+
+vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', () => ({
+  useOSDAccessors: () => ({
+    osdPolicies: mocks.osd.policies,
+    selectedCycleId: mocks.osd.selected,
+    setSelectedPolicyByCycleId: mocks.setCycle
+  })
 }));
 
 vi.mock('@/services/i18n/useScopedTranslation', () => ({
@@ -26,6 +42,7 @@ vi.mock('@azure/msal-react', () => ({
 vi.mock('@/utils/storage/store', () => ({
   storageObject: {
     useStore: () => ({
+      updateAppContent1: mocks.updateAppContent1,
       updateAppContent4: mocks.updateAppContent4
     })
   }
@@ -47,6 +64,8 @@ describe('ProposalUrlLoader', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.accounts = [{ localAccountId: 'user-1' }];
+    mocks.osd.policies = [];
+    mocks.osd.selected = 'cycle-1';
   });
 
   const renderLoader = (
@@ -81,6 +100,7 @@ describe('ProposalUrlLoader', () => {
     expect(await screen.findByTestId('editor')).toBeInTheDocument();
     expect(mocks.loadFromOda).toHaveBeenCalledWith('proposal-1', expect.any(Function));
     expect(mocks.updateAppContent4).toHaveBeenCalledWith(access);
+    expect(mocks.updateAppContent1).toHaveBeenCalledWith([1, 2]);
   });
 
   test('does not load or render a proposal without update access', async () => {
@@ -122,6 +142,18 @@ describe('ProposalUrlLoader', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load proposal.');
     expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
+  });
+
+  test('selects the proposal cycle before showing the editor', async () => {
+    mocks.osd.policies = [
+      { cycleInformation: { cycleId: 'cycle-1' } },
+      { cycleInformation: { cycleId: 'cycle-2' } }
+    ];
+    renderLoader('proposal-1', { prslId: 'proposal-1', cycle: 'cycle-2' });
+
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
+    expect(mocks.setCycle).toHaveBeenCalledWith('cycle-2');
   });
 
   test('translates an error key returned by the access lookup', async () => {

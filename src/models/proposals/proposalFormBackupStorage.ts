@@ -46,3 +46,17 @@ export function clearProposalFormBackup(proposalId: string) {
     // Storage can be unavailable.
   }
 }
+
+type SavedListener = (proposalId: string, values: ProposalType) => void;
+const savedListeners = new Set<SavedListener>();
+
+export function onProposalSaved(listener: SavedListener) {
+  savedListeners.add(listener);
+  return () => {
+    savedListeners.delete(listener);
+  };
+}
+
+export function notifyProposalSaved(proposalId: string, values: ProposalType) {
+  savedListeners.forEach((listener) => listener(proposalId, values));
+}
