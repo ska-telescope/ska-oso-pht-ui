@@ -15,7 +15,8 @@ import { mapFormToPdm, mapPdmToForm } from './pdmMapper';
 import { useProposalForm } from './useProposalForm';
 import { ProposalType } from './proposal';
 import { DATA_PRODUCT_KIND } from './dataProducts';
-import { useProposalOda } from './useProposalOda';
+import { saveValuesToOda, useProposalOda } from './useProposalOda';
+import { onProposalSaved } from './proposalFormBackupStorage';
 import { getDetailsSchema } from './details';
 import phtTranslations from '@/locales/en/pht.json';
 import { InvestigatorBackend } from '@/utils/types/investigator';
@@ -79,6 +80,26 @@ describe('useProposalOda', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  test('saveValuesToOda reports the values as they were when the save started', async () => {
+    const values: ProposalType = {
+      ...mapPdmToForm(pdm),
+      proposalType: { type: PROPOSAL_TYPE.KEY_SCIENCE, subTypes: [] }
+    };
+    const saved: ProposalType[] = [];
+    const unsubscribe = onProposalSaved((_id, savedValues) => saved.push(savedValues));
+    mockPut.mockImplementation(async () => {
+      // An edit to the live form's nested object while the request runs
+      values.proposalType.type = PROPOSAL_TYPE.STANDARD;
+      return { data: pdm };
+    });
+
+    await saveValuesToOda(values);
+    unsubscribe();
+
+    expect(saved).toHaveLength(1);
+    expect(saved[0].proposalType.type).toBe(PROPOSAL_TYPE.KEY_SCIENCE);
   });
 
   test('Load from ODA maps the PDM into the form and returns the form values', async () => {
