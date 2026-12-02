@@ -72,6 +72,18 @@ describe('useProposalFormBackup', () => {
     expect(loadProposalFormBackup('proposal-1')?.title).toBe('A');
   });
 
+  test('removes a stored backup that a save of the current values supersedes', () => {
+    const { result } = renderProposalForm('proposal-1', 'A');
+
+    act(() => result.current.setValue('title', 'C'));
+    act(() => vi.advanceTimersByTime(350));
+    act(() => result.current.setValue('title', 'B'));
+    act(() => notifyProposalSaved('proposal-1', result.current.getValues()));
+    act(() => vi.advanceTimersByTime(350));
+
+    expect(loadProposalFormBackup('proposal-1')).toBeNull();
+  });
+
   test('removes the backup when edits return to the saved values', () => {
     const { result } = renderProposalForm('proposal-1', 'A');
 

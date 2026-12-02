@@ -72,6 +72,7 @@ export function useProposalFormBackup(
       const currentValues = getValues();
       if (JSON.stringify(currentValues) === snapshot) {
         pendingRef.current = null;
+        clearProposalFormBackup(savedId);
         return;
       }
       pendingRef.current = { proposalId: savedId, values: currentValues };
