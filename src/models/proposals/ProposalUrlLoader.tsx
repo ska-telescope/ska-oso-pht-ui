@@ -6,7 +6,7 @@ import { useProposalOda } from './useProposalOda';
 import { getProposalFormDefaults } from './useProposalForm';
 import { ProposalType } from './proposal';
 import useAxiosAuthClient from '@/services/axios/axiosAuthClient/axiosAuthClient';
-import GetProposalAccessForProposal from '@/services/axios/get/getProposalAccess/proposal/getProposalAccessForProposal';
+import GetProposalAccessForUser from '@/services/axios/get/getProposalAccess/user/getProposalAccessForUser';
 import { accessUpdate } from '@/utils/aaa/aaaUtils';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import { useValidateProposal } from '@/utils/validation/validation';
@@ -82,18 +82,14 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
       }
 
       clearCurrentProposal();
-      const accessResponse = await GetProposalAccessForProposal(
-        latestRef.current.axiosClient,
-        proposalId
-      );
+      const userAccess = await GetProposalAccessForUser(latestRef.current.axiosClient);
       if (!active) return;
-      if (typeof accessResponse === 'string') {
+      if (typeof userAccess === 'string') {
         clearCurrentProposal();
-        setLoadState({ proposalId, status: 'error', message: accessResponse });
+        setLoadState({ proposalId, status: 'error', message: userAccess });
         return;
       }
 
-      const userAccess = accessResponse.filter((access) => access.userId === accountId);
       if (!accessUpdate(userAccess, proposalId)) {
         clearCurrentProposal();
         setLoadState({

@@ -52,7 +52,7 @@ vi.mock('@/services/axios/axiosAuthClient/axiosAuthClient', () => ({
   default: () => ({ axiosClient: {} })
 }));
 
-vi.mock('@/services/axios/get/getProposalAccess/proposal/getProposalAccessForProposal', () => ({
+vi.mock('@/services/axios/get/getProposalAccess/user/getProposalAccessForUser', () => ({
   default: mocks.getAccess
 }));
 
@@ -82,15 +82,14 @@ describe('ProposalUrlLoader', () => {
 
   test('loads and renders a proposal after confirming update access', async () => {
     const access = [
-      { prslId: 'proposal-1', userId: 'user-1', permissions: ['update'], role: 'Co-Investigator' }
+      {
+        prslId: 'proposal-1',
+        userId: 'astronomer1',
+        permissions: ['update'],
+        role: 'Principal Investigator'
+      }
     ];
-    const pi = {
-      prslId: 'proposal-1',
-      userId: 'user-2',
-      permissions: ['view', 'update', 'submit'],
-      role: 'Principal Investigator'
-    };
-    mocks.getAccess.mockResolvedValue([pi, ...access]);
+    mocks.getAccess.mockResolvedValue(access);
     mocks.loadFromOda.mockResolvedValue({
       data: { ...getProposalFormDefaults(), prslId: 'proposal-1' }
     });
