@@ -175,7 +175,6 @@ include:
   - template: "Verify/Accessibility.gitlab-ci.yml"
   # TS linting and unit testing
   - project: 'ska-telescope/templates-repository'
-    ref: btn-3676-remove-jstest-env
     file: 'gitlab-ci/includes/js.gitlab-ci.yml'
   # OCI
   - project: "ska-telescope/templates-repository"
