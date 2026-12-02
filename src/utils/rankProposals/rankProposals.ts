@@ -1,0 +1,55 @@
+import { PANEL_DECISION_STATUS, REVIEW_TYPE } from '@/utils/constants';
+
+export const NO_SCORE = 0;
+export const UNRANKED = 0;
+
+interface RankableProposal {
+  id: number | string;
+  reviews?: any[];
+}
+
+export type RankedProposal<T extends RankableProposal> = T & {
+  score: number;
+  displayRank: number;
+  decisionRank: number;
+};
+
+const countsTowardsScore = (review: any) =>
+  review?.reviewType?.kind === REVIEW_TYPE.SCIENCE &&
+  !review?.reviewType?.excludedFromDecision &&
+  review?.status !== PANEL_DECISION_STATUS.TO_DO;
+
+const calculateScore = (reviews: any[] | undefined): number => {
+  const scored = (reviews ?? []).filter(countsTowardsScore);
+  if (scored.length === 0) return NO_SCORE;
+  const average = scored.reduce((sum, review) => sum + review.reviewType.rank, 0) / scored.length;
+  return Math.round((average + Number.EPSILON) * 10) / 10;
+};
+
+export function rankProposals<T extends RankableProposal>(proposals: T[]): RankedProposal<T>[] {
+  const scored = proposals.map((proposal) => ({
+    ...proposal,
+    score: calculateScore(proposal.reviews)
+  }));
+
+  const ranks = new Map<T['id'], number>();
+  let rank = 0;
+  let lastScore: number | null = null;
+  [...scored]
+    .filter((proposal) => proposal.score !== NO_SCORE)
+    .sort((a, b) => b.score - a.score)
+    .forEach((proposal, index) => {
+      if (proposal.score !== lastScore) {
+        rank = index + 1;
+        lastScore = proposal.score;
+      }
+      ranks.set(proposal.id, rank);
+    });
+
+  const lastPlace = proposals.length;
+  return scored.map((proposal) => ({
+    ...proposal,
+    displayRank: ranks.get(proposal.id) ?? lastPlace,
+    decisionRank: ranks.get(proposal.id) ?? UNRANKED
+  }));
+}

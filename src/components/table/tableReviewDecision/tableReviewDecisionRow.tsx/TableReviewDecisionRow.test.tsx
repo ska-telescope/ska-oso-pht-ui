@@ -2,7 +2,12 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { StoreProvider } from '@utils/storage/store';
 import TableReviewDecisionRow from './TableReviewDecisionRow';
-import { REVIEW_TYPE } from '@/utils/constants';
+import {
+  RECOMMENDATION,
+  RECOMMENDATION_STATUS_DECIDED,
+  RECOMMENDATION_STATUS_IN_PROGRESS,
+  REVIEW_TYPE
+} from '@/utils/constants';
 
 const wrapper = (component: React.ReactElement) => {
   return render(<StoreProvider>{component}</StoreProvider>);
@@ -15,7 +20,9 @@ describe('TableReviewDecisionRow', () => {
     scienceCategory: 'biology',
     decisions: [],
     lastUpdated: '2025-09-17T10:00:00Z',
-    rank: 5,
+    score: 3.5,
+    displayRank: 2,
+    decisionRank: 2,
     reviews: [
       {
         reviewType: {
@@ -48,9 +55,7 @@ describe('TableReviewDecisionRow', () => {
     updateDecisionItem: vi.fn(),
     getReviews: (reviews: any[], type: string) => reviews.filter((r) => r.reviewType.kind === type),
     getReviewsReviewed: (reviews: any[]) => reviews.filter((r) => r.status === 'Reviewed'),
-    calculateScore: (_details: any[]) => '3.5',
     trimText: (text: string, maxLength: number) => text.slice(0, maxLength),
-    tableLength: 1,
     t: (key: string) => key // simple mock translation
   };
 
@@ -73,5 +78,46 @@ describe('TableReviewDecisionRow', () => {
     const button = screen.getByTestId('expand-button-1');
     fireEvent.click(button);
     expect(defaultProps.toggleRow).toHaveBeenCalledWith(1);
+  });
+
+  it('shows the score and rank it is given', () => {
+    wrapper(<TableReviewDecisionRow {...defaultProps} />);
+
+    expect(screen.getByText('3.5')).toBeInTheDocument();
+    expect(screen.getByTestId('rank-1').textContent).toBe('2');
+  });
+
+  it('saves the rank with the decision when it is submitted', () => {
+    const updateDecisionItem = vi.fn();
+    const item = {
+      ...mockItem,
+      decisions: { recommendation: RECOMMENDATION[0], status: RECOMMENDATION_STATUS_IN_PROGRESS }
+    };
+    wrapper(
+      <TableReviewDecisionRow
+        {...defaultProps}
+        item={item}
+        updateDecisionItem={updateDecisionItem}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'decisionSubmit.help' }));
+
+    expect(updateDecisionItem).toHaveBeenCalledWith(
+      expect.objectContaining({
+        decisions: {
+          recommendation: RECOMMENDATION[0],
+          status: RECOMMENDATION_STATUS_DECIDED,
+          rank: 2
+        }
+      })
+    );
+  });
+
+  it('does not save anything until the decision is submitted', () => {
+    const updateDecisionItem = vi.fn();
+    wrapper(<TableReviewDecisionRow {...defaultProps} updateDecisionItem={updateDecisionItem} />);
+
+    expect(updateDecisionItem).not.toHaveBeenCalled();
   });
 });
