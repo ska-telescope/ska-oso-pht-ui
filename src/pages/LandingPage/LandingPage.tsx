@@ -21,6 +21,7 @@ import { useProposalOda } from '@/models/proposals/useProposalOda';
 import { getProposalFormDefaults } from '@/models/proposals/useProposalForm';
 import { UNKNOWN_API_ERROR } from '@/services/axios/apiResult/apiResult';
 import { ProposalType } from '@/models/proposals/proposal';
+import { markNewProposal } from '@/models/proposals/newProposalRegistry';
 import GetProposalList from '@/services/axios/get/getProposalList/getProposalList';
 import useAxiosAuthClient from '@/services/axios/axiosAuthClient/axiosAuthClient';
 import GetProposalAccessForUser from '@/services/axios/get/getProposalAccess/user/getProposalAccessForUser';
@@ -271,9 +272,11 @@ export default function LandingPage() {
   );
 
   const cycleConfirmed = (policy: ObservatoryPolicy) => {
+    const prslId = mintSkuid(Entity.PRP);
+    markNewProposal(prslId);
     reset({
       ...getProposalFormDefaults(),
-      prslId: mintSkuid(Entity.PRP),
+      prslId,
       cycle: policy.cycleInformation.cycleId,
       proposalType: {
         type: isSVPolicy(policy) ? PROPOSAL_TYPE.SCIENCE_VERIFICATION : null,

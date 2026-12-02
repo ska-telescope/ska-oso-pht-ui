@@ -63,8 +63,6 @@ export async function saveValuesToOda(
 ): Promise<ApiResult<ProposalPDM>> {
   const { data: pdm, error } = formToPdm(values);
   if (!pdm) return { error: error ?? UNKNOWN_API_ERROR };
-  // Taken before the request, and sharing nothing with the live form, so edits made while it
-  // runs aren't reported as saved
   const savedValues: ProposalType = JSON.parse(JSON.stringify(values));
   const result = await PutProposal(pdm, status);
   if (result.data && savedValues.prslId) {

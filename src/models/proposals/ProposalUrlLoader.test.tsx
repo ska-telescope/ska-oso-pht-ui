@@ -1,3 +1,4 @@
+import { markNewProposal, unmarkNewProposal } from './newProposalRegistry';
 import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { useFormContext } from 'react-hook-form';
@@ -63,6 +64,7 @@ vi.mock('./useProposalOda', () => ({
 describe('ProposalUrlLoader', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    unmarkNewProposal('proposal-1');
     mocks.accounts = [{ localAccountId: 'user-1' }];
     mocks.osd.policies = [];
     mocks.osd.selected = 'cycle-1';
@@ -148,7 +150,9 @@ describe('ProposalUrlLoader', () => {
       { cycleInformation: { cycleId: 'cycle-1' } },
       { cycleInformation: { cycleId: 'cycle-2' } }
     ];
-    mocks.getAccess.mockResolvedValue([]);
+    mocks.getAccess.mockResolvedValue([
+      { prslId: 'proposal-1', userId: 'user-1', permissions: ['update'], role: 'Co-Investigator' }
+    ]);
     renderLoader('proposal-1', { prslId: 'proposal-1', cycle: 'cycle-2' });
 
     expect(screen.getByRole('status')).toBeInTheDocument();
@@ -186,7 +190,16 @@ describe('ProposalUrlLoader', () => {
     expect(screen.getByTestId('current-proposal-id')).toBeEmptyDOMElement();
   });
 
-  test('opens a newly created proposal that has no access record yet', async () => {
+  test('denies an already loaded proposal with no access record that was not created here', async () => {
+    mocks.getAccess.mockResolvedValue([]);
+    renderLoader('proposal-1', { prslId: 'proposal-1' });
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
+  });
+
+  test('opens a proposal created in this session that has no access record yet', async () => {
+    markNewProposal('proposal-1');
     mocks.getAccess.mockResolvedValue([]);
     renderLoader('proposal-1', { prslId: 'proposal-1' });
 

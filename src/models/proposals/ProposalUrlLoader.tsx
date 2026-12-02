@@ -5,6 +5,7 @@ import { storageObject } from '@/utils/storage/store';
 import { useProposalOda } from './useProposalOda';
 import { getProposalFormDefaults } from './useProposalForm';
 import { ProposalType } from './proposal';
+import { isNewProposal, unmarkNewProposal } from './newProposalRegistry';
 import useAxiosAuthClient from '@/services/axios/axiosAuthClient/axiosAuthClient';
 import GetProposalAccessForUser from '@/services/axios/get/getProposalAccess/user/getProposalAccessForUser';
 import { accessUpdate } from '@/utils/aaa/aaaUtils';
@@ -85,9 +86,9 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
       }
 
       const hasRecord = userAccess.some((access) => access.prslId === proposalId);
-      const denied = alreadyLoaded
-        ? hasRecord && !accessUpdate(userAccess, proposalId)
-        : !accessUpdate(userAccess, proposalId);
+      if (hasRecord) unmarkNewProposal(proposalId);
+      let denied = !accessUpdate(userAccess, proposalId);
+      if (alreadyLoaded && !hasRecord) denied = !isNewProposal(proposalId);
       if (denied) {
         clearCurrentProposal();
         setLoadState({
