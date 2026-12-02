@@ -25,9 +25,13 @@ export const ThemeA11yProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         try {
           const parsed = JSON.parse(e.newValue) as ThemeA11ySettings;
           if (parsed.version === 1) setSettings(parsed);
-        } catch {
+        } catch (error) {
           // These are only display preferences, so if unreadable
-          // it is fine to quietly keep the current settings
+          // it is fine to keep the current settings
+          console.warn(
+            '[ThemeA11y] could not read the settings (possibly overwritten by another tab):',
+            error
+          );
         }
       }
     };
