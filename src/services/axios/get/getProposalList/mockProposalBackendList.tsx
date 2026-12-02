@@ -43,9 +43,7 @@ const investigators: InvestigatorBackend[] = [
     organization: '',
     for_phd: false,
     principal_investigator: true,
-    status: 'pending',
-    officeLocation: null,
-    jobTitle: null
+    status: 'pending'
   }
 ];
 
@@ -78,7 +76,6 @@ const documents: DocumentTransport[] = [
 const lowObservationSet = (id: string, observationType: string): ObservationSets =>
   ({
     observation_set_id: id,
-    group_id: '',
     observing_band: BAND_LOW_STR,
     elevation: 20,
     array_details: {
@@ -97,7 +94,6 @@ const lowObservationSet = (id: string, observationType: string): ObservationSets
 const midObservationSet = (id: string, observationType: string): ObservationSets =>
   ({
     observation_set_id: id,
-    group_id: '',
     observing_band: BAND_1_STR,
     elevation: 15,
     array_details: {
@@ -172,7 +168,6 @@ const standardObservationInfo = {
   ],
   calibration_strategy: [observatoryCalibration('low-001')],
   data_product_sdps: [continuumImage('low-001')],
-  data_product_src_nets: [{ data_products_src_id: '2' }],
   result_details: [continuumResult('low-001', targetM28.target_id as string)]
 } as unknown as ProposalBackend['observation_info'];
 
@@ -223,7 +218,6 @@ const MockProposalBackendList = [
       observation_sets: [lowObservationSet('low-001', TYPE_CONTINUUM)],
       calibration_strategy: [observatoryCalibration('low-001')],
       data_product_sdps: [continuumImage('low-001')],
-      data_product_src_nets: [],
       result_details: [continuumResult('low-001', targetM28.target_id as string)]
     }
   },

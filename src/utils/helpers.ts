@@ -1,28 +1,22 @@
-import { scaleBandwidthOrFrequency } from '@components/fields/bandwidthFields/bandwidthValidationCommon.tsx';
 import {
   FREQUENCY_HZ,
+  FREQUENCY_UNIT_HZ,
   FREQUENCY_UNITS,
+  type FrequencyUnit,
   SPEED_OF_LIGHT,
   TEXT_ENTRY_PARAMS,
+  VELOCITY_UNIT,
   VELOCITY_UNITS,
-  DEFAULT_PST_OBSERVATION_LOW,
-  DEFAULT_ZOOM_OBSERVATION_LOW,
-  TYPE_ZOOM,
-  TYPE_PST,
   TYPE_CONTINUUM_SPECTRAL,
-  DEFAULT_CONTINUUM_OBSERVATION_LOW,
   TIME_UNITS,
   FREQUENCY_STR_KHZ,
   FREQUENCY_STR_MHZ,
-  FREQUENCY_STR_HZ,
-  TELESCOPE_LOW_NUM
+  FREQUENCY_STR_HZ
 } from './constants';
 import Observation from './types/observation';
 import { ValueUnitPair } from './types/valueUnitPair';
 import { OSD_CONSTANTS } from './OSDConstants';
 import { channelsToBandwidthHz } from '@utils/zoomWindow.ts';
-import { Telescope } from '@utils/types/typesSensCalc';
-import { TELESCOPE_LOW, TELESCOPE_MID } from '@ska-telescope/ska-gui-components';
 
 export const arraysAreEqual = (a: any[], b: any[]) => {
   if (a === b) return true;
@@ -53,14 +47,19 @@ export const getScaledBandwidthOrFrequency = (
   incValue: number | undefined,
   inUnits: number | undefined
 ) => {
-  const unitsLabel = getBandwidthOrFrequencyUnitsLabel(inUnits ?? FREQUENCY_HZ);
-  return scaleBandwidthOrFrequency(incValue ?? 0, unitsLabel);
+  return frequencyConversion(incValue ?? 0, inUnits ?? FREQUENCY_HZ, FREQUENCY_HZ);
 };
 
 export const countWords = (text: string) => {
   return !text ? 0 : text.trim().split(/\s+/).filter(Boolean).length;
 };
 
+/** Converts a frequency from one unit to another. */
+export const convertFrequency = (value: number, from: FrequencyUnit, to: FrequencyUnit = 'Hz') =>
+  (value * FREQUENCY_UNIT_HZ[from]) / FREQUENCY_UNIT_HZ[to];
+
+// TODO(BTN-3595): Takes the legacy numeric unit codes. Use convertFrequency instead; this is
+// removed once nothing holds the numeric codes.
 export const frequencyConversion = (inValue: any, from: number, to: number = FREQUENCY_HZ) => {
   return (inValue * FREQUENCY_UNITS[to - 1].toHz) / FREQUENCY_UNITS[from - 1].toHz;
 };
@@ -77,10 +76,10 @@ export const isFrequencyRangeOutOfBand = (
 
 export const calculateVelocity = (resolutionHz: number, frequencyHz: number, precision = 1) => {
   const velocity = frequencyHz > 0 ? (resolutionHz / frequencyHz) * SPEED_OF_LIGHT : 0;
-  const occ = velocity < 1000 ? 0 : 1;
-  return (
-    (velocity / VELOCITY_UNITS[occ].convert).toFixed(precision) + ' ' + VELOCITY_UNITS[occ].label
-  );
+  // Shown in m/s below 1 km/s, otherwise in km/s
+  const unitValue = velocity < 1000 ? VELOCITY_UNIT.M_PER_S : VELOCITY_UNIT.KM_PER_S;
+  const unit = VELOCITY_UNITS.find(({ value }) => value === unitValue)!;
+  return (velocity / unit.metresPerSecond).toFixed(precision) + ' ' + unit.label;
 };
 
 export const helpers = {
@@ -268,18 +267,6 @@ export const obTypeTransform = (inData: string[]) => {
  * Returns the default LOW AA2 observation for the given observing mode, falling back to the
  * continuum default for combined or unrecognised modes.
  */
-export const getDefaultObservationLowAA2 = (type: string): Observation => {
-  switch (type) {
-    case TYPE_ZOOM:
-      return DEFAULT_ZOOM_OBSERVATION_LOW;
-    case TYPE_PST:
-      return DEFAULT_PST_OBSERVATION_LOW;
-    case TYPE_CONTINUUM_SPECTRAL:
-    default:
-      return DEFAULT_CONTINUUM_OBSERVATION_LOW;
-  }
-};
-
 export const timeConversion = (inValue: number, from: number, to: number) => {
   const fromUnit = TIME_UNITS.find((u) => u.id === from);
   const toUnit = TIME_UNITS.find((u) => u.id === to);
@@ -308,6 +295,3 @@ export const convertFrequencyToDisplayUnits = (
 
   return { value, unit };
 };
-
-export const getTelescope = (telNum: number): Telescope =>
-  telNum === TELESCOPE_LOW_NUM ? TELESCOPE_LOW : TELESCOPE_MID;

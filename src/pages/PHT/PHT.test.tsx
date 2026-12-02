@@ -4,16 +4,17 @@ import '@testing-library/jest-dom';
 import { StoreProvider } from '@utils/storage/store';
 import { MemoryRouter } from 'react-router';
 import PHT from './PHT';
-import { NAV, PATH, PROPOSAL_STATUS } from '@/utils/constants';
+import { NAV, PATH, PROPOSAL_STATUS, SENSITIVITY_STATE } from '@/utils/constants';
 import PutProposal from '@/services/axios/put/putProposal/putProposal';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
 import { SKAThemeProvider, THEME_LIGHT } from '@ska-telescope/ska-gui-components';
 import { linkTarget } from '@/utils/autoLinking/AutoLinking';
+import * as proposalForm from '@/models/proposals/useProposalForm';
 
 const mockNavigate = vi.fn();
 const mockSetHelp = vi.fn();
 const mockPathname = { current: PATH[0] };
-const mockApplicationContent2 = { current: { id: 'prsl-123' } as any };
+const mockApplicationContent2 = { current: { id: 'prp-123' } as any };
 const mockApplicationContent5 = { current: { message: '', level: '', delay: 0 } as any };
 
 vi.mock('react-router', () => ({
@@ -47,7 +48,7 @@ vi.mock('@utils/storage/store', () => ({
 }));
 
 vi.mock('@/services/axios/put/putProposal/putProposal', () => ({
-  default: vi.fn().mockResolvedValue({ id: 'prsl-123' })
+  default: vi.fn().mockResolvedValue({ id: 'prp-123' })
 }));
 
 vi.mock('@/services/axios/axiosAuthClient/axiosAuthClient', () => ({
@@ -108,12 +109,11 @@ const fullProps = {
 
 const { mockProposal, mockUpdateAppContent2 } = vi.hoisted(() => ({
   mockProposal: {
-    id: 'prsl-t0001-20250101-00001',
+    id: 'prp-123',
     scienceCategory: null,
     abstract: 'Test abstract',
     targets: [{ id: 1, name: 'Target 1' }],
     observations: [] as any[],
-    dataProductSDP: [] as any[],
     targetObservation: [] as any[],
     calibrationStrategy: [] as any[]
   },
@@ -165,7 +165,7 @@ describe('<PHT />', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockPathname.current = PATH[0];
-    mockApplicationContent2.current = { id: 'prsl-123' };
+    mockApplicationContent2.current = { id: 'prp-123' };
     mockApplicationContent5.current = { message: '', level: '', delay: 0 };
   });
 
@@ -195,9 +195,21 @@ describe('<PHT />', () => {
     rerenderPHT();
 
     await waitFor(() => {
-      expect(PutProposal).toHaveBeenCalledWith({}, { id: 'prsl-123' }, PROPOSAL_STATUS.DRAFT, {
+      expect(PutProposal).toHaveBeenCalledWith({}, { id: 'prp-123' }, PROPOSAL_STATUS.DRAFT, {
+        prslId: 'prp-123',
+        cycle: '',
         title: '',
-        proposalType: null
+        proposalType: { type: null, subTypes: [] },
+        abstract: '',
+        scienceCategory: null,
+        investigators: [],
+        targets: [],
+        targetObservation: [],
+        calibrationStrategy: [],
+        sciencePDF: null,
+        technicalPDF: null,
+        dataProducts: [],
+        observations: []
       });
     });
   });
@@ -212,18 +224,63 @@ describe('<PHT />', () => {
     rerenderPHT();
 
     await waitFor(() => {
-      expect(PutProposal).toHaveBeenCalledWith({}, { id: 'prsl-123' }, PROPOSAL_STATUS.DRAFT, {
+      expect(PutProposal).toHaveBeenCalledWith({}, { id: 'prp-123' }, PROPOSAL_STATUS.DRAFT, {
+        prslId: 'prp-123',
+        cycle: '',
         title: '',
-        proposalType: null
+        proposalType: { type: null, subTypes: [] },
+        abstract: '',
+        scienceCategory: null,
+        investigators: [],
+        targets: [],
+        targetObservation: [],
+        calibrationStrategy: [],
+        sciencePDF: null,
+        technicalPDF: null,
+        dataProducts: [],
+        observations: []
       });
     });
   });
+
+  test.each(['Latest summary before blur', '', 'word '.repeat(251).trim()])(
+    'saves and synchronizes current RHF abstract on navigation without blur: %s',
+    async (abstract) => {
+      const formSpy = vi.spyOn(proposalForm, 'useProposalForm');
+      try {
+        mockApplicationContent2.current = { id: 'prp-123', abstract: 'Stale store summary' };
+        mockPathname.current = NAV[2];
+        const { rerenderPHT } = renderPHT();
+        const form = formSpy.mock.results[formSpy.mock.results.length - 1].value;
+        act(() => {
+          form.setValue('abstract', abstract);
+        });
+
+        mockPathname.current = NAV[1];
+        rerenderPHT();
+
+        await waitFor(() => {
+          expect(mockUpdateAppContent2).toHaveBeenCalledWith(
+            expect.objectContaining({ id: 'prp-123', abstract })
+          );
+          expect(PutProposal).toHaveBeenCalledWith(
+            {},
+            expect.objectContaining({ abstract: 'Stale store summary' }),
+            PROPOSAL_STATUS.DRAFT,
+            expect.objectContaining({ abstract })
+          );
+        });
+      } finally {
+        formSpy.mockRestore();
+      }
+    }
+  );
 });
 
 describe('<PHT /> auto-repair for a linked target with no observation', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(linkTarget).mockResolvedValue({ success: true });
+    vi.mocked(linkTarget).mockResolvedValue();
     mockProposal.targetObservation = [];
     mockApplicationContent2.current = mockProposal;
   });
@@ -239,9 +296,9 @@ describe('<PHT /> auto-repair for a linked target with no observation', () => {
 
     expect(vi.mocked(linkTarget)).toHaveBeenCalledWith(
       mockProposal.targets[0],
-      expect.any(Function),
-      expect.any(Function),
-      {}
+      expect.objectContaining({ getValues: expect.any(Function) }),
+      {},
+      null
     );
   });
 
@@ -251,7 +308,7 @@ describe('<PHT /> auto-repair for a linked target with no observation', () => {
         targetId: 1,
         observationId: 'obs-1',
         dataProductsSDPId: 'sdp-1',
-        sensCalc: { id: 1, title: 'Target 1', statusGUI: 0 }
+        sensitivity: { id: 1, title: 'Target 1', state: SENSITIVITY_STATE.DONE }
       }
     ];
 

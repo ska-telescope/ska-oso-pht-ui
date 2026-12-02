@@ -1,6 +1,7 @@
 import React from 'react';
 import { isLoggedIn } from '@ska-telescope/ska-login-page';
 import { Grid } from '@mui/material';
+import { useController, useFormContext } from 'react-hook-form';
 import { storageObject } from '@utils/storage/store';
 import { FileUpload, FileUploadStatus } from '@ska-telescope/ska-gui-components';
 import DeletePDF from '@services/axios/delete/deletePDF/deletePDF.tsx';
@@ -8,9 +9,9 @@ import PutUploadPDF from '@services/axios/put/putUploadPDF/putUploadPDF';
 import GetPresignedDeleteUrl from '@services/axios/get/getPresignedDeleteUrl/getPresignedDeleteUrl';
 import GetPresignedDownloadUrl from '@services/axios/get/getPresignedDownloadUrl/getPresignedDownloadUrl';
 import GetPresignedUploadUrl from '@services/axios/get/getPresignedUploadUrl/getPresignedUploadUrl';
-import { Proposal } from '../../utils/types/proposal';
 import Shell from '../../components/layout/Shell/Shell';
-import { validateTechnicalPage } from '../../utils/validation/validation';
+import { getDocumentPageStatus } from '@/models/proposals/documents';
+import { ProposalType } from '@/models/proposals/proposal';
 import DownloadButton from '../../components/button/Download/Download';
 import PDFWrapper from '../../components/layout/PDFWrapper/PDFWrapper';
 import PDFPreviewButton from '../../components/button/PDFPreview/PDFPreview';
@@ -30,8 +31,13 @@ const PAGE = PAGE_TECHNICAL;
 export default function TechnicalPage() {
   const { t } = useScopedTranslation();
   const { notifyError, notifyWarning, notifySuccess } = useNotify();
-  const { application, updateAppContent1, updateAppContent2 } = storageObject.useStore();
-  const [validateToggle, setValidateToggle] = React.useState(false);
+  const { application, updateAppContent1 } = storageObject.useStore();
+  const {
+    field: { value: technicalPDF, onChange: onTechnicalPdfChange }
+  } = useController<ProposalType, 'technicalPDF'>({ name: 'technicalPDF' });
+  const [technicalLoadStatus, setTechnicalLoadStatus] = React.useState(
+    technicalPDF?.isUploadedPdf ? FileUploadStatus.OK : FileUploadStatus.INITIAL
+  );
   const [currentFile, setCurrentFile] = React.useState<string | null | undefined>(null);
   const [originalFile, setOriginalFile] = React.useState<string | null>(null);
 
@@ -43,8 +49,7 @@ export default function TechnicalPage() {
 
   const handleClosePDFViewer = () => setOpenPDFViewer(false);
 
-  const getProposal = () => application.content2 as Proposal;
-  const setProposal = (proposal: Proposal) => updateAppContent2(proposal);
+  const { getValues } = useFormContext<ProposalType>();
   const { axiosClient: authClient } = useAxiosAuthClient();
 
   const getProposalState = () => application.content1 as number[];
@@ -57,31 +62,30 @@ export default function TechnicalPage() {
   };
 
   const setUploadStatus = (status: typeof FileUploadStatus) => {
-    setProposal({ ...getProposal(), technicalLoadStatus: status });
+    setTechnicalLoadStatus(status);
   };
 
   const setFile = (theFile: File | '') => {
     if (!(theFile instanceof File)) {
-      setProposal({
-        ...getProposal(),
-        technicalPDF: null
-      });
+      onTechnicalPdfChange(null);
       setCurrentFile(null);
     }
   };
 
   const uploadPdftoSignedUrl = async (theFile: File) => {
+    const proposalId = getValues('prslId');
     setUploadStatus(FileUploadStatus.PENDING);
 
     try {
       notifyWarning(t('pdfUpload.technical.warning'));
-      const proposal = getProposal();
-      const signedUrl = await GetPresignedUploadUrl(authClient, `${proposal.id}-technical.pdf`);
+      const signedUrl = await GetPresignedUploadUrl(authClient, `${proposalId}-technical.pdf`);
       if (typeof signedUrl != 'string') {
         setUploadStatus(FileUploadStatus.ERROR);
         new Error('Not able to Get Technical PDF Upload URL');
       }
       const uploadResult = await PutUploadPDF(signedUrl, theFile);
+      // An upload or delete takes time, so its result is dropped if another proposal was opened since
+      if (getValues('prslId') !== proposalId) return;
       if (uploadResult.error) {
         setUploadStatus(FileUploadStatus.ERROR);
         notifyError(t('pdfUpload.technical.error'));
@@ -89,17 +93,15 @@ export default function TechnicalPage() {
       }
 
       const technicalPDFUploaded = {
-        documentId: `technical-doc-${proposal.id}`,
+        documentId: `technical-doc-${proposalId}`,
         isUploadedPdf: true
       };
 
-      setProposal({
-        ...getProposal(),
-        technicalPDF: technicalPDFUploaded,
-        technicalLoadStatus: FileUploadStatus.OK
-      });
+      onTechnicalPdfChange(technicalPDFUploaded);
+      setTechnicalLoadStatus(FileUploadStatus.OK);
       notifySuccess(t('pdfUpload.technical.success'), NOTIFICATION_DELAY_IN_SECONDS);
     } catch (e) {
+      if (getValues('prslId') !== proposalId) return;
       setFile('');
       setUploadStatus(FileUploadStatus.ERROR);
     }
@@ -107,11 +109,11 @@ export default function TechnicalPage() {
 
   const downloadPDFToSignedUrl = async () => {
     try {
-      const proposal = getProposal();
-      const selectedFile = `${proposal.id}-` + t('pdfDownload.technical.label') + t('fileType.pdf');
+      const proposalId = getValues('prslId');
+      const selectedFile = `${proposalId}-` + t('pdfDownload.technical.label') + t('fileType.pdf');
       const signedUrl = await GetPresignedDownloadUrl(authClient, selectedFile);
 
-      if (signedUrl === t('pdfDownload.sampleData') || proposal.technicalPDF != null) {
+      if (signedUrl === t('pdfDownload.sampleData') || technicalPDF != null) {
         window.open(signedUrl, '_blank');
       }
     } catch (e) {
@@ -121,27 +123,25 @@ export default function TechnicalPage() {
 
   const deletePdfUsingSignedUrl = async () => {
     try {
-      const proposal = getProposal();
-      const signedUrl = await GetPresignedDeleteUrl(authClient, `${proposal.id}-technical.pdf`);
+      const proposalId = getValues('prslId');
+      const signedUrl = await GetPresignedDeleteUrl(authClient, `${proposalId}-technical.pdf`);
 
       if (typeof signedUrl != 'string') new Error('Not able to Get Technical PDF Upload URL');
 
       const deleteResult = await DeletePDF(signedUrl);
+      if (getValues('prslId') !== proposalId) return;
 
       if (deleteResult.error || deleteResult === 'error.API_UNKNOWN_ERROR') {
         throw new Error('Not able to delete Technical PDF');
       }
 
       const technicalPDFDeleted = {
-        documentId: `technical-doc-${proposal.id}`,
+        documentId: `technical-doc-${proposalId}`,
         isUploadedPdf: false
       };
 
-      setProposal({
-        ...getProposal(),
-        technicalPDF: technicalPDFDeleted,
-        technicalLoadStatus: FileUploadStatus.INITIAL
-      });
+      onTechnicalPdfChange(technicalPDFDeleted);
+      setTechnicalLoadStatus(FileUploadStatus.INITIAL);
 
       notifySuccess(t('pdfDelete.technical.success'), NOTIFICATION_DELAY_IN_SECONDS);
     } catch (e) {
@@ -152,11 +152,11 @@ export default function TechnicalPage() {
 
   const previewSignedUrl = async () => {
     try {
-      const proposal = getProposal();
-      const selectedFile = `${proposal.id}-` + t('pdfDownload.technical.label') + t('fileType.pdf');
+      const proposalId = getValues('prslId');
+      const selectedFile = `${proposalId}-` + t('pdfDownload.technical.label') + t('fileType.pdf');
       const signedUrl = await GetPresignedDownloadUrl(authClient, selectedFile);
 
-      if (signedUrl === t('pdfDownload.sampleData') || proposal.technicalPDF != null) {
+      if (signedUrl === t('pdfDownload.sampleData') || technicalPDF != null) {
         setCurrentFile(signedUrl);
         setOpenPDFViewer(true);
       }
@@ -166,24 +166,20 @@ export default function TechnicalPage() {
   };
 
   React.useEffect(() => {
-    setValidateToggle(!validateToggle);
-    if (getProposal()?.technicalPDF?.documentId) {
-      setCurrentFile(getProposal()?.technicalPDF?.documentId);
-      setOriginalFile(getProposal()?.technicalPDF?.documentId + t('fileType.pdf'));
+    if (technicalPDF?.documentId) {
+      setCurrentFile(technicalPDF.documentId);
+      setOriginalFile(technicalPDF.documentId + t('fileType.pdf'));
     }
     setHelp('page.' + PAGE);
   }, []);
 
   React.useEffect(() => {
-    setValidateToggle(!validateToggle);
-    if (getProposal()?.technicalLoadStatus === null) {
-      setUploadStatus(FileUploadStatus.INITIAL);
-    }
-  }, [getProposal()]);
+    setUploadStatus(technicalPDF?.isUploadedPdf ? FileUploadStatus.OK : FileUploadStatus.INITIAL);
+  }, [technicalPDF]);
 
   React.useEffect(() => {
-    setTheProposalState(validateTechnicalPage(getProposal()));
-  }, [validateToggle]);
+    setTheProposalState(getDocumentPageStatus(technicalPDF));
+  }, [technicalPDF]);
 
   const renderPDFView = () => (
     <PDFWrapper open={openPDFViewer} onClose={handleClosePDFViewer} url={currentFile ?? ''} />
@@ -201,7 +197,7 @@ export default function TechnicalPage() {
       }}
     >
       <Grid>
-        {getProposal().technicalPDF?.isUploadedPdf && (
+        {technicalPDF?.isUploadedPdf && (
           <PDFPreviewButton
             title="pdfUpload.technical.label.preview"
             toolTip="pdfUpload.technical.tooltip.preview"
@@ -210,7 +206,7 @@ export default function TechnicalPage() {
         )}
       </Grid>
       <Grid>
-        {getProposal().technicalPDF?.isUploadedPdf && (
+        {technicalPDF?.isUploadedPdf && (
           <DownloadButton
             title="pdfUpload.technical.label.download"
             toolTip="pdfUpload.technical.tooltip.download"
@@ -219,7 +215,7 @@ export default function TechnicalPage() {
         )}
       </Grid>
       <Grid>
-        {getProposal().technicalPDF?.isUploadedPdf && (
+        {technicalPDF?.isUploadedPdf && (
           <DeleteButton
             title={'pdfUpload.technical.label.delete'}
             toolTip="pdfUpload.technical.tooltip.delete"
@@ -263,8 +259,8 @@ export default function TechnicalPage() {
               testId="fileUpload"
               uploadFunction={uploadPdftoSignedUrl}
               uploadToolTip={t('pdfUpload.technical.tooltip.upload')}
-              status={getProposal().technicalLoadStatus}
-              suffix={getProposal()?.technicalPDF?.documentId ? uploadSuffix() : <></>}
+              status={technicalLoadStatus ?? undefined}
+              suffix={technicalPDF?.documentId ? uploadSuffix() : <></>}
             />
           )}
         </Grid>

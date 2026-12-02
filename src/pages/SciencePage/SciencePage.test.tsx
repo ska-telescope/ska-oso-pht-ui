@@ -5,7 +5,7 @@ import SciencePage from './SciencePage';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
 import { FormProvider, useForm } from 'react-hook-form';
 import { ProposalType } from '@/models/proposals/proposal';
-import { DocumentPDF } from '@/utils/types/document';
+import { getProposalFormValues } from '@/models/proposals/useProposalForm';
 
 // Mock login
 vi.mock('@ska-telescope/ska-login-page', () => ({
@@ -143,7 +143,11 @@ vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', () => ({
 const wrapper = (component: React.ReactElement) => {
   const FormWrapper = () => {
     const methods = useForm<ProposalType>({
-      defaultValues: { title: '', proposalType: null }
+      defaultValues: getProposalFormValues({
+        title: '',
+        proposalType: null,
+        ...(mockStore.application.content2 as any)
+      })
     });
     return (
       <FormProvider {...methods}>
@@ -319,9 +323,7 @@ describe('SciencePage', () => {
       await waitFor(() => {
         expect(screen.queryByText('pdfUpload.science.pageError')).not.toBeInTheDocument();
       });
-      expect(mockStore.updateAppContent2).toHaveBeenCalledWith(
-        expect.objectContaining({ sciencePDF: null })
-      );
+      expect(capturedFile).toBeNull();
     });
 
     it('unreadable PDF: invalidFileError shown, upload blocked', async () => {

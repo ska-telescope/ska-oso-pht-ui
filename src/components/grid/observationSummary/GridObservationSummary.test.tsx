@@ -51,8 +51,7 @@ describe('<GridObservationSummary />', () => {
                 value: 0,
                 units: 0
               },
-              spectralResolution: '',
-              effectiveResolution: ''
+              spectralResolution: ''
             }
           ],
           groupObservations: undefined,
@@ -60,8 +59,6 @@ describe('<GridObservationSummary />', () => {
           calibrationStrategy: [],
           technicalPDF: null,
           technicalLoadStatus: undefined,
-          dataProductSDP: undefined,
-          dataProductSRC: undefined,
           pipeline: undefined
         }}
       />
@@ -96,8 +93,6 @@ describe('<GridObservationSummary />', () => {
           calibrationStrategy: [],
           technicalPDF: null,
           technicalLoadStatus: undefined,
-          dataProductSDP: undefined,
-          dataProductSRC: undefined,
           pipeline: undefined
         }}
       />

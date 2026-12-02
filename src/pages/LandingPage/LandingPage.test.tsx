@@ -1,5 +1,5 @@
-import { describe, expect, test, vi, beforeEach, Mock } from 'vitest';
-import { fireEvent, screen, render, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, test, vi, beforeEach, Mock } from 'vitest';
+import { act, fireEvent, screen, render, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { StoreProvider, storageObject } from '@utils/storage/store';
 import { isLoggedIn } from '@ska-telescope/ska-login-page';
@@ -12,10 +12,14 @@ const mockValidateFn = vi.hoisted(() => vi.fn(() => []));
 const mockNotifyError = vi.hoisted(() => vi.fn());
 const mockNotifySuccess = vi.hoisted(() => vi.fn());
 const mockNotifyWarning = vi.hoisted(() => vi.fn());
-import { PROPOSAL_STATUS, TMP_REVIEWER_ID } from '@/utils/constants';
+import { NAV, PATH, PROPOSAL_STATUS, PROPOSAL_TYPE, TMP_REVIEWER_ID } from '@/utils/constants';
 import { ProposalAccess } from '@/utils/types/proposalAccess';
 import { PROPOSAL_ACCESS_PERMISSIONS, PROPOSAL_ROLE_PI } from '@/utils/aaa/aaaUtils';
 import Proposal from '@/utils/types/proposal';
+import { FormProvider, useForm, useFormContext, UseFormReturn } from 'react-hook-form';
+import { ProposalType } from '@/models/proposals/proposal';
+import { getProposalFormDefaults } from '@/models/proposals/useProposalForm';
+import { ObservatoryPolicy } from '@/utils/types/observatoryData';
 
 // ---- Module mocks ----
 
@@ -94,7 +98,8 @@ vi.mock('@/utils/notify/useNotify', () => ({
   })
 }));
 
-vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', () => ({
+vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/osd/useOSDAccessors/useOSDAccessors')>()),
   useOSDAccessors: () => ({
     isSV: false,
     osdCycleId: 'CYCLE-1',
@@ -106,11 +111,19 @@ vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', () => ({
 
 // Stub TableSubmissions so the clone button reliably calls cloneFunction(id)
 vi.mock('@/components/table/tableSubmissions/TableSubmissions', () => ({
-  default: ({ cloneFunction, data }: any) =>
+  default: ({ cloneFunction, editFunction, viewFunction, data }: any) =>
     data.map((item: any) => (
-      <button key={item.id} data-testid="cloneIcon" onClick={() => cloneFunction(item.id)}>
-        Clone
-      </button>
+      <div key={item.id}>
+        <button data-testid="viewIcon" onClick={() => viewFunction(item.id)}>
+          View
+        </button>
+        <button data-testid="cloneIcon" onClick={() => cloneFunction(item.id)}>
+          Clone
+        </button>
+        <button data-testid="editIcon" onClick={() => editFunction(item.id)}>
+          Edit
+        </button>
+      </div>
     ))
 }));
 
@@ -124,14 +137,41 @@ vi.mock('@/components/alerts/proposalDisplay/ProposalDisplay', () => ({
     ) : null
 }));
 
+// Confirms the given cycle as soon as the dialog opens
+const mockPolicy = vi.hoisted(() => ({ current: {} as unknown }));
+vi.mock('@/components/alerts/cycleSelection/CycleSelection', () => ({
+  default: ({ open, onConfirm }: any) =>
+    open ? (
+      <button data-testid="cycleConfirmationButton" onClick={() => onConfirm(mockPolicy.current)}>
+        Confirm
+      </button>
+    ) : null
+}));
+
 // ---- Helpers ----
 
+// Exposes the global form, which holds the proposal being edited
+let formProbe: UseFormReturn<ProposalType>;
+const FormProbe = () => {
+  formProbe = useFormContext<ProposalType>();
+  return null;
+};
+
 const wrapper = (component: React.ReactElement) => {
-  return render(
-    <StoreProvider>
-      <ThemeA11yProvider>{component}</ThemeA11yProvider>
-    </StoreProvider>
-  );
+  const FormWrapper = () => {
+    const methods = useForm<ProposalType>({ defaultValues: getProposalFormDefaults() });
+    return (
+      <StoreProvider>
+        <ThemeA11yProvider>
+          <FormProvider {...methods}>
+            {component}
+            <FormProbe />
+          </FormProvider>
+        </ThemeA11yProvider>
+      </StoreProvider>
+    );
+  };
+  return render(<FormWrapper />);
 };
 
 // ---- Existing tests ----
@@ -174,19 +214,22 @@ describe('clone proposal', () => {
         id: TMP_REVIEWER_ID,
         firstName: 'Jane',
         lastName: 'Doe',
+        phdThesis: false,
+        status: 'accepted',
         pi: true,
         email: 'jane@example.com'
-      } as any,
+      },
       {
         id: 'inv-2',
         firstName: 'John',
         lastName: 'Smith',
+        phdThesis: false,
+        status: 'accepted',
         pi: false,
         email: 'john@example.com'
-      } as any
+      }
     ],
-    dataProductSDP: [{ id: 'dp-1' } as any],
-    dataProductSRC: [],
+    dataProducts: [{ id: 'dp-1' } as any],
     calibrationStrategy: [],
     groupObservations: [],
     targetObservation: [],
@@ -206,8 +249,7 @@ describe('clone proposal', () => {
     observations: [],
     investigators: [],
     abstract: '',
-    dataProductSDP: [],
-    dataProductSRC: [],
+    dataProducts: [],
     calibrationStrategy: []
   };
 
@@ -252,7 +294,113 @@ describe('clone proposal', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  test('scrolls to the top when opening a proposal for editing', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    wrapper(<LandingPage />);
+
+    fireEvent.click(await screen.findByTestId('editIcon'));
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith(NAV[0]));
+    expect(mockLoadFromOda).toHaveBeenCalledWith(ORIGINAL_PROPOSAL_ID, expect.any(Function));
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+  });
+
+  test.each(['editIcon', 'viewIcon', 'cloneIcon'])(
+    'rejects overlapping proposal loads while %s is pending',
+    async (firstAction) => {
+      const secondProposal = { ...mockRichOriginalProposal, id: 'prp-2' };
+      (GetProposalList as Mock).mockResolvedValue([mockRichOriginalProposal, secondProposal]);
+      let finishLoad!: (proposal: Partial<Proposal>) => void;
+      mockLoadFromOda.mockImplementationOnce(
+        () => new Promise<Partial<Proposal>>((resolve) => (finishLoad = resolve))
+      );
+      vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+      const alert = vi.fn();
+      vi.stubGlobal('alert', alert);
+      wrapper(<LandingPage />);
+
+      fireEvent.click((await screen.findAllByTestId(firstAction))[0]);
+      fireEvent.click(screen.getAllByTestId('editIcon')[1]);
+      fireEvent.click(screen.getAllByTestId('viewIcon')[1]);
+      fireEvent.click(screen.getAllByTestId('cloneIcon')[1]);
+
+      expect(mockLoadFromOda).toHaveBeenCalledTimes(1);
+      expect(mockLoadFromOda).toHaveBeenCalledWith(ORIGINAL_PROPOSAL_ID, expect.any(Function));
+      expect(alert).not.toHaveBeenCalled();
+
+      finishLoad(mockRichOriginalProposal);
+      await waitFor(() =>
+        expect(mockUpdateAppContent2).toHaveBeenLastCalledWith(mockRichOriginalProposal)
+      );
+    }
+  );
+
+  test('ignores a pending proposal load that finishes after leaving the page', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const alert = vi.fn();
+    vi.stubGlobal('alert', alert);
+    let finishLoad!: (proposal: Partial<Proposal>) => void;
+    mockLoadFromOda.mockImplementationOnce(
+      () => new Promise<Partial<Proposal>>((resolve) => (finishLoad = resolve))
+    );
+    const { unmount } = wrapper(<LandingPage />);
+
+    fireEvent.click(await screen.findByTestId('editIcon'));
+    await waitFor(() => expect(mockLoadFromOda).toHaveBeenCalledTimes(1));
+    mockUpdateAppContent2.mockClear();
+
+    unmount();
+    expect(mockLoadFromOda.mock.calls[0][1]()).toBe(false);
+    finishLoad(mockRichOriginalProposal);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(mockUpdateAppContent2).not.toHaveBeenCalled();
+    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  test('does not scroll or navigate when loading the proposal fails', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const alert = vi.fn();
+    vi.stubGlobal('alert', alert);
+    mockLoadFromOda.mockResolvedValue('Unable to load proposal');
+    wrapper(<LandingPage />);
+
+    fireEvent.click(await screen.findByTestId('editIcon'));
+
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  test('keeps proposals available after a failed load and clears the error on retry', async () => {
+    const secondProposal = { ...mockRichOriginalProposal, id: 'prp-2' };
+    (GetProposalList as Mock).mockResolvedValue([mockRichOriginalProposal, secondProposal]);
+    mockLoadFromOda
+      .mockResolvedValueOnce('Unable to load proposal')
+      .mockResolvedValueOnce(secondProposal);
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    vi.stubGlobal('alert', vi.fn());
+    wrapper(<LandingPage />);
+
+    const editButtons = await screen.findAllByTestId('editIcon');
+    fireEvent.click(editButtons[0]);
+
+    expect(await screen.findByTestId('axiosViewErrorTestId')).toHaveTextContent(
+      'Unable to load proposal'
+    );
+    expect(screen.getAllByTestId('editIcon')).toHaveLength(2);
+
+    fireEvent.click(screen.getAllByTestId('editIcon')[1]);
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith(NAV[0]));
+    expect(mockLoadFromOda).toHaveBeenLastCalledWith('prp-2', expect.any(Function));
+    expect(screen.queryByTestId('axiosViewErrorTestId')).not.toBeInTheDocument();
   });
 
   const triggerCloneConfirm = async () => {
@@ -271,6 +419,14 @@ describe('clone proposal', () => {
     fireEvent.click(screen.getByTestId('displayConfirmationButton'));
   };
 
+  test('scrolls to the top when the cloned proposal opens', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    await triggerCloneConfirm();
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith(NAV[0]));
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+  });
+
   test('preserves original targets, observations, abstract and data products after cloning', async () => {
     await triggerCloneConfirm();
 
@@ -282,7 +438,7 @@ describe('clone proposal', () => {
           targets: mockRichOriginalProposal.targets,
           observations: mockRichOriginalProposal.observations,
           abstract: mockRichOriginalProposal.abstract,
-          dataProductSDP: mockRichOriginalProposal.dataProductSDP
+          dataProducts: mockRichOriginalProposal.dataProducts
         })
       );
     });
@@ -313,8 +469,10 @@ describe('clone proposal', () => {
       firstName: 'Real',
       lastName: 'Cloner',
       email: 'real.cloner@example.com',
+      phdThesis: false,
+      status: 'accepted',
       pi: true
-    } as any;
+    };
     (PostProposal as Mock).mockResolvedValue({
       ...mockPostProposalSkeleton,
       investigators: [backendInjectedPI]
@@ -345,12 +503,68 @@ describe('clone proposal', () => {
   test('updates validation state with cloned proposal ID after cloning', async () => {
     await triggerCloneConfirm();
 
-    // After confirming the clone, we expect validateProposal to be called once for the new
-    // cloned proposal (with the new ID so that the contents and state match.
+    // After confirming the clone, the page statuses are worked out from the clone's values, so
+    // that its contents and statuses match
     await waitFor(() => {
       expect(mockValidateFn).toHaveBeenCalledWith(
-        expect.objectContaining({ id: CLONED_PROPOSAL_ID })
+        expect.objectContaining({ title: 'In a galaxy far, far away cloneProposal.suffix' })
       );
     });
+  });
+});
+
+// ---- New proposal tests ----
+
+describe('starting a new proposal', () => {
+  const policy = (type: string) =>
+    ({ cycleInformation: { cycleId: 'SKAO_2027_1' }, type }) as ObservatoryPolicy;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (isLoggedIn as Mock).mockReturnValue(true);
+    (GetProposalList as Mock).mockResolvedValue([]);
+    (GetProposalAccessForUser as Mock).mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const startProposal = (type: string) => {
+    mockPolicy.current = policy(type);
+    fireEvent.click(screen.getByTestId('addSubmissionButton'));
+    fireEvent.click(screen.getByTestId('cycleConfirmationButton'));
+  };
+
+  test('gives the new proposal its own ID and the selected cycle', () => {
+    wrapper(<LandingPage />);
+    startProposal('Standard');
+
+    expect(formProbe.getValues('prslId')).toMatch(/^prp-/);
+    expect(formProbe.getValues('cycle')).toBe('SKAO_2027_1');
+    expect(mockNavigate).toHaveBeenCalledWith(PATH[1]);
+  });
+
+  test('sets the type to science verification for an SV cycle', () => {
+    wrapper(<LandingPage />);
+    startProposal('Science Verification');
+
+    expect(formProbe.getValues('proposalType')).toEqual({
+      type: PROPOSAL_TYPE.SCIENCE_VERIFICATION,
+      subTypes: []
+    });
+  });
+
+  // Clears what an earlier proposal left in the form
+  test('leaves the type unset for a normal cycle, so the user picks it', () => {
+    wrapper(<LandingPage />);
+    act(() => {
+      formProbe.setValue('title', 'An earlier title');
+      formProbe.setValue('proposalType.type', PROPOSAL_TYPE.SCIENCE_VERIFICATION);
+    });
+    startProposal('Standard');
+
+    expect(formProbe.getValues('proposalType')).toEqual({ type: null, subTypes: [] });
+    expect(formProbe.getValues('title')).toBe('');
   });
 });

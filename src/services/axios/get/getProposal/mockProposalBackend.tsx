@@ -118,7 +118,6 @@ export const MockProposalBackend = {
         }
       }
     ],
-    data_product_src_nets: [],
     documents: [],
     observation_sets: [
       {
@@ -149,7 +148,6 @@ export const MockProposalBackend = {
             }
           },
           spectral_resolution: '5.43 kHz (8.1 km/s)',
-          effective_resolution: '5.43 kHz (8.1 km/s)',
           spectral_averaging: '1'
         }
       }
@@ -172,7 +170,7 @@ export const MockProposalBackend = {
             robust: 0
           },
           polarisations: ['X'],
-          gaussian_taper: '1',
+          gaussian_taper: 1,
           channels_out: 1,
           kind: 'continuum',
           variant: 'continuum image'
@@ -261,7 +259,6 @@ export const MockProposalBackendZoom = {
   },
   observation_info: {
     documents: [],
-    data_product_src_nets: [],
     targets: [
       {
         target_id: 'target-123',
@@ -321,9 +318,8 @@ export const MockProposalBackendZoom = {
             }
           },
           spectral_resolution: '14.13 Hz (21.2 m/s)',
-          effective_resolution: '14.13 Hz (21.2 m/s)',
           spectral_averaging: '1',
-          number_of_channels: '1024'
+          number_of_channels: 1024
         }
       }
     ],
@@ -345,7 +341,8 @@ export const MockProposalBackendZoom = {
             robust: 0.5
           },
           polarisations: ['I', 'XX'],
-          channels_out: 1,
+          channels_out: 2,
+          continuum_subtraction: false,
           kind: 'spectral',
           variant: 'spectral image'
         }

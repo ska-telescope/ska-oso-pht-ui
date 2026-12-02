@@ -1,33 +1,22 @@
 import { Grid, Typography } from '@mui/material';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { Alert, AlertColorTypes, SPACER_VERTICAL, Spacer } from '@ska-telescope/ska-gui-components';
 import { presentUnits, presentValue } from '@utils/present/present';
-import {
-  CUSTOM_VALID_FIELDS,
-  FREQUENCY_STR_KHZ,
-  FREQUENCY_UNITS,
-  LOW_CONTINUUM_SPECTRAL_RESOLUTION_KHZ,
-  REFERENCE_COORDINATE_TYPE_SSO,
-  SA_CUSTOM,
-  STATUS_INITIAL,
-  TYPE_CONTINUUM,
-  TYPE_CONTINUUM_SPECTRAL,
-  TYPE_CONTINUUM_SPECTRAL_LONG,
-  TYPE_PST
-} from '../../../../utils/constants';
+import { FREQUENCY_STR_KHZ, SA_CUSTOM, SENSITIVITY_STATE } from '../../../../utils/constants';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import TargetObservation from '@utils/types/targetObservation.tsx';
-import { storageObject } from '@utils/storage/store';
-import Proposal from '@utils/types/proposal.tsx';
-import { getSpectralAveragingFactor } from '@services/axios/get/getSensitivityCalculator/getContinuumData/getContinuumData.tsx';
+import Target from '@utils/types/target';
+import type { ProposalType } from '@/models/proposals/proposal';
 import {
-  convertFrequencyToDisplayUnits,
-  getBandwidthZoom,
-  getSpectralResolutionHz
-} from '@utils/helpers.ts';
+  getSensitivityDataProduct,
+  sensitivitySpectralResolutionKhz
+} from '@/services/sensitivityCalculator/calculate';
+import { SENSITIVITY_FIELDS } from '@/services/sensitivityCalculator/results';
+import type { SensitivityValues } from '@/models/proposals/targetObservation';
+import { convertFrequencyToDisplayUnits } from '@utils/helpers.ts';
 
 interface SensCalcContentProps {
-  targetObservation?: TargetObservation;
-  isNatural?: boolean;
+  targetObservation: TargetObservation;
   hideSpectralResults?: boolean;
 }
 
@@ -36,45 +25,38 @@ const SPACER_HEIGHT = 30;
 
 export default function SensCalcContent({
   targetObservation,
-  isNatural = false,
   hideSpectralResults = false
 }: SensCalcContentProps) {
   const { t } = useScopedTranslation();
 
-  const { application } = storageObject.useStore();
+  const form = useFormContext<ProposalType>();
+  const targets = (useWatch({ control: form.control, name: 'targets' }) ?? []) as Target[];
+  const observations = useWatch({ control: form.control, name: 'observations' }) ?? [];
+  const dataProducts = useWatch({ control: form.control, name: 'dataProducts' }) ?? [];
+  const target = targets.find((target) => target.id === targetObservation.targetId);
 
-  const getProposal = () => application.content2 as Proposal;
-
-  const proposal = getProposal();
-
-  const target = proposal.targets?.find((target) => target.id === targetObservation?.targetId);
-
-  const observation = proposal.observations?.find(
-    (observation) => observation.id === targetObservation?.observationId
+  const observation = observations.find(
+    (observation) => observation.id === targetObservation.observationId
   );
 
-  const dataProduct = proposal.dataProductSDP?.find(
-    (dataProduct) => dataProduct.id === targetObservation?.dataProductsSDPId
+  // The data product the results were calculated from, which can differ from the linked one
+  const dataProduct =
+    observation &&
+    getSensitivityDataProduct(observation.id, targetObservation.dataProductsSDPId, dataProducts);
+
+  // Shown for a result the calculator didn't give: the ones that depend on the synthesized beam,
+  // which a custom subarray or a non-Gaussian beam has none of
+  const notAvailable = t(
+    observation?.subarray === SA_CUSTOM
+      ? 'sensitivityCalculatorResults.customArray'
+      : 'sensitivityCalculatorResults.nonGaussian'
   );
 
-  const PresentCustomResultValue = (eValue: any, eId: string) => {
-    if (eId === 'targetName') {
-      return eValue;
-    }
-    if (!CUSTOM_VALID_FIELDS.includes(eId)) {
-      if (isNatural) {
-        return t('sensitivityCalculatorResults.nonGaussian');
-      }
-      return t('sensitivityCalculatorResults.customArray');
-    }
-    return `${presentValue(eValue)}`;
-  };
+  // A value with its units, as shown
+  const valueText = (value?: string | number | null, units?: string) =>
+    value == null ? '' : `${presentValue(value)} ${units ? presentUnits(units) : ''}`;
 
-  const displayElement = (
-    elementId: string,
-    elementValue?: string | number,
-    elementUnits?: string
-  ) => {
+  const displayElement = (elementId: string, text?: string) => {
     return (
       <Grid
         key={elementId}
@@ -93,160 +75,101 @@ export default function SensCalcContent({
         <Grid size={{ xs: 6 }}>
           <Typography
             id={`${elementId}-label`}
+            aria-labelledby={elementId}
             data-testid={`field-${elementId}`}
             sx={{ align: 'left', fontWeight: 'bold' }}
             variant="body1"
           >
-            {elementId === 'targetName'
-              ? elementValue
-              : observation?.subarray === SA_CUSTOM || isNatural
-                ? PresentCustomResultValue(elementValue, elementId)
-                : elementValue === undefined
-                  ? ''
-                  : presentValue(elementValue)}{' '}
-            {!elementUnits || observation?.subarray === SA_CUSTOM || isNatural
-              ? ''
-              : presentUnits(elementUnits)}
+            {text}
           </Typography>
         </Grid>
       </Grid>
     );
   };
 
-  if (!targetObservation) {
-    return (
-      <Alert testId="alertSensCalResultsId" color={AlertColorTypes.Error}>
-        <Typography
-          sx={{
-            p: GAP
-          }}
-        >
-          {t('sensitivityCalculatorResults.noTarget')}
-        </Typography>
-      </Alert>
+  const resultsAlert = (message?: string, color?: typeof AlertColorTypes.Error) => (
+    <Alert testId="alertSensCalResultsId" color={color}>
+      <Typography sx={{ p: GAP }}>{message}</Typography>
+    </Alert>
+  );
+
+  if (!observation || !dataProduct) {
+    return resultsAlert(
+      t('sensitivityCalculatorResults.noObservationOrDataProduct'),
+      AlertColorTypes.Error
     );
   }
-
-  if (observation?.type === TYPE_PST) {
-    return (
-      <Alert testId="alertSensCalResultsId" color={AlertColorTypes.Warning}>
-        <Typography
-          sx={{
-            p: GAP
-          }}
-        >
-          {t('page.7.pstUnavailable')}
-        </Typography>
-      </Alert>
-    );
+  const sensitivity = targetObservation.sensitivity;
+  if (sensitivity?.state === SENSITIVITY_STATE.FAILED) {
+    return resultsAlert(sensitivity.error, AlertColorTypes.Error);
+  }
+  if (sensitivity == undefined) {
+    return resultsAlert(t('sensitivityCalculatorResults.noData'));
   }
 
-  if (target?.kind === REFERENCE_COORDINATE_TYPE_SSO.value) {
-    return (
-      <Alert testId="alertSensCalResultsId" color={AlertColorTypes.Warning}>
-        <Typography
-          sx={{
-            p: GAP
-          }}
-        >
-          {t('sensitivityCalculatorResults.notApplicableForSSO')}
-        </Typography>
-      </Alert>
-    );
-  }
+  // The continuum or spectral results, each labelled by its part, e.g. continuumSensitivityWeighted
+  const resultsPart = (part: 'continuum' | 'spectral', values: SensitivityValues) => (
+    <>
+      <Spacer size={SPACER_HEIGHT} axis={SPACER_VERTICAL} />
+      {SENSITIVITY_FIELDS.map(({ key, label }) =>
+        values[key]
+          ? displayElement(`${part}${label}`, valueText(values[key].value, values[key].unit))
+          : displayElement(`${part}${label}`, notAvailable)
+      )}
+    </>
+  );
 
-  if (targetObservation?.sensCalc?.error) {
-    return (
-      <Alert testId="alertSensCalResultsId" color={AlertColorTypes.Error}>
-        <Typography
-          sx={{
-            p: GAP
-          }}
-        >
-          {targetObservation?.sensCalc?.error}
-        </Typography>
-      </Alert>
-    );
-  }
-
-  if (
-    targetObservation?.sensCalc?.statusGUI === STATUS_INITIAL ||
-    targetObservation?.sensCalc == undefined
-  ) {
-    return (
-      <Alert>
-        <Typography
-          sx={{
-            p: GAP
-          }}
-        >
-          {t('sensitivityCalculatorResults.noData')}
-        </Typography>
-      </Alert>
-    );
-  }
-
-  // A missing units value means there is no label to show, rather than indexing with NaN
-  const frequencyUnitLabel = (units?: number | null) =>
-    units == null ? undefined : FREQUENCY_UNITS[units - 1]?.label;
-
-  const isContinuum =
-    !!observation &&
-    [TYPE_CONTINUUM, TYPE_CONTINUUM_SPECTRAL, TYPE_CONTINUUM_SPECTRAL_LONG].includes(
-      observation.type
-    );
-
-  // Continuum resolution depends on the data product, so it is skipped when there isn't one
-  const averagingFactor =
-    isContinuum && dataProduct ? getSpectralAveragingFactor(observation, dataProduct) : undefined;
-
-  const spectralResolutionKHz = !observation
-    ? undefined
-    : isContinuum
-      ? averagingFactor === undefined
-        ? undefined
-        : averagingFactor * LOW_CONTINUUM_SPECTRAL_RESOLUTION_KHZ
-      : getSpectralResolutionHz(observation) * 1e-3;
-
+  // The resolution the calculator used, shown in Hz, kHz or MHz by its size
+  const spectralResolutionKhz = sensitivitySpectralResolutionKhz(observation, dataProduct);
   const spectralResolution =
-    spectralResolutionKHz === undefined
+    spectralResolutionKhz === null
       ? undefined
-      : convertFrequencyToDisplayUnits(spectralResolutionKHz, FREQUENCY_STR_KHZ);
-
-  const bandwidth = !observation
-    ? undefined
-    : isContinuum
-      ? {
-          value: observation.continuumBandwidth ?? undefined,
-          unit: frequencyUnitLabel(observation.continuumBandwidthUnits)
-        }
-      : getBandwidthZoom(observation);
+      : convertFrequencyToDisplayUnits(spectralResolutionKhz, FREQUENCY_STR_KHZ);
 
   return (
     <>
       {displayElement('targetName', target?.name)}
       {displayElement(
         'centralFrequency',
-        observation?.centralFrequency,
-        frequencyUnitLabel(observation?.centralFrequencyUnits)
+        valueText(
+          observation.centralFrequency.value,
+          observation.centralFrequency.unit ?? undefined
+        )
       )}
-      {displayElement('bandwidth', bandwidth?.value, bandwidth?.unit)}
-      {displayElement('spectralResolution', spectralResolution?.value, spectralResolution?.unit)}
-      {displayElement('integrationTime', observation?.supplied.value, 'h')}
+      {displayElement(
+        'bandwidth',
+        valueText(observation.bandwidth.value, observation.bandwidth.unit ?? undefined)
+      )}
+      {displayElement(
+        'spectralResolution',
+        valueText(spectralResolution?.value, spectralResolution?.unit)
+      )}
+      {displayElement(
+        'integrationTime',
+        valueText(observation.integrationTime.value, observation.integrationTime.unit ?? undefined)
+      )}
 
-      {targetObservation?.sensCalc?.section1 && (
-        <Spacer size={SPACER_HEIGHT} axis={SPACER_VERTICAL} />
+      {sensitivity.state === SENSITIVITY_STATE.CALCULATING && (
+        <>
+          <Spacer size={SPACER_HEIGHT} axis={SPACER_VERTICAL} />
+          <Typography
+            data-testid="sensCalcCalculating"
+            sx={{ textAlign: 'center' }}
+            variant="body1"
+          >
+            {t('sensitivityCalculatorResults.calculating')}
+          </Typography>
+        </>
       )}
-      {targetObservation?.sensCalc?.section1?.map((rec) =>
-        displayElement(rec.field, rec.value, rec.units)
+
+      {sensitivity.state === SENSITIVITY_STATE.DONE && (
+        <>
+          {sensitivity.continuum && resultsPart('continuum', sensitivity.continuum)}
+          {/* A continuum observation's spectral results can be hidden; zoom ones are its only results */}
+          {!(hideSpectralResults && sensitivity.continuum) &&
+            resultsPart('spectral', sensitivity.spectral)}
+        </>
       )}
-      {!hideSpectralResults && targetObservation?.sensCalc?.section2 && (
-        <Spacer size={SPACER_HEIGHT} axis={SPACER_VERTICAL} />
-      )}
-      {!hideSpectralResults &&
-        targetObservation?.sensCalc?.section2?.map((rec) =>
-          displayElement(rec.field, rec.value, rec.units)
-        )}
     </>
   );
 }

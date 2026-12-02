@@ -1,7 +1,8 @@
 import React from 'react';
 import { useLocation } from 'react-router';
 import { Box, Grid, Typography } from '@mui/material';
-import { storageObject } from '@utils/storage/store';
+import { useFormContext, useWatch } from 'react-hook-form';
+import { ProposalType } from '@/models/proposals/proposal';
 import { BorderedSection, TextEntry } from '@ska-telescope/ska-gui-components';
 import { Alert, AlertColorTypes } from '@ska-telescope/ska-gui-components';
 import {
@@ -11,18 +12,16 @@ import {
   REFERENCE_COORDINATE_TYPE_SSO,
   WRAPPER_HEIGHT
 } from '@utils/constants.ts';
-import { isLoggedIn } from '@ska-telescope/ska-login-page';
-import Proposal from '@/utils/types/proposal';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import { useHelp } from '@/utils/help/useHelp';
 import { CalibrationStrategy, Calibrator } from '@/utils/types/calibrationStrategy';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import PageBannerPPT from '@/components/layout/pageBannerPPT/PageBannerPPT';
 import Target from '@/utils/types/target';
-import Observation from '@/utils/types/observation';
 import HelpShell from '@/components/layout/HelpShell/HelpShell';
 import TargetObservation from '@utils/types/targetObservation.tsx';
 import { useTheme } from '@mui/material/styles';
+import { CalibrationWhen } from '@/generated/models';
 
 const GAP = 4;
 const BACK_PAGE = PAGE_CALIBRATION;
@@ -47,144 +46,64 @@ function calibratorArrayToSet(list: Calibrator[]): CalibratorSet {
     return { beforeEachScan: null, afterEachScan: null };
   }
   return {
-    beforeEachScan: list.find((c) => c.relativeToScan === 'before_each_scan') ?? null,
-    afterEachScan: list.find((c) => c.relativeToScan === 'after_each_scan') ?? null
+    beforeEachScan: list.find((c) => c.relativeToScan === CalibrationWhen.BeforeEachScan) ?? null,
+    afterEachScan: list.find((c) => c.relativeToScan === CalibrationWhen.AfterEachScan) ?? null
   };
 }
 
 export default function CalibrationEntry({ data }: CalibrationEntryProps) {
   const { t } = useScopedTranslation();
   const locationProperties = useLocation();
-  const loggedIn = isLoggedIn();
-  const { observatoryConstants, osdCyclePolicy } = useOSDAccessors();
-
-  const { application, updateAppContent2 } = storageObject.useStore();
+  const { osdCyclePolicy } = useOSDAccessors();
   const { setHelp } = useHelp();
   const theme = useTheme();
+  const form = useFormContext<ProposalType>();
 
-  const getProposal = () => application.content2 as Proposal;
-  const setProposal = (proposal: Proposal) => updateAppContent2(proposal);
+  // The form owns the calibration, the links, the targets and the observations
+  const strategies = (useWatch({ control: form.control, name: 'calibrationStrategy' }) ??
+    []) as CalibrationStrategy[];
+  const links = (useWatch({ control: form.control, name: 'targetObservation' }) ??
+    []) as TargetObservation[];
+  const targets = (useWatch({ control: form.control, name: 'targets' }) ?? []) as Target[];
+  const observations = useWatch({ control: form.control, name: 'observations' });
 
-  const isEdit = () => {
-    const proposal = getProposal();
-    return (
-      locationProperties.state !== null ||
-      data !== undefined ||
-      (proposal?.calibrationStrategy && proposal.calibrationStrategy.length > 0)
-    );
-  };
+  // A strategy handed to the page is shown until the proposal has one of its own
+  const strategy: CalibrationStrategy = strategies[0] ??
+    data ??
+    locationProperties.state ?? {
+      observatoryDefined: true,
+      id: '',
+      observationIdRef: '',
+      calibrators: null,
+      notes: ''
+    };
+
+  const isEdit = () =>
+    locationProperties.state !== null || data !== undefined || strategies.length > 0;
 
   const PAGE = isEdit() ? PAGE_CALIBRATION_UPDATE : PAGE_CALIBRATION_ADD;
 
-  const [target, setTarget] = React.useState<Target>();
-  const [observation, setObservation] = React.useState<Observation>();
+  const calibrators = calibratorArrayToSet(strategy.calibrators as Calibrator[]);
+  const notes = strategy.notes ?? '';
 
-  const [observatoryDefined, setObservatoryDefined] = React.useState(true);
-  const [id, setId] = React.useState('');
-  const [observationIdRef, setObservationIdRef] = React.useState('');
-  const [calibrators, setCalibrators] = React.useState<CalibratorSet>({
-    beforeEachScan: null,
-    afterEachScan: null
-  });
-  const [notes, setNotes] = React.useState('');
-
-  const calibrationIn = (inRec: CalibrationStrategy) => {
-    setObservatoryDefined(inRec.observatoryDefined);
-    setId(inRec.id);
-    setObservationIdRef(inRec.observationIdRef);
-    setCalibrators(calibratorArrayToSet(inRec.calibrators));
-    setNotes(inRec.notes ? inRec.notes : '');
+  const setNotes = (value: string) => {
+    form.setValue('calibrationStrategy', [{ ...strategy, notes: value }]);
   };
 
-  const calibrationOut = (): CalibrationStrategy => {
-    return {
-      observatoryDefined: observatoryDefined,
-      id: id,
-      observationIdRef: observationIdRef,
-      calibrators: calibratorSetToCalibratorList(calibrators),
-      notes: notes
-    };
-  };
-
-  function calibratorSetToCalibratorList(calibrators: CalibratorSet): Calibrator[] | null {
-    if (!calibrators.beforeEachScan || !calibrators.afterEachScan) {
-      return null;
-    }
-    return [calibrators.beforeEachScan, calibrators.afterEachScan];
-  }
   /**************************************************************/
 
-  const getTargetObservation = (): TargetObservation | undefined => {
-    const proposal = getProposal();
-    if (!proposal?.targetObservation || proposal.targetObservation.length === 0) {
-      return undefined;
-    }
-    return proposal.targetObservation.find((to) => to.observationId === observationIdRef);
-  };
-
-  const getTargetFromProposal = (targetObservation: TargetObservation): Target | undefined => {
-    const proposal = getProposal();
-    return proposal?.targets?.find((t) => t.id === targetObservation.targetId);
-  };
-
-  const getObservationFromProposal = (
-    targetObservation: TargetObservation
-  ): Observation | undefined => {
-    const proposal = getProposal();
-    return proposal?.observations?.find((o) => o.id === targetObservation.observationId);
-  };
+  // Extend for Proposals when there will be more than one proposal and target as an option
+  const targetObservation = links.find((to) => to.observationId === strategy.observationIdRef);
+  const target = targetObservation
+    ? targets.find((t) => t.id === targetObservation.targetId)
+    : undefined;
+  const observation = targetObservation
+    ? observations.find((o) => o.id === targetObservation.observationId)
+    : undefined;
 
   React.useEffect(() => {
     setHelp('calibrator.comment.help');
-    if (isEdit()) {
-      const existing = data ?? locationProperties.state ?? getProposal()?.calibrationStrategy?.[0];
-      calibrationIn(existing);
-    } else {
-    }
   }, []);
-
-  const isFirstRenderRef = React.useRef(true);
-
-  React.useEffect(() => {
-    if (isFirstRenderRef.current) {
-      isFirstRenderRef.current = false;
-      return;
-    }
-    updateStorageProposal();
-  }, [notes, calibrators]);
-
-  // Extend for Proposals when there will be more than one proposal and target as an option
-  React.useEffect(() => {
-    const targetObservation = getTargetObservation();
-    if (!targetObservation) {
-      setTarget(undefined);
-      setObservation(undefined);
-      return;
-    }
-
-    const target = getTargetFromProposal(targetObservation);
-    const observation = getObservationFromProposal(targetObservation);
-
-    setTarget(target);
-    setObservation(observation);
-  }, [observationIdRef]);
-  /**************************************************************/
-
-  function updateCalibrationOnProposal() {
-    try {
-      const record = {
-        ...getProposal(),
-        calibrationStrategy: [calibrationOut()]
-      };
-      setProposal(record);
-    } catch {
-      return;
-    }
-  }
-
-  const updateStorageProposal = () => {
-    updateCalibrationOnProposal();
-  };
 
   /**************************************************************/
 
@@ -259,17 +178,13 @@ export default function CalibrationEntry({ data }: CalibrationEntryProps) {
   };
 
   const integrationTimeField = () => {
-    const theType = observation ? observation.supplied.type : 0;
-    const obUnits = observation ? observation.supplied.units : 1;
-    const theLabel = t(theType ? 'calibrator.integrationTime' : 'calibrator.integrationTime');
-    const theUnits = observatoryConstants.Supplied[theType - 1]?.units[obUnits - 1].label;
     return fieldWrapper(
       <TextEntry
         testId="integrationTime"
-        value={observation ? observation.supplied.value : ''}
+        value={observation?.integrationTime.value ?? ''}
         disabled={true}
-        label={theLabel}
-        suffix={theUnits}
+        label={t('calibrator.integrationTime')}
+        suffix={observation?.integrationTime.unit ?? ''}
         errorText={observation ? '' : t('observations.missing')}
       />
     );
@@ -361,7 +276,7 @@ export default function CalibrationEntry({ data }: CalibrationEntryProps) {
           pr: GAP
         }}
       >
-        {(!loggedIn || osdCyclePolicy?.calibrationFactoryDefined !== true) && (
+        {osdCyclePolicy?.calibrationFactoryDefined !== true && (
           <PageBannerPPT backPage={BACK_PAGE} pageNo={PAGE} />
         )}
         <Grid
