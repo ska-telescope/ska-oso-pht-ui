@@ -157,11 +157,12 @@ export default function LinkingPage() {
     );
   };
 
+  const isLinked = (observationId: string, targetId: string) =>
+    getLinks().some((link) => link.observationId === observationId && link.targetId === targetId);
+
   /** A target still linked to the observation, if any. */
   const linkedTargetFor = (observationId: string) =>
-    getTargets().find((target) =>
-      getLinks().some((link) => link.observationId === observationId && link.targetId === target.id)
-    );
+    getTargets().find((target) => isLinked(observationId, target.id));
 
   // The observation's calibration goes with its last link; other observations keep theirs. While
   // another target is still linked, the calibrators are looked up again for it, as they may have
@@ -178,7 +179,7 @@ export default function LinkingPage() {
 
     const remainingTarget = linkedTargetFor(observationId);
     if (!remainingTarget) {
-      cancelCalibratorLookup(observationId);
+      cancelCalibratorLookup(observationId, target.id);
       form.setValue(
         'calibrationStrategy',
         getCalibration().filter((item) => item.observationIdRef !== observationId)
@@ -193,8 +194,9 @@ export default function LinkingPage() {
       target: remainingTarget,
       notes: calibrationNotesFor(getCalibration(), observationId)
     });
-    // The lookup takes time, so the strategy is only replaced if the observation is still linked
-    if (linkedTargetFor(observationId)) {
+    // The lookup takes time, so the strategy is only replaced while the target it was looked up
+    // for is still linked: otherwise it could replace the calibration for a target linked since
+    if (isLinked(observationId, remainingTarget.id)) {
       form.setValue('calibrationStrategy', withCalibrationFor(getCalibration(), calibration));
     }
   };

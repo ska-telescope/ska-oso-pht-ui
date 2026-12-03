@@ -33,7 +33,7 @@ export const lookupCalibrators = async (
   observation: ObservationInput,
   target: Target
 ): Promise<Calibrator[] | null> => {
-  const lookup = startCalibratorLookup(observation.id);
+  const lookup = startCalibratorLookup(observation.id, target.id);
   // Only the latest lookup for the observation decides whether its lookup has failed
   const settle = (failed: boolean) => {
     if (!isLatestCalibratorLookup(observation.id, lookup)) {

@@ -161,12 +161,22 @@ describe('lookupCalibrators', () => {
     const unsubscribe = onCalibratorLookupFailed(failed);
 
     const pending = lookup();
-    cancelCalibratorLookup(mockObservation.id);
+    cancelCalibratorLookup(mockObservation.id, (mockTarget as Target).id);
     await settle(pending);
     unsubscribe();
 
     expect(hasCalibratorLookupFailed(mockObservation.id)).toBe(false);
     expect(failed).not.toHaveBeenCalled();
+  });
+
+  test("keeps a lookup when another target's lookup for the observation is cancelled", async () => {
+    authClient.post.mockRejectedValue(new Error('unavailable'));
+
+    const pending = lookup();
+    cancelCalibratorLookup(mockObservation.id, 'another-target');
+    await settle(pending);
+
+    expect(hasCalibratorLookupFailed(mockObservation.id)).toBe(true);
   });
 
   test('keeps the failure of a newer lookup when a replaced one succeeds later', async () => {

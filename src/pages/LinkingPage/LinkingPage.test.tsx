@@ -155,12 +155,25 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
     renderLinking();
     await selectObservationAndTickTarget();
     await waitFor(() => expect(formProbe.getValues('calibrationStrategy')).toHaveLength(1));
-    const pendingLookup = startCalibratorLookup('obs-1');
+    const pendingLookup = startCalibratorLookup('obs-1', 't1');
 
     fireEvent.click(within(await screen.findByTestId('linkedTickBox')).getByRole('checkbox'));
 
     await waitFor(() => expect(formProbe.getValues('targetObservation')).toEqual([]));
     expect(isLatestCalibratorLookup('obs-1', pendingLookup)).toBe(false);
+  });
+
+  test('keeps the pending lookup for a target being linked when the last target is unlinked', async () => {
+    renderLinking();
+    await selectObservationAndTickTarget();
+    await waitFor(() => expect(formProbe.getValues('calibrationStrategy')).toHaveLength(1));
+    // A target is only linked once its lookup finishes, so this one is not linked yet
+    const lookupForNewTarget = startCalibratorLookup('obs-1', 't2');
+
+    fireEvent.click(within(await screen.findByTestId('linkedTickBox')).getByRole('checkbox'));
+
+    await waitFor(() => expect(formProbe.getValues('targetObservation')).toEqual([]));
+    expect(isLatestCalibratorLookup('obs-1', lookupForNewTarget)).toBe(true);
   });
 
   test('leaves the calibration of other observations alone when linking and unlinking', async () => {
@@ -230,6 +243,51 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
       expect.objectContaining({ id: 'obs-1' }),
       expect.objectContaining({ id: 't2' })
     );
+  });
+
+  test("doesn't replace the calibration of a target linked while the calibrators are looked up on unlinking", async () => {
+    renderLinking();
+    await selectObservationAndTickTarget();
+    await waitFor(() => expect(formProbe.getValues('calibrationStrategy')).toHaveLength(1));
+    const [firstTarget] = formProbe.getValues('targets');
+    const secondLink = { observationId: 'obs-1', targetId: 't2', dataProductsSDPId: 'sdp-1' };
+    act(() => {
+      formProbe.setValue('targets', [
+        firstTarget,
+        { ...firstTarget, id: 't2', name: 'M3' },
+        { ...firstTarget, id: 't3', name: 'M4' }
+      ]);
+      formProbe.setValue('targetObservation', [
+        ...formProbe.getValues('targetObservation'),
+        secondLink
+      ]);
+    });
+    let resolveCalibrators: (
+      value: Awaited<ReturnType<typeof GetCalibratorList>>
+    ) => void = () => {};
+    vi.mocked(GetCalibratorList).mockImplementationOnce(
+      () => new Promise((resolve) => (resolveCalibrators = resolve))
+    );
+    // Unlinking M2 looks the calibrators up again for M3
+    const [m2TickBox] = await screen.findAllByTestId('linkedTickBox');
+    fireEvent.click(within(m2TickBox).getByRole('checkbox'));
+    await waitFor(() => expect(formProbe.getValues('targetObservation')).toEqual([secondLink]));
+
+    // Meanwhile M3 is replaced by M4, with its own calibration
+    const calibrationForM4 = {
+      observatoryDefined: true,
+      id: 'cal-m4',
+      observationIdRef: 'obs-1',
+      calibrators: null,
+      notes: null
+    };
+    act(() => {
+      formProbe.setValue('targetObservation', [{ ...secondLink, targetId: 't3' }]);
+      formProbe.setValue('calibrationStrategy', [calibrationForM4]);
+    });
+    await act(async () => resolveCalibrators([{ name: 'calibrator for M3' }] as never));
+
+    expect(formProbe.getValues('calibrationStrategy')).toEqual([calibrationForM4]);
   });
 
   test('keeps calibration notes edited while the calibrators are looked up on unlinking', async () => {

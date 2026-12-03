@@ -7,7 +7,7 @@ import { useSyncExternalStore } from 'react';
 const failedObservationIds = new Set<string>();
 // The latest lookup started for each observation: only its outcome counts, as an older one has
 // been replaced by a change since (a lookup with its retry can take a minute)
-const latestLookups = new Map<string, number>();
+const latestLookups = new Map<string, { lookup: number; targetId: string }>();
 let lastLookup = 0;
 const changeListeners = new Set<() => void>();
 const failureListeners = new Set<(failure: CalibratorLookupFailureType) => void>();
@@ -28,22 +28,26 @@ export const clearCalibratorLookupFailure = (observationId: string) => {
   }
 };
 
-/** Starts a lookup for the observation, returning its number. */
-export const startCalibratorLookup = (observationId: string) => {
+/** Starts a lookup for the observation of the target, returning its number. */
+export const startCalibratorLookup = (observationId: string, targetId: string) => {
   lastLookup += 1;
-  latestLookups.set(observationId, lastLookup);
+  latestLookups.set(observationId, { lookup: lastLookup, targetId });
   return lastLookup;
 };
 
-/** Ignores the outcome of the observation's pending lookup, now that it has no use for one. */
-export const cancelCalibratorLookup = (observationId: string) => {
+/**
+ * Ignores the outcome of the observation's lookup for the target, now that it has no use for one.
+ * A lookup since started for another target is left alone, as that target is still wanted.
+ */
+export const cancelCalibratorLookup = (observationId: string, targetId: string) => {
+  if (latestLookups.get(observationId)?.targetId !== targetId) return;
   latestLookups.delete(observationId);
   clearCalibratorLookupFailure(observationId);
 };
 
 /** Whether no newer lookup for the observation has started since this one. */
 export const isLatestCalibratorLookup = (observationId: string, lookup: number) =>
-  latestLookups.get(observationId) === lookup;
+  latestLookups.get(observationId)?.lookup === lookup;
 
 export const hasCalibratorLookupFailed = (observationId: string) =>
   failedObservationIds.has(observationId);
