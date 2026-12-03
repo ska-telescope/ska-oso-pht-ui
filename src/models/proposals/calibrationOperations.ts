@@ -7,7 +7,9 @@ import type { ObservationInput } from './observations';
 import Target from '@/utils/types/target';
 import {
   clearCalibratorLookupFailure,
-  recordCalibratorLookupFailure
+  isLatestCalibratorLookup,
+  recordCalibratorLookupFailure,
+  startCalibratorLookup
 } from './calibratorLookupFailures';
 
 // Calibration operations: everything that creates or replaces a calibration strategy, including
@@ -31,13 +33,26 @@ export const lookupCalibrators = async (
   observation: ObservationInput,
   target: Target
 ): Promise<Calibrator[] | null> => {
+  const lookup = startCalibratorLookup(observation.id);
+  // Only the latest lookup for the observation decides whether its lookup has failed
+  const settle = (failed: boolean) => {
+    if (!isLatestCalibratorLookup(observation.id, lookup)) {
+      return;
+    }
+    if (failed) {
+      recordCalibratorLookupFailure(observation.id);
+    } else {
+      clearCalibratorLookupFailure(observation.id);
+    }
+  };
+
   if (target.kind === REFERENCE_COORDINATE_TYPE_SSO.value) {
-    clearCalibratorLookupFailure(observation.id);
+    settle(false);
     return null;
   }
   let response = await GetCalibratorList(authAxiosClient, observation, target);
   if (response === LOOKUP_NOT_POSSIBLE) {
-    clearCalibratorLookupFailure(observation.id);
+    settle(false);
     return null;
   }
   if (typeof response === 'string') {
@@ -45,10 +60,10 @@ export const lookupCalibrators = async (
     response = await GetCalibratorList(authAxiosClient, observation, target);
   }
   if (typeof response === 'string') {
-    recordCalibratorLookupFailure(observation.id);
+    settle(true);
     return null;
   }
-  clearCalibratorLookupFailure(observation.id);
+  settle(false);
   return response;
 };
 

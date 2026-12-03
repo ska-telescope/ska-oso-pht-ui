@@ -139,7 +139,10 @@ export default function ReviewDecisionListPage() {
     });
   }, [proposals, proposalReviews, reviewDecisions]);
 
-  const rankedData = React.useMemo(() => rankProposals(mergedData), [mergedData]);
+  const rankedData = React.useMemo(
+    () => rankProposals(mergedData).sort((a, b) => b.score - a.score),
+    [mergedData]
+  );
 
   const filteredData = React.useMemo(() => {
     return rankedData.filter((item) => {

@@ -133,6 +133,39 @@ describe('lookupCalibrators', () => {
     expect(failed).toHaveBeenCalledWith(mockObservation.id);
   });
 
+  test('ignores the failure of a lookup that a newer one for the observation has replaced', async () => {
+    authClient.post
+      .mockRejectedValueOnce(new Error('unavailable')) // older lookup
+      .mockResolvedValueOnce({ data: MockCalibratorBackendList }) // newer lookup
+      .mockRejectedValueOnce(new Error('unavailable')); // older lookup's retry
+    const failed = vi.fn();
+    const unsubscribe = onCalibratorLookupFailed(failed);
+
+    const older = lookup();
+    const newer = lookup();
+    await settle(Promise.all([older, newer]));
+    unsubscribe();
+
+    expect(authClient.post).toHaveBeenCalledTimes(3);
+    expect(hasCalibratorLookupFailed(mockObservation.id)).toBe(false);
+    expect(failed).not.toHaveBeenCalled();
+  });
+
+  test('keeps the failure of a newer lookup when a replaced one succeeds later', async () => {
+    let finishOlder!: (value: unknown) => void;
+    authClient.post
+      .mockReturnValueOnce(new Promise((resolve) => (finishOlder = resolve))) // older lookup
+      .mockRejectedValue(new Error('unavailable')); // newer lookup and its retry
+
+    const older = lookup();
+    const newer = lookup();
+    await settle(newer);
+    finishOlder({ data: MockCalibratorBackendList });
+    await settle(older);
+
+    expect(hasCalibratorLookupFailed(mockObservation.id)).toBe(true);
+  });
+
   test('clears a recorded failure once a later lookup succeeds', async () => {
     authClient.post.mockRejectedValue(new Error('unavailable'));
     await settle(lookup());

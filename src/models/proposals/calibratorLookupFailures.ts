@@ -5,6 +5,10 @@ import { useSyncExternalStore } from 'react';
 // needs to know about the failure later, and a reload simply looks the calibrators up again.
 
 const failedObservationIds = new Set<string>();
+// The latest lookup started for each observation: only its outcome counts, as an older one has
+// been replaced by a change since (a lookup with its retry can take a minute)
+const latestLookups = new Map<string, number>();
+let lastLookup = 0;
 const changeListeners = new Set<() => void>();
 const failureListeners = new Set<(observationId: string) => void>();
 
@@ -21,6 +25,17 @@ export const clearCalibratorLookupFailure = (observationId: string) => {
     notifyChange();
   }
 };
+
+/** Starts a lookup for the observation, returning its number. */
+export const startCalibratorLookup = (observationId: string) => {
+  lastLookup += 1;
+  latestLookups.set(observationId, lastLookup);
+  return lastLookup;
+};
+
+/** Whether no newer lookup for the observation has started since this one. */
+export const isLatestCalibratorLookup = (observationId: string, lookup: number) =>
+  latestLookups.get(observationId) === lookup;
 
 export const hasCalibratorLookupFailed = (observationId: string) =>
   failedObservationIds.has(observationId);
@@ -44,8 +59,9 @@ const subscribe = (listener: () => void) => {
 export const useCalibratorLookupFailed = (observationId: string) =>
   useSyncExternalStore(subscribe, () => hasCalibratorLookupFailed(observationId));
 
-/** For tests: forgets every recorded failure. */
+/** For tests: forgets every recorded failure and lookup. */
 export const resetCalibratorLookupFailures = () => {
   failedObservationIds.clear();
+  latestLookups.clear();
   notifyChange();
 };
