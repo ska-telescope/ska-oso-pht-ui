@@ -5,7 +5,8 @@ import '@testing-library/jest-dom';
 import GridTargets from './GridTargets';
 import {
   REFERENCE_COORDINATE_TYPE_GALACTIC,
-  REFERENCE_COORDINATE_TYPE_ICRS
+  REFERENCE_COORDINATE_TYPE_ICRS,
+  VELOCITY_DEFINITION
 } from '@/utils/constants';
 
 const wrapper = (component: React.ReactElement) => {
@@ -29,7 +30,8 @@ describe('<GridTargets />', () => {
             redshift: '',
             velType: 0,
             vel: '',
-            velUnit: 0
+            velUnit: 0,
+            velocityDefinition: VELOCITY_DEFINITION.RADIO
           }
         ]}
       />
@@ -49,7 +51,8 @@ describe('<GridTargets />', () => {
             redshift: '',
             velType: 0,
             vel: '',
-            velUnit: 0
+            velUnit: 0,
+            velocityDefinition: VELOCITY_DEFINITION.RADIO
           }
         ]}
       />
@@ -69,7 +72,8 @@ describe('<GridTargets />', () => {
             redshift: '',
             velType: 0,
             vel: '',
-            velUnit: 0
+            velUnit: 0,
+            velocityDefinition: VELOCITY_DEFINITION.RADIO
           }
         ]}
       />

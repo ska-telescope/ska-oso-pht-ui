@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import Visualization from './visualization';
+import { VELOCITY_DEFINITION } from '@/utils/constants';
+import Target from '@/utils/types/target';
 import GetVisibility from '@services/axios/get/getVisibilitySVG/getVisibilitySVG.tsx';
 
 // Mock async API call
@@ -16,18 +18,16 @@ vi.mock('@/services/i18n/useScopedTranslation', () => ({
 }));
 
 describe('Visualization', () => {
-  const mockTarget = {
+  const mockTarget: Target = {
     id: '1',
     name: 'Test Target',
     raStr: '12:34:56',
     decStr: '-45:67:89',
     redshift: '0.5',
     velType: 1,
-    sourceType: 'galaxy',
-    longitude: 188.685,
-    latitude: -45.0,
     vel: '0',
     velUnit: 0,
+    velocityDefinition: VELOCITY_DEFINITION.RADIO,
     kind: 0
   };
 

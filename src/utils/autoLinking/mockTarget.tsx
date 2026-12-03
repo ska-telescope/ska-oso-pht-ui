@@ -1,4 +1,5 @@
 import Target from '../types/target';
+import { VELOCITY_DEFINITION } from '../constants';
 
 export const mockTarget: Target = {
   kind: 0,
@@ -11,5 +12,6 @@ export const mockTarget: Target = {
   redshift: '',
   vel: '-3.6',
   velType: 0,
-  velUnit: 0
+  velUnit: 0,
+  velocityDefinition: VELOCITY_DEFINITION.RADIO
 };

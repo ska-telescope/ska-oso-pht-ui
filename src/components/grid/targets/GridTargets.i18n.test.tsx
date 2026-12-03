@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { StoreProvider } from '@utils/storage/store';
 import '@testing-library/jest-dom';
 import GridTargets from './GridTargets';
-import { REFERENCE_COORDINATE_TYPE_ICRS } from '@/utils/constants';
+import { REFERENCE_COORDINATE_TYPE_ICRS, VELOCITY_DEFINITION } from '@/utils/constants';
 
 // This test is kept separate from GridTargets.test.tsx because it needs module-level mocks
 // for DataGrid and i18n. In Vitest those mocks are hoisted and would otherwise change what
@@ -57,7 +57,8 @@ describe('<GridTargets /> localization', () => {
             redshift: '',
             velType: 0,
             vel: '',
-            velUnit: 0
+            velUnit: 0,
+            velocityDefinition: VELOCITY_DEFINITION.RADIO
           }
         ]}
       />

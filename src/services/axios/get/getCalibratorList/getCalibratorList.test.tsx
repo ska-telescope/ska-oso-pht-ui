@@ -7,7 +7,8 @@ import {
   BAND_1_STR,
   REFERENCE_COORDINATE_TYPE_ICRS,
   REFERENCE_COORDINATE_TYPE_SSO,
-  SA_AA2
+  SA_AA2,
+  VELOCITY_DEFINITION
 } from '@utils/constants.ts';
 import { Calibrator } from '@/utils/types/calibrationStrategy';
 import { Target } from '@/utils/types/target';
@@ -36,7 +37,8 @@ describe('GetCalibratorList Service', () => {
   const mockSSOTarget: Target = {
     id: '1',
     name: 'Venus',
-    kind: REFERENCE_COORDINATE_TYPE_SSO.value
+    kind: REFERENCE_COORDINATE_TYPE_SSO.value,
+    velocityDefinition: VELOCITY_DEFINITION.RADIO
   };
 
   // LOW, for 1 h

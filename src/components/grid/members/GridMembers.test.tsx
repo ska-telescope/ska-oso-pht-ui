@@ -21,12 +21,9 @@ describe('<GridMembers />', () => {
             firstName: '',
             lastName: '',
             email: '',
-            country: '',
             phdThesis: true,
             status: '',
-            pi: true,
-            officeLocation: null,
-            jobTitle: null
+            pi: true
           }
         ]}
       />
@@ -42,12 +39,9 @@ describe('<GridMembers />', () => {
             firstName: '',
             lastName: '',
             email: '',
-            country: '',
             phdThesis: true,
             status: '',
-            pi: true,
-            officeLocation: null,
-            jobTitle: null
+            pi: true
           }
         ]}
       />

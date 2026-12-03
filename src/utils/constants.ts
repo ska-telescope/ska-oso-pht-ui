@@ -652,7 +652,8 @@ export const DEFAULT_TARGETS: Target = {
   redshift: '123',
   vel: '123',
   velType: 0,
-  velUnit: 0
+  velUnit: 0,
+  velocityDefinition: VELOCITY_DEFINITION.RADIO
 };
 
 export const DEFAULT_CONTINUUM_OBSERVATION_LOW: Observation = {
