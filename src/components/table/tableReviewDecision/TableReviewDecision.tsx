@@ -11,7 +11,7 @@ import { RankedProposalDecisionType } from '@/utils/types/proposalDecision';
 interface TableReviewDecisionProps {
   data: RankedProposalDecisionType[];
   excludeFunction: (detail: any) => void;
-  updateFunction: (item: any) => void;
+  updateFunction: (item: any) => Promise<void> | void;
 }
 
 export default function TableReviewDecision({

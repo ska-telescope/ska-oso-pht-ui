@@ -29,7 +29,7 @@ interface TableReviewDecisionRowProps {
   toggleRow: (id: string) => void;
   expandButtonRef: (el: HTMLButtonElement | null) => void;
   excludeFunction: (detail: any) => void;
-  updateDecisionItem: (item: any) => void;
+  updateDecisionItem: (item: any) => Promise<void> | void;
   getReviews: (reviews: any[], reviewType: string) => any[];
   getReviewsReviewed: (reviews: any[]) => any[];
   trimText: (text: string, maxLength: number) => string;
@@ -56,6 +56,9 @@ export default function TableReviewDecisionRow({
   // one chosen here is used: otherwise Submit would decide the recommendation it replaced
   const [chosen, setChosen] = useState<ChosenDecisionType>();
   const decisions = chosen && chosen.basedOn === item.decisions ? chosen.decisions : item.decisions;
+  // Saves don't wait for each other, so while a recommendation is saved nothing else is: a later
+  // submission could otherwise be undone by it finishing last
+  const [saving, setSaving] = useState(false);
 
   const getFeasibility = () => {
     const reviews = getReviews(item.reviews, REVIEW_TYPE.TECHNICAL);
@@ -74,6 +77,7 @@ export default function TableReviewDecisionRow({
         <SubmitIcon
           disabled={
             isReviewerAdminOnly() ||
+            saving ||
             !hasRecommendation(decisions?.recommendation) ||
             decisions?.status === RECOMMENDATION_STATUS_DECIDED
           }
@@ -239,18 +243,25 @@ export default function TableReviewDecisionRow({
     <TableCell role="gridcell">
       <Box sx={{ maxWidth: 200, overflowX: 'hidden' }}>
         <DropDown
-          disabled={isReviewerAdminOnly() || decisions?.status === RECOMMENDATION_STATUS_DECIDED}
+          disabled={
+            isReviewerAdminOnly() || saving || decisions?.status === RECOMMENDATION_STATUS_DECIDED
+          }
           label={''}
           options={getOptions()}
           required
-          setValue={(val: string) => {
+          setValue={async (val: string) => {
             const updated = {
               ...decisions,
               recommendation: val,
               status: RECOMMENDATION_STATUS_IN_PROGRESS
             };
             setChosen({ basedOn: item.decisions, decisions: updated });
-            updateDecisionItem({ ...item, decisions: updated });
+            setSaving(true);
+            try {
+              await updateDecisionItem({ ...item, decisions: updated });
+            } finally {
+              setSaving(false);
+            }
           }}
           testId={'recommendationDropdown'}
           value={decisions?.recommendation ?? ''}

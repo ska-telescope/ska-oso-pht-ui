@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { StoreProvider } from '@utils/storage/store';
 import { mockRankedProposalDecision, mockScienceReview } from '../mockRankedProposalDecision';
 import TableReviewDecisionRow from './TableReviewDecisionRow';
@@ -115,9 +115,11 @@ describe('TableReviewDecisionRow', () => {
     );
   });
 
-  describe('while a chosen recommendation is being saved', () => {
-    const renderRow = (decisions: PanelDecision) => {
-      const updateDecisionItem = vi.fn();
+  describe('when a recommendation is chosen', () => {
+    const renderRow = (
+      decisions: PanelDecision,
+      updateDecisionItem = vi.fn<(item: unknown) => Promise<void>>(async () => {})
+    ) => {
       const row = (item: typeof mockItem) => (
         <StoreProvider>
           <TableReviewDecisionRow
@@ -132,18 +134,21 @@ describe('TableReviewDecisionRow', () => {
         rerender(row({ ...mockItem, decisions: refreshed }));
       return { updateDecisionItem, refresh };
     };
+    const submitButton = () => screen.getByRole('button', { name: 'decisionSubmit.help' });
     const chooseRecommendation = (recommendation: string) => {
       fireEvent.mouseDown(screen.getByRole('combobox'));
       fireEvent.click(screen.getByRole('option', { name: recommendation }));
     };
-    const submit = () =>
-      fireEvent.click(screen.getByRole('button', { name: 'decisionSubmit.help' }));
+    const chooseAndSave = async (recommendation: string) => {
+      chooseRecommendation(recommendation);
+      await waitFor(() => expect(submitButton()).toBeEnabled());
+    };
 
-    it('submits the recommendation just chosen, not the one it replaced', () => {
+    it('submits the recommendation just chosen, not the one it replaced', async () => {
       const { updateDecisionItem } = renderRow(decisionInProgress);
 
-      chooseRecommendation(RECOMMENDATION[1]);
-      submit();
+      await chooseAndSave(RECOMMENDATION[1]);
+      fireEvent.click(submitButton());
 
       expect(updateDecisionItem).toHaveBeenLastCalledWith(
         expect.objectContaining({
@@ -155,18 +160,34 @@ describe('TableReviewDecisionRow', () => {
       );
     });
 
-    it('uses the refreshed decisions once they arrive', () => {
+    it('uses the refreshed decisions once they arrive', async () => {
       const { updateDecisionItem, refresh } = renderRow(decisionInProgress);
 
-      chooseRecommendation(RECOMMENDATION[1]);
+      await chooseAndSave(RECOMMENDATION[1]);
       refresh({ ...decisionInProgress, recommendation: RECOMMENDATION[2] });
-      submit();
+      fireEvent.click(submitButton());
 
       expect(updateDecisionItem).toHaveBeenLastCalledWith(
         expect.objectContaining({
           decisions: expect.objectContaining({ recommendation: RECOMMENDATION[2] })
         })
       );
+    });
+
+    it('allows neither submitting nor another choice until it is saved', async () => {
+      let finishSave: () => void = () => {};
+      const save = vi.fn<(item: unknown) => Promise<void>>(
+        () => new Promise((resolve) => (finishSave = resolve))
+      );
+      renderRow({ ...decisionInProgress, recommendation: '' }, save);
+
+      chooseRecommendation(RECOMMENDATION[0]);
+
+      expect(submitButton()).toBeDisabled();
+      expect(screen.getByRole('combobox')).toHaveAttribute('aria-disabled', 'true');
+      await act(async () => finishSave());
+      expect(submitButton()).toBeEnabled();
+      expect(save).toHaveBeenCalledTimes(1);
     });
   });
 
