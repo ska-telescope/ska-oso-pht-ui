@@ -14,21 +14,23 @@ import {
   REVIEW_TYPE
 } from '@/utils/constants';
 import { isReviewerAdminOnly, useInitializeAccessStore } from '@/utils/aaa/aaaUtils';
+import { ProposalReview } from '@/utils/types/proposalReview';
+import { ReviewDecisionItemType, ScoredReviewDecisionType } from '../TableReviewDecision';
 
 interface TableReviewDecisionRowProps {
-  item: any;
+  item: ScoredReviewDecisionType;
   index: number;
   expanded: boolean;
-  toggleRow: (id: number) => void;
+  toggleRow: (id: string) => void;
   expandButtonRef: (el: HTMLButtonElement | null) => void;
-  excludeFunction: (detail: any) => void;
-  updateDecisionItem: (item: any) => void;
-  getReviews: (reviews: any[], reviewType: string) => any[];
-  getReviewsReviewed: (reviews: any[]) => any[];
-  calculateScore: (details: any[]) => string;
+  excludeFunction: (detail: ProposalReview) => void;
+  updateDecisionItem: (item: ReviewDecisionItemType) => void;
+  getReviews: (reviews: ProposalReview[], reviewType: string) => ProposalReview[];
+  getReviewsReviewed: (reviews: ProposalReview[]) => ProposalReview[];
+  calculateScore: (details: ProposalReview[]) => string;
   tableLength: number;
   trimText: (text: string, maxLength: number) => string;
-  t: any;
+  t: (key: string) => string;
 }
 
 export default function TableReviewDecisionRow({
@@ -50,32 +52,30 @@ export default function TableReviewDecisionRow({
   useInitializeAccessStore();
 
   const getFeasibility = () => {
-    const reviews = getReviews(item.reviews, REVIEW_TYPE.TECHNICAL);
-    const str = reviews?.[0]?.reviewType?.isFeasible?.toLowerCase() ?? '';
+    const review = getReviews(item.reviews, REVIEW_TYPE.TECHNICAL)[0]?.reviewType;
+    const str = review && 'isFeasible' in review ? (review.isFeasible?.toLowerCase() ?? '') : '';
     return str.length ? t(str) : '';
   };
 
-  const hasRecommendation = (el: string) =>
+  const hasRecommendation = (el?: string) =>
     el === RECOMMENDATION[0] || el === RECOMMENDATION[1] || el === RECOMMENDATION[2];
 
   const getOptions = () => RECOMMENDATION.map((e) => ({ label: e, value: e }));
 
-  React.useEffect(() => {
-    if (!item || typeof item.displayRank !== 'number' || !item.decisions) return;
+  // Saves the rank whenever the position shown changes, not whenever the item or callback does
+  const saveRank = React.useEffectEvent((displayRank: number, rowCount: number) => {
+    if (!item.decisions) return;
 
-    const newRank = item.displayRank === tableLength ? 0 : item.displayRank;
+    const newRank = displayRank === rowCount ? 0 : displayRank;
 
     if (newRank !== item.decisions.rank) {
-      const updatedItem = {
-        ...item,
-        decisions: {
-          ...item.decisions,
-          rank: newRank
-        }
-      };
-      updateDecisionItem(updatedItem);
+      updateDecisionItem({ ...item, decisions: { ...item.decisions, rank: newRank } });
     }
-  }, [item?.displayRank, tableLength]);
+  });
+
+  React.useEffect(() => {
+    saveRank(item.displayRank, tableLength);
+  }, [item.displayRank, tableLength]);
 
   const tableActionsCell = () => (
     <TableCell role="gridcell">
@@ -88,6 +88,7 @@ export default function TableReviewDecisionRow({
           }
           onClick={() => {
             const rec = item;
+            if (!rec.decisions) return;
             rec.decisions.status = RECOMMENDATION_STATUS_DECIDED;
             updateDecisionItem(rec);
           }}
@@ -251,6 +252,7 @@ export default function TableReviewDecisionRow({
           required
           setValue={(val: string) => {
             const rec = item;
+            if (!rec.decisions) return;
             rec.decisions.recommendation = val;
             rec.decisions.status = RECOMMENDATION_STATUS_IN_PROGRESS;
             updateDecisionItem(rec);

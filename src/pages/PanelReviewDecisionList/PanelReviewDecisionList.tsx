@@ -33,12 +33,7 @@ export default function ReviewDecisionListPage() {
   const { osdCycleId } = useOSDAccessors();
   const userId = getUserId();
 
-  const getReviewDecision = (item: {
-    id: any;
-    recommendation: any;
-    decisions: any;
-    reviews: any[];
-  }) => {
+  const getReviewDecision = (item: { id: any; decisions?: any; reviews: any[] }) => {
     return {
       id: item.decisions?.id ?? null,
       panelId: item.decisions?.panelId ?? null,
@@ -59,12 +54,7 @@ export default function ReviewDecisionListPage() {
     }
   };
 
-  const updateDecisionAction = async (item: {
-    id: any;
-    recommendation: any;
-    decisions: any;
-    reviews: any[];
-  }) => {
+  const updateDecisionAction = async (item: { id: any; decisions?: any; reviews: any[] }) => {
     const response = await PutPanelDecision(authClient, getReviewDecision(item));
     if ('error' in response) {
       notifyError(response.error, AlertColorTypes.Error);
