@@ -148,7 +148,6 @@
     "intentEnd": "Ending Intent",
     "target": "Target",
     "integrationTime": "Integration Time",
-    "lookupFailed": "The calibrators could not be looked up. Please try again later.",
     "comment": {
       "label": "Comments on this strategy",
       "help": "You can provide a comment on the observatory defined calibration strategy here."
