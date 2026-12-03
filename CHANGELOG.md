@@ -23,10 +23,13 @@ UNRELEASED
 * Changed: Do not allow duplicate target names when adding multiple targets
 * Bugfix: Page now scrolls to top after proposal selection
 * Changed: ska-oso-services dependency updated to v17.2.2
+* Changed: Improved validation summary output
+
 
 11.1.1
 ----------
 * Bugfix: Translation files moved from `public` to `src` to avoid display text caching
+* Bugfix: Page now scrolls to top after proposal selection 
 
 11.1.0
 ----------
