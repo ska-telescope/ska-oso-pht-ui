@@ -2,6 +2,7 @@ import { TableRow, TableCell, IconButton, Box, Typography, Collapse } from '@mui
 import { ChevronRight, ExpandMore } from '@mui/icons-material';
 import { DropDown } from '@ska-telescope/ska-gui-components';
 import { useTheme } from '@mui/material/styles';
+import { useState } from 'react';
 import TableTechnicalReviews from '../../tableTechnicalReview/TableTechnicalReviews';
 import SubmitIcon from '@/components/icon/submitIcon/submitIcon';
 import TableScienceReviews from '@/components/table/tableScienceReviews/TableScienceReviews';
@@ -14,6 +15,12 @@ import {
 } from '@/utils/constants';
 import { isReviewerAdminOnly, useInitializeAccessStore } from '@/utils/aaa/aaaUtils';
 import { RankedProposalDecisionType } from '@/utils/types/proposalDecision';
+import { PanelDecision } from '@/utils/types/panelDecision';
+
+type ChosenDecisionType = {
+  basedOn: PanelDecision | undefined;
+  decisions: Partial<PanelDecision>;
+};
 
 interface TableReviewDecisionRowProps {
   item: RankedProposalDecisionType;
@@ -45,6 +52,11 @@ export default function TableReviewDecisionRow({
   const theme = useTheme();
   useInitializeAccessStore();
 
+  // A recommendation is saved and the decisions are then refreshed, so until they arrive the
+  // one chosen here is used: otherwise Submit would decide the recommendation it replaced
+  const [chosen, setChosen] = useState<ChosenDecisionType>();
+  const decisions = chosen && chosen.basedOn === item.decisions ? chosen.decisions : item.decisions;
+
   const getFeasibility = () => {
     const reviews = getReviews(item.reviews, REVIEW_TYPE.TECHNICAL);
     const str = reviews?.[0]?.reviewType?.isFeasible?.toLowerCase() ?? '';
@@ -62,14 +74,14 @@ export default function TableReviewDecisionRow({
         <SubmitIcon
           disabled={
             isReviewerAdminOnly() ||
-            !hasRecommendation(item?.decisions?.recommendation) ||
-            item?.decisions?.status === RECOMMENDATION_STATUS_DECIDED
+            !hasRecommendation(decisions?.recommendation) ||
+            decisions?.status === RECOMMENDATION_STATUS_DECIDED
           }
           onClick={() =>
             updateDecisionItem({
               ...item,
               decisions: {
-                ...item.decisions,
+                ...decisions,
                 status: RECOMMENDATION_STATUS_DECIDED,
                 rank: item.decisionRank
               }
@@ -165,7 +177,7 @@ export default function TableReviewDecisionRow({
           maxWidth: '100%'
         }}
       >
-        {item?.decisions?.status ?? t('reviewStatus.to do')}
+        {decisions?.status ?? t('reviewStatus.to do')}
       </Typography>
     </TableCell>
   );
@@ -227,24 +239,21 @@ export default function TableReviewDecisionRow({
     <TableCell role="gridcell">
       <Box sx={{ maxWidth: 200, overflowX: 'hidden' }}>
         <DropDown
-          disabled={
-            isReviewerAdminOnly() || item?.decisions?.status === RECOMMENDATION_STATUS_DECIDED
-          }
+          disabled={isReviewerAdminOnly() || decisions?.status === RECOMMENDATION_STATUS_DECIDED}
           label={''}
           options={getOptions()}
           required
-          setValue={(val: string) =>
-            updateDecisionItem({
-              ...item,
-              decisions: {
-                ...item.decisions,
-                recommendation: val,
-                status: RECOMMENDATION_STATUS_IN_PROGRESS
-              }
-            })
-          }
+          setValue={(val: string) => {
+            const updated = {
+              ...decisions,
+              recommendation: val,
+              status: RECOMMENDATION_STATUS_IN_PROGRESS
+            };
+            setChosen({ basedOn: item.decisions, decisions: updated });
+            updateDecisionItem({ ...item, decisions: updated });
+          }}
           testId={'recommendationDropdown'}
-          value={item?.decisions?.recommendation ?? ''}
+          value={decisions?.recommendation ?? ''}
         />
       </Box>
     </TableCell>

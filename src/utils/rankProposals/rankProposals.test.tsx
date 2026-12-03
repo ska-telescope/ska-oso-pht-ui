@@ -60,6 +60,23 @@ describe('rankProposals', () => {
     ]);
   });
 
+  it('ranks by the rounded score, so different averages that round the same are tied', () => {
+    const ranked = rankProposals([
+      proposal(1, [scienceReview(3), scienceReview(4), scienceReview(4)]), // 3.67
+      proposal(
+        2,
+        [3, 3, 4, 4, 4, 4, 4].map((rank) => scienceReview(rank))
+      ), // 3.71
+      proposal(3, [scienceReview(3)])
+    ]);
+
+    expect(ranked.map((p) => [p.id, p.score, p.displayRank, p.decisionRank])).toEqual([
+      [1, 3.7, 1, 1],
+      [2, 3.7, 1, 1],
+      [3, 3, 3, 3]
+    ]);
+  });
+
   it('gives the lowest scored proposal its rank even when it is last', () => {
     const ranked = rankProposals([
       proposal(1, [scienceReview(5)]),

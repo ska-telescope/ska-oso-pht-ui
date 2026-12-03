@@ -115,6 +115,61 @@ describe('TableReviewDecisionRow', () => {
     );
   });
 
+  describe('while a chosen recommendation is being saved', () => {
+    const renderRow = (decisions: PanelDecision) => {
+      const updateDecisionItem = vi.fn();
+      const row = (item: typeof mockItem) => (
+        <StoreProvider>
+          <TableReviewDecisionRow
+            {...defaultProps}
+            item={item}
+            updateDecisionItem={updateDecisionItem}
+          />
+        </StoreProvider>
+      );
+      const { rerender } = render(row({ ...mockItem, decisions }));
+      const refresh = (refreshed: PanelDecision) =>
+        rerender(row({ ...mockItem, decisions: refreshed }));
+      return { updateDecisionItem, refresh };
+    };
+    const chooseRecommendation = (recommendation: string) => {
+      fireEvent.mouseDown(screen.getByRole('combobox'));
+      fireEvent.click(screen.getByRole('option', { name: recommendation }));
+    };
+    const submit = () =>
+      fireEvent.click(screen.getByRole('button', { name: 'decisionSubmit.help' }));
+
+    it('submits the recommendation just chosen, not the one it replaced', () => {
+      const { updateDecisionItem } = renderRow(decisionInProgress);
+
+      chooseRecommendation(RECOMMENDATION[1]);
+      submit();
+
+      expect(updateDecisionItem).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          decisions: expect.objectContaining({
+            recommendation: RECOMMENDATION[1],
+            status: RECOMMENDATION_STATUS_DECIDED
+          })
+        })
+      );
+    });
+
+    it('uses the refreshed decisions once they arrive', () => {
+      const { updateDecisionItem, refresh } = renderRow(decisionInProgress);
+
+      chooseRecommendation(RECOMMENDATION[1]);
+      refresh({ ...decisionInProgress, recommendation: RECOMMENDATION[2] });
+      submit();
+
+      expect(updateDecisionItem).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          decisions: expect.objectContaining({ recommendation: RECOMMENDATION[2] })
+        })
+      );
+    });
+  });
+
   it('does not save anything until the decision is submitted', () => {
     const updateDecisionItem = vi.fn();
     wrapper(<TableReviewDecisionRow {...defaultProps} updateDecisionItem={updateDecisionItem} />);
