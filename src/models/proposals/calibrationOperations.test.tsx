@@ -15,6 +15,7 @@ import {
   withCalibrationFor
 } from './calibrationOperations';
 import {
+  cancelCalibratorLookup,
   hasCalibratorLookupFailed,
   onCalibratorLookupFailed,
   resetCalibratorLookupFailures
@@ -130,7 +131,10 @@ describe('lookupCalibrators', () => {
     expect(authClient.post).toHaveBeenCalledTimes(2);
     expect(calibrators).toBeNull();
     expect(hasCalibratorLookupFailed(mockObservation.id)).toBe(true);
-    expect(failed).toHaveBeenCalledWith(mockObservation.id);
+    expect(failed).toHaveBeenCalledWith({
+      observationId: mockObservation.id,
+      targetId: (mockTarget as Target).id
+    });
   });
 
   test('ignores the failure of a lookup that a newer one for the observation has replaced', async () => {
@@ -147,6 +151,20 @@ describe('lookupCalibrators', () => {
     unsubscribe();
 
     expect(authClient.post).toHaveBeenCalledTimes(3);
+    expect(hasCalibratorLookupFailed(mockObservation.id)).toBe(false);
+    expect(failed).not.toHaveBeenCalled();
+  });
+
+  test('ignores the failure of a lookup that has been cancelled', async () => {
+    authClient.post.mockRejectedValue(new Error('unavailable'));
+    const failed = vi.fn();
+    const unsubscribe = onCalibratorLookupFailed(failed);
+
+    const pending = lookup();
+    cancelCalibratorLookup(mockObservation.id);
+    await settle(pending);
+    unsubscribe();
+
     expect(hasCalibratorLookupFailed(mockObservation.id)).toBe(false);
     expect(failed).not.toHaveBeenCalled();
   });

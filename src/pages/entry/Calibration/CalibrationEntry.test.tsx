@@ -179,7 +179,7 @@ describe('CalibrationEntry', () => {
 
       act(() => {
         withoutCalibrators();
-        recordCalibratorLookupFailure('obs-1');
+        recordCalibratorLookupFailure('obs-1', 'tgt-1');
       });
 
       expect(screen.getAllByText('calibrator.lookupFailed')).toHaveLength(2);
@@ -190,7 +190,7 @@ describe('CalibrationEntry', () => {
 
       act(() => {
         withoutCalibrators();
-        recordCalibratorLookupFailure('obs-1');
+        recordCalibratorLookupFailure('obs-1', 'tgt-1');
       });
       act(() => {
         clearCalibratorLookupFailure('obs-1');
@@ -203,7 +203,7 @@ describe('CalibrationEntry', () => {
       wrapper(<CalibrationEntry />);
 
       act(() => {
-        recordCalibratorLookupFailure('obs-1');
+        recordCalibratorLookupFailure('obs-1', 'tgt-1');
       });
 
       expect(screen.queryByText('calibrator.lookupFailed')).not.toBeInTheDocument();

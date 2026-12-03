@@ -40,7 +40,7 @@ export const lookupCalibrators = async (
       return;
     }
     if (failed) {
-      recordCalibratorLookupFailure(observation.id);
+      recordCalibratorLookupFailure(observation.id, target.id);
     } else {
       clearCalibratorLookupFailure(observation.id);
     }

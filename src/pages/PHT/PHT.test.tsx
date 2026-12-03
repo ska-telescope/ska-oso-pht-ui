@@ -11,6 +11,7 @@ import { AlertColorTypes, SKAThemeProvider, THEME_LIGHT } from '@ska-telescope/s
 import { linkTarget } from '@/utils/autoLinking/AutoLinking';
 import * as proposalForm from '@/models/proposals/useProposalForm';
 import { recordCalibratorLookupFailure } from '@/models/proposals/calibratorLookupFailures';
+import { newSvObservation, OBSERVING_MODE } from '@/models/proposals/observations';
 import { ProposalType } from '@/models/proposals/proposal';
 
 const mockNavigate = vi.fn();
@@ -206,16 +207,46 @@ describe('<PHT />', () => {
     expect(screen.getByText('Test notification message')).toBeInTheDocument();
   });
 
-  test('shows an error when a calibrator lookup fails, whichever page is open', () => {
-    renderPHT();
-
-    act(() => {
-      recordCalibratorLookupFailure('obs-1');
+  describe('when a calibrator lookup fails', () => {
+    const observation = { ...newSvObservation(OBSERVING_MODE.CONTINUUM, 15), id: 'obs-1' };
+    const target = { id: 'tgt-1', name: 'Target 1' } as ProposalType['targets'][number];
+    const lookupFailedToast = expect.objectContaining({
+      message: 'calibrator.lookupFailed',
+      level: AlertColorTypes.Error
     });
 
-    expect(mockUpdateAppContent5).toHaveBeenCalledWith(
-      expect.objectContaining({ message: 'calibrator.lookupFailed', level: AlertColorTypes.Error })
-    );
+    const failLookup = () =>
+      act(() => {
+        recordCalibratorLookupFailure('obs-1', 'tgt-1');
+      });
+
+    test('shows an error, whichever page is open', () => {
+      mockOpenProposal.current = {
+        prslId: 'prp-123',
+        observations: [observation],
+        targets: [target]
+      };
+      renderPHT();
+
+      failLookup();
+
+      expect(mockUpdateAppContent5).toHaveBeenCalledWith(lookupFailedToast);
+    });
+
+    test.each([
+      ['its proposal is no longer open', { prslId: 'prp-456' }],
+      [
+        'its target has been removed',
+        { prslId: 'prp-123', observations: [observation], targets: [] }
+      ]
+    ])('shows no error when %s', (_reason, openProposal: Partial<ProposalType>) => {
+      mockOpenProposal.current = openProposal;
+      renderPHT();
+
+      failLookup();
+
+      expect(mockUpdateAppContent5).not.toHaveBeenCalledWith(lookupFailedToast);
+    });
   });
 
   test('auto-saves when navigating between proposal pages', async () => {

@@ -55,7 +55,10 @@ import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import { useHelp } from '@/utils/help/useHelp';
 import { useNotify } from '@/utils/notify/useNotify';
-import { onCalibratorLookupFailed } from '@/models/proposals/calibratorLookupFailures';
+import {
+  CalibratorLookupFailureType,
+  onCalibratorLookupFailed
+} from '@/models/proposals/calibratorLookupFailures';
 import { linkTarget } from '@/utils/autoLinking/AutoLinking';
 import useAxiosAuthClient from '@/services/axios/axiosAuthClient/axiosAuthClient';
 import useAxiosInterceptor from '@/services/axios/useAxiosInterceptor/useAxiosInterceptor';
@@ -141,13 +144,6 @@ export default function PHT({
   const theme = useTheme();
   const previousPathRef = React.useRef(location.pathname);
 
-  // Calibrator lookups run in the background while the author is on other pages, so a failure is
-  // reported wherever they are
-  const reportCalibratorLookupFailure = React.useEffectEvent(() =>
-    notifyError(t('calibrator.lookupFailed'))
-  );
-  React.useEffect(() => onCalibratorLookupFailed(reportCalibratorLookupFailure), []);
-
   const belowLg = useMediaQuery((theme: any) => theme.breakpoints.down('lg'));
   const REQUIRED_WIDTH = useMediaQuery('(min-width:600px)');
 
@@ -166,6 +162,22 @@ export default function PHT({
   const formMethods = useProposalForm({ low: osdLOW, mid: osdMID });
   useProposalDraftStorage(formMethods);
   const { getValues, reset } = formMethods;
+
+  // Calibrator lookups run in the background while the author is on other pages, so a failure is
+  // reported wherever they are. A lookup with its retry can outlast the author's interest in it,
+  // so only while its observation and target are still in the open proposal.
+  const reportCalibratorLookupFailure = React.useEffectEvent(
+    ({ observationId, targetId }: CalibratorLookupFailureType) => {
+      const { observations, targets } = getValues();
+      if (
+        observations.some((obs) => obs.id === observationId) &&
+        targets.some((tgt) => tgt.id === targetId)
+      ) {
+        notifyError(t('calibrator.lookupFailed'));
+      }
+    }
+  );
+  React.useEffect(() => onCalibratorLookupFailed(reportCalibratorLookupFailure), []);
   const prslId = useWatch({ control: formMethods.control, name: 'prslId' });
   // The pages that edit the proposal open in the form, outside which it isn't shown: the
   // proposal pages and the entry pages for observations, data products and calibration

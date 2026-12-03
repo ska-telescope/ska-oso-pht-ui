@@ -10,14 +10,16 @@ const failedObservationIds = new Set<string>();
 const latestLookups = new Map<string, number>();
 let lastLookup = 0;
 const changeListeners = new Set<() => void>();
-const failureListeners = new Set<(observationId: string) => void>();
+const failureListeners = new Set<(failure: CalibratorLookupFailureType) => void>();
+
+export type CalibratorLookupFailureType = { observationId: string; targetId: string };
 
 const notifyChange = () => changeListeners.forEach((listener) => listener());
 
-export const recordCalibratorLookupFailure = (observationId: string) => {
+export const recordCalibratorLookupFailure = (observationId: string, targetId: string) => {
   failedObservationIds.add(observationId);
   notifyChange();
-  failureListeners.forEach((listener) => listener(observationId));
+  failureListeners.forEach((listener) => listener({ observationId, targetId }));
 };
 
 export const clearCalibratorLookupFailure = (observationId: string) => {
@@ -33,6 +35,12 @@ export const startCalibratorLookup = (observationId: string) => {
   return lastLookup;
 };
 
+/** Ignores the outcome of the observation's pending lookup, now that it has no use for one. */
+export const cancelCalibratorLookup = (observationId: string) => {
+  latestLookups.delete(observationId);
+  clearCalibratorLookupFailure(observationId);
+};
+
 /** Whether no newer lookup for the observation has started since this one. */
 export const isLatestCalibratorLookup = (observationId: string, lookup: number) =>
   latestLookups.get(observationId) === lookup;
@@ -41,7 +49,9 @@ export const hasCalibratorLookupFailed = (observationId: string) =>
   failedObservationIds.has(observationId);
 
 /** Calls the listener each time a lookup fails for good. Returns the unsubscribe function. */
-export const onCalibratorLookupFailed = (listener: (observationId: string) => void) => {
+export const onCalibratorLookupFailed = (
+  listener: (failure: CalibratorLookupFailureType) => void
+) => {
   failureListeners.add(listener);
   return () => {
     failureListeners.delete(listener);

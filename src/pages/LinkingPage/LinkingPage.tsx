@@ -10,6 +10,7 @@ import {
   calibrationNotesFor,
   withCalibrationFor
 } from '@/models/proposals/calibrationOperations';
+import { cancelCalibratorLookup } from '@/models/proposals/calibratorLookupFailures';
 import useAxiosAuthClient from '@services/axios/axiosAuthClient/axiosAuthClient.ts';
 import {
   AlertColorTypes,
@@ -177,6 +178,7 @@ export default function LinkingPage() {
 
     const remainingTarget = linkedTargetFor(observationId);
     if (!remainingTarget) {
+      cancelCalibratorLookup(observationId);
       form.setValue(
         'calibrationStrategy',
         getCalibration().filter((item) => item.observationIdRef !== observationId)

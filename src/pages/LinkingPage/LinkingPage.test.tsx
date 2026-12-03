@@ -14,6 +14,10 @@ import SensCalcModalMultiple from '@/components/alerts/sensCalcModal/multiple/Se
 import { getProposalFormDefaults } from '@/models/proposals/useProposalForm';
 import { newSvObservation, OBSERVING_MODE } from '@/models/proposals/observations';
 import { DATA_PRODUCT_KIND, newDataProduct } from '@/models/proposals/dataProducts';
+import {
+  isLatestCalibratorLookup,
+  startCalibratorLookup
+} from '@/models/proposals/calibratorLookupFailures';
 
 vi.mock('@ska-telescope/ska-login-page', () => ({ isLoggedIn: () => true }));
 vi.mock('@services/axios/get/getCalibratorList/getCalibratorList', () => ({
@@ -145,6 +149,18 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
       expect(formProbe.getValues('targetObservation')).toEqual([]);
     });
     expect(formProbe.getValues('calibrationStrategy')).toEqual([]);
+  });
+
+  test("ignores the observation's pending calibrator lookup once its last target is unlinked", async () => {
+    renderLinking();
+    await selectObservationAndTickTarget();
+    await waitFor(() => expect(formProbe.getValues('calibrationStrategy')).toHaveLength(1));
+    const pendingLookup = startCalibratorLookup('obs-1');
+
+    fireEvent.click(within(await screen.findByTestId('linkedTickBox')).getByRole('checkbox'));
+
+    await waitFor(() => expect(formProbe.getValues('targetObservation')).toEqual([]));
+    expect(isLatestCalibratorLookup('obs-1', pendingLookup)).toBe(false);
   });
 
   test('leaves the calibration of other observations alone when linking and unlinking', async () => {
