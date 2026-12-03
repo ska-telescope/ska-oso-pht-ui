@@ -387,32 +387,32 @@ export default function ProposalDisplay({
   );
 
   const titleContent = () => (
-      <Grid
-        container
-        direction="row"
-        sx={{
-          justifyContent: 'space-between',
-          alignItems: 'center'
-        }}
-      >
-        <Grid size={{ xs: 6 }}>{entry(t('proposalType.label'), proposalType())}</Grid>
-        {isScienceVerification && (
-          <Grid size={{ xs: 6 }}>{entry(t('telescopes.label'), telescope())}</Grid>
-        )}
-        {!isScienceVerification && (
-          <>
-            <Grid size={{ xs: 6 }}>{entry(t('scienceCategory.label'), scienceCategory())}</Grid>
-            <Grid
-              size={{ xs: 6 }}
-              sx={{
-                pt: 2
-              }}
-            >
-              {entry(t('proposalAttribute.plural'), proposalAttributes(), true)}
-            </Grid>
-          </>
-        )}
-      </Grid>
+    <Grid
+      container
+      direction="row"
+      sx={{
+        justifyContent: 'space-between',
+        alignItems: 'center'
+      }}
+    >
+      <Grid size={{ xs: 6 }}>{entry(t('proposalType.label'), proposalType())}</Grid>
+      {isScienceVerification && (
+        <Grid size={{ xs: 6 }}>{entry(t('telescopes.label'), telescope())}</Grid>
+      )}
+      {!isScienceVerification && (
+        <>
+          <Grid size={{ xs: 6 }}>{entry(t('scienceCategory.label'), scienceCategory())}</Grid>
+          <Grid
+            size={{ xs: 6 }}
+            sx={{
+              pt: 2
+            }}
+          >
+            {entry(t('proposalAttribute.plural'), proposalAttributes(), true)}
+          </Grid>
+        </>
+      )}
+    </Grid>
   );
 
   const observationsContentGrid = () => (
@@ -506,7 +506,7 @@ export default function ProposalDisplay({
       )}
       {proposal !== null && (
         <DialogContent>
-          < Box sx={{ p: 2 }}>
+          <Box sx={{ p: 2 }}>
             {headerContent()}
             {sectionTitle()}
             {abstractContent()}
