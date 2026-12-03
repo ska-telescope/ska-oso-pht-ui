@@ -143,6 +143,29 @@ describe('lookupCalibrators', () => {
     expect(hasCalibratorLookupFailed(mockObservation.id)).toBe(false);
   });
 
+  test.each([
+    ['the observation has no integration time', { value: null }, mockTarget],
+    [
+      'the target is a solar system object',
+      {},
+      { ...mockTarget, kind: REFERENCE_COORDINATE_TYPE_SSO.value }
+    ]
+  ])(
+    'clears a recorded failure when a later lookup is not possible because %s',
+    async (_reason, integrationTime, target) => {
+      authClient.post.mockRejectedValue(new Error('unavailable'));
+      await settle(lookup());
+
+      const observation = {
+        ...mockObservation,
+        integrationTime: { ...mockObservation.integrationTime, ...integrationTime }
+      };
+      await settle(lookupCalibrators(client, observation, target as Target));
+
+      expect(hasCalibratorLookupFailed(mockObservation.id)).toBe(false);
+    }
+  );
+
   test('neither retries nor records a failure when the observation has no integration time', async () => {
     const noIntegrationTime = {
       ...mockObservation,

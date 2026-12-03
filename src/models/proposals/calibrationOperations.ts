@@ -32,10 +32,12 @@ export const lookupCalibrators = async (
   target: Target
 ): Promise<Calibrator[] | null> => {
   if (target.kind === REFERENCE_COORDINATE_TYPE_SSO.value) {
+    clearCalibratorLookupFailure(observation.id);
     return null;
   }
   let response = await GetCalibratorList(authAxiosClient, observation, target);
   if (response === LOOKUP_NOT_POSSIBLE) {
+    clearCalibratorLookupFailure(observation.id);
     return null;
   }
   if (typeof response === 'string') {
