@@ -60,6 +60,28 @@ export const OBSERVING_MODE = {
 
 export type ObservingMode = (typeof OBSERVING_MODE)[keyof typeof OBSERVING_MODE];
 
+/**
+ * The observing modes a subarray's correlator (CBF) modes allow, in the order they are offered.
+ * Visibilities ('vis', or 'correlation' in older OSD data) allow every imaging mode; CBF modes
+ * with no observing mode are left out.
+ */
+export const observingModesFor = (cbfModes: string[]): ObservingMode[] =>
+  cbfModes.flatMap((cbfMode): ObservingMode[] => {
+    switch (cbfMode) {
+      case 'vis':
+      case 'correlation':
+        return [
+          OBSERVING_MODE.CONTINUUM,
+          OBSERVING_MODE.SPECTRAL,
+          OBSERVING_MODE.CONTINUUM_SPECTRAL
+        ];
+      case 'pst':
+        return [OBSERVING_MODE.PST];
+      default:
+        return [];
+    }
+  });
+
 /** The key of each observing mode's name in the observationType translations. */
 export const OBSERVING_MODE_TRANSLATION_KEY: Record<ObservingMode, string> = {
   [OBSERVING_MODE.CONTINUUM]: 'continuum',
@@ -572,7 +594,11 @@ const midObservationSchema = (osd: ObservationOsd) => {
 
 const lowObservationSchema = (osd: ObservationOsd) => {
   const base = lowBaseSchema.extend({
-    minElevation: elevationSchema(osd.low?.basicCapabilities)
+    // TODO: Elevation limits are relaxed for now so as to not invalidate
+    //  existing observations by suddenly raising the minimum elevation from 15
+    //  to OSD default of 45. This workaround should be fixed as part of BTN-3688
+    // minElevation: elevationSchema(osd.low?.basicCapabilities)
+    minElevation: elevationSchema({ minElevationDeg: 15, maxElevationDeg: 90 })
   });
   return z.discriminatedUnion('observingMode', [
     withOsdRules(base.extend(lowModes.continuum), osd),

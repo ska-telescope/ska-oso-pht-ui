@@ -4,23 +4,25 @@ import '@testing-library/jest-dom';
 import { StoreProvider } from '@utils/storage/store';
 import { MemoryRouter } from 'react-router';
 import PHT from './PHT';
-import { NAV, PATH, PROPOSAL_STATUS, SENSITIVITY_STATE } from '@/utils/constants';
-import PutProposal from '@/services/axios/put/putProposal/putProposal';
+import { NAV, PATH, PMT, PROPOSAL_STATUS, SENSITIVITY_STATE } from '@/utils/constants';
+import { saveValuesToOda } from '@/models/proposals/useProposalOda';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
 import { AlertColorTypes, SKAThemeProvider, THEME_LIGHT } from '@ska-telescope/ska-gui-components';
 import { linkTarget } from '@/utils/autoLinking/AutoLinking';
 import * as proposalForm from '@/models/proposals/useProposalForm';
 import { recordCalibratorLookupFailure } from '@/models/proposals/calibratorLookupFailures';
+import { ProposalType } from '@/models/proposals/proposal';
 
 const mockNavigate = vi.fn();
 const mockSetHelp = vi.fn();
 const mockPathname = { current: PATH[0] };
-const mockApplicationContent2 = { current: { id: 'prp-123' } as any };
+const mockLocationState: { current: unknown } = { current: null };
+const mockOpenProposal: { current: Partial<ProposalType> } = { current: { prslId: 'prp-123' } };
 const mockApplicationContent5 = { current: { message: '', level: '', delay: 0 } as any };
 
 vi.mock('react-router', () => ({
   useNavigate: () => mockNavigate,
-  useLocation: () => ({ pathname: mockPathname.current }),
+  useLocation: () => ({ pathname: mockPathname.current, state: mockLocationState.current }),
   MemoryRouter: ({ children }: React.PropsWithChildren) => <>{children}</>,
   Routes: () => null,
   Route: () => null
@@ -35,25 +37,29 @@ vi.mock('@utils/storage/store', () => ({
   storageObject: {
     useStore: () => ({
       application: {
-        content2: mockApplicationContent2.current,
         content5: mockApplicationContent5.current
       },
       help: ['', '', ''],
       helpToggle: false,
       helpComponent: vi.fn(),
       helpComponentURL: vi.fn(),
-      updateAppContent2: mockUpdateAppContent2,
       updateAppContent5: mockUpdateAppContent5
     })
   }
 }));
 
-vi.mock('@/services/axios/put/putProposal/putProposal', () => ({
-  default: vi.fn().mockResolvedValue({ id: 'prp-123' })
+vi.mock('@/models/proposals/useProposalOda', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/models/proposals/useProposalOda')>()),
+  saveValuesToOda: vi.fn().mockResolvedValue({ data: { id: 'prp-123' } })
 }));
 
 vi.mock('@/services/axios/axiosAuthClient/axiosAuthClient', () => ({
   default: () => ({ axiosClient: {}, refreshAuthToken: vi.fn() })
+}));
+
+vi.mock('@/services/axios/useAxiosInterceptor/useAxiosInterceptor', () => ({
+  default: vi.fn(),
+  useAxiosInterceptor: vi.fn()
 }));
 
 vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', () => ({
@@ -108,19 +114,31 @@ const fullProps = {
   setFlatten: noop
 };
 
-const { mockProposal, mockUpdateAppContent2, mockUpdateAppContent5 } = vi.hoisted(() => ({
+const { mockProposal, mockUpdateAppContent5 } = vi.hoisted(() => ({
   mockProposal: {
-    id: 'prp-123',
+    prslId: 'prp-123',
     scienceCategory: null,
     abstract: 'Test abstract',
-    targets: [{ id: 1, name: 'Target 1' }],
+    targets: [{ id: '1', name: 'Target 1' }] as ProposalType['targets'],
     observations: [] as any[],
     targetObservation: [] as any[],
     calibrationStrategy: [] as any[]
   },
-  mockUpdateAppContent2: vi.fn(),
   mockUpdateAppContent5: vi.fn()
 }));
+
+const realUseProposalForm = proposalForm.useProposalForm;
+let formSpy: ReturnType<typeof vi.spyOn>;
+beforeEach(() => {
+  formSpy = vi.spyOn(proposalForm, 'useProposalForm').mockImplementation((osd) =>
+    realUseProposalForm(osd, {
+      ...proposalForm.getProposalFormDefaults(),
+      ...mockOpenProposal.current
+    })
+  );
+  return () => formSpy.mockRestore();
+});
+const currentForm = () => formSpy.mock.results[formSpy.mock.results.length - 1].value;
 
 // PHT's own effects (specifically the auto-repair one under test) don't depend on the routed
 // page - stub the default '/' route so the test doesn't have to satisfy LandingPage's own
@@ -167,7 +185,8 @@ describe('<PHT />', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockPathname.current = PATH[0];
-    mockApplicationContent2.current = { id: 'prp-123' };
+    mockLocationState.current = null;
+    mockOpenProposal.current = { prslId: 'prp-123' };
     mockApplicationContent5.current = { message: '', level: '', delay: 0 };
   });
 
@@ -209,22 +228,25 @@ describe('<PHT />', () => {
     rerenderPHT();
 
     await waitFor(() => {
-      expect(PutProposal).toHaveBeenCalledWith({}, { id: 'prp-123' }, PROPOSAL_STATUS.DRAFT, {
-        prslId: 'prp-123',
-        cycle: '',
-        title: '',
-        proposalType: { type: null, subTypes: [] },
-        abstract: '',
-        scienceCategory: null,
-        investigators: [],
-        targets: [],
-        targetObservation: [],
-        calibrationStrategy: [],
-        sciencePDF: null,
-        technicalPDF: null,
-        dataProducts: [],
-        observations: []
-      });
+      expect(saveValuesToOda).toHaveBeenCalledWith(
+        {
+          prslId: 'prp-123',
+          cycle: '',
+          title: '',
+          proposalType: { type: null, subTypes: [] },
+          abstract: '',
+          scienceCategory: null,
+          investigators: [],
+          targets: [],
+          targetObservation: [],
+          calibrationStrategy: [],
+          sciencePDF: null,
+          technicalPDF: null,
+          dataProducts: [],
+          observations: []
+        },
+        PROPOSAL_STATUS.DRAFT
+      );
     });
   });
 
@@ -238,55 +260,86 @@ describe('<PHT />', () => {
     rerenderPHT();
 
     await waitFor(() => {
-      expect(PutProposal).toHaveBeenCalledWith({}, { id: 'prp-123' }, PROPOSAL_STATUS.DRAFT, {
-        prslId: 'prp-123',
-        cycle: '',
-        title: '',
-        proposalType: { type: null, subTypes: [] },
-        abstract: '',
-        scienceCategory: null,
-        investigators: [],
-        targets: [],
-        targetObservation: [],
-        calibrationStrategy: [],
-        sciencePDF: null,
-        technicalPDF: null,
-        dataProducts: [],
-        observations: []
-      });
+      expect(saveValuesToOda).toHaveBeenCalledWith(
+        {
+          prslId: 'prp-123',
+          cycle: '',
+          title: '',
+          proposalType: { type: null, subTypes: [] },
+          abstract: '',
+          scienceCategory: null,
+          investigators: [],
+          targets: [],
+          targetObservation: [],
+          calibrationStrategy: [],
+          sciencePDF: null,
+          technicalPDF: null,
+          dataProducts: [],
+          observations: []
+        },
+        PROPOSAL_STATUS.DRAFT
+      );
     });
+    expect(currentForm().getValues()).toEqual(proposalForm.getProposalFormDefaults());
+  });
+
+  test('does not save a draft when going home straight after a submit', async () => {
+    const { rerenderPHT } = renderPHT();
+
+    mockPathname.current = NAV[3];
+    rerenderPHT();
+
+    mockPathname.current = PATH[0];
+    mockLocationState.current = { skipDraftSave: true };
+    rerenderPHT();
+
+    expect(saveValuesToOda).not.toHaveBeenCalled();
+    expect(currentForm().getValues()).toEqual(proposalForm.getProposalFormDefaults());
+  });
+
+  test('closes the proposal without saving when leaving the editor for PMT', async () => {
+    const { rerenderPHT } = renderPHT();
+
+    mockPathname.current = NAV[3];
+    rerenderPHT();
+
+    mockPathname.current = PMT[0];
+    rerenderPHT();
+
+    expect(currentForm().getValues()).toEqual(proposalForm.getProposalFormDefaults());
+    expect(saveValuesToOda).not.toHaveBeenCalled();
+  });
+
+  test('keeps the proposal open when moving between editor pages', () => {
+    const { rerenderPHT } = renderPHT();
+
+    mockPathname.current = PATH[1];
+    rerenderPHT();
+    mockPathname.current = NAV[0];
+    rerenderPHT();
+
+    expect(currentForm().getValues('prslId')).toBe('prp-123');
   });
 
   test.each(['Latest summary before blur', '', 'word '.repeat(251).trim()])(
-    'saves and synchronizes current RHF abstract on navigation without blur: %s',
+    'saves the current RHF abstract on navigation without blur: %s',
     async (abstract) => {
-      const formSpy = vi.spyOn(proposalForm, 'useProposalForm');
-      try {
-        mockApplicationContent2.current = { id: 'prp-123', abstract: 'Stale store summary' };
-        mockPathname.current = NAV[2];
-        const { rerenderPHT } = renderPHT();
-        const form = formSpy.mock.results[formSpy.mock.results.length - 1].value;
-        act(() => {
-          form.setValue('abstract', abstract);
-        });
+      mockOpenProposal.current = { prslId: 'prp-123', abstract: 'Saved summary' };
+      mockPathname.current = NAV[2];
+      const { rerenderPHT } = renderPHT();
+      act(() => {
+        currentForm().setValue('abstract', abstract);
+      });
 
-        mockPathname.current = NAV[1];
-        rerenderPHT();
+      mockPathname.current = NAV[1];
+      rerenderPHT();
 
-        await waitFor(() => {
-          expect(mockUpdateAppContent2).toHaveBeenCalledWith(
-            expect.objectContaining({ id: 'prp-123', abstract })
-          );
-          expect(PutProposal).toHaveBeenCalledWith(
-            {},
-            expect.objectContaining({ abstract: 'Stale store summary' }),
-            PROPOSAL_STATUS.DRAFT,
-            expect.objectContaining({ abstract })
-          );
-        });
-      } finally {
-        formSpy.mockRestore();
-      }
+      await waitFor(() => {
+        expect(saveValuesToOda).toHaveBeenCalledWith(
+          expect.objectContaining({ prslId: 'prp-123', abstract }),
+          PROPOSAL_STATUS.DRAFT
+        );
+      });
     }
   );
 });
@@ -296,7 +349,7 @@ describe('<PHT /> auto-repair for a linked target with no observation', () => {
     vi.clearAllMocks();
     vi.mocked(linkTarget).mockResolvedValue();
     mockProposal.targetObservation = [];
-    mockApplicationContent2.current = mockProposal;
+    mockOpenProposal.current = mockProposal;
   });
 
   it('re-links the target as soon as the proposal loads, regardless of the current page', async () => {
@@ -319,7 +372,7 @@ describe('<PHT /> auto-repair for a linked target with no observation', () => {
   it('does not re-run auto-link when a targetObservation entry already exists', async () => {
     mockProposal.targetObservation = [
       {
-        targetId: 1,
+        targetId: '1',
         observationId: 'obs-1',
         dataProductsSDPId: 'sdp-1',
         sensitivity: { id: 1, title: 'Target 1', state: SENSITIVITY_STATE.DONE }
