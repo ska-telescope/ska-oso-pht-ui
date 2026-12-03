@@ -6,7 +6,7 @@ import GetProposalReviewList from '@services/axios/get/getProposalReviewList/get
 import getPanelDecisionList from '@services/axios/get/getPanelDecisionList/getPanelDecisionList';
 import getProposalsReviewable from '@/services/axios/get/getProposalsReviewable/getProposalsReviewable';
 import Proposal from '@/utils/types/proposal';
-import { FEASIBLE_NO, FOOTER_SPACER, PROPOSAL_STATUS, REVIEW_TYPE } from '@/utils/constants';
+import { FOOTER_SPACER, PROPOSAL_STATUS } from '@/utils/constants';
 import { BANNER_PMT_SPACER } from '@/utils/constants';
 import PageBannerPMT from '@/components/layout/pageBannerPMT/PageBannerPMT';
 import TableReviewDecision from '@/components/table/tableReviewDecision/TableReviewDecision';
@@ -19,6 +19,8 @@ import { getUserId } from '@/utils/aaa/aaaUtils';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import PutPanelDecision from '@/services/axios/put/putPanelDecision/putPanelDecision';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
+import { rankProposals } from '@/utils/rankProposals/rankProposals';
+import { ProposalDecisionType } from '@/utils/types/proposalDecision';
 
 export default function ReviewDecisionListPage() {
   const { t } = useScopedTranslation();
@@ -113,7 +115,7 @@ export default function ReviewDecisionListPage() {
     fetchReviewDecisionData();
   }, [reset]);
 
-  const mergedData = React.useMemo(() => {
+  const mergedData = React.useMemo((): ProposalDecisionType[] => {
     if (
       !Array.isArray(proposals) ||
       proposals.length === 0 ||
@@ -137,57 +139,20 @@ export default function ReviewDecisionListPage() {
     });
   }, [proposals, proposalReviews, reviewDecisions]);
 
-  const rankMap = React.useMemo(() => {
-    const rankMap = [...mergedData]
-      .map((item) => {
-        const filtered = item.reviews?.filter(
-          (r) =>
-            r.reviewType.kind === REVIEW_TYPE.SCIENCE &&
-            (r.reviewType as ScienceReview).excludedFromDecision !== true
-        );
-        const avg = filtered?.length
-          ? filtered.reduce(
-              (sum, r) =>
-                r.reviewType.kind === REVIEW_TYPE.SCIENCE && 'rank' in r.reviewType
-                  ? sum + (r.reviewType as ScienceReview).rank
-                  : sum,
-              0
-            ) / filtered.length
-          : 0;
-        const abandon = item.reviews?.some(
-          (r) =>
-            r.reviewType.kind === REVIEW_TYPE.TECHNICAL &&
-            'isFeasible' in r.reviewType &&
-            r.reviewType.isFeasible === FEASIBLE_NO
-        );
-        return { id: item.id, avg: abandon ? 0 : avg };
-      })
-      .sort((a, b) => b.avg - a.avg)
-      .map((item, index) => ({ ...item, rank: index + 1 }))
-      .reduce(
-        (acc, item) => {
-          acc[Number(item.id)] = item.rank;
-          return acc;
-        },
-        {} as Record<number, number>
-      );
-    return rankMap;
-  }, [mergedData]);
+  const rankedData = React.useMemo(
+    () => rankProposals(mergedData).sort((a, b) => b.score - a.score),
+    [mergedData]
+  );
 
   const filteredData = React.useMemo(() => {
-    return mergedData
-      .filter((item) => {
-        const fieldsToSearch = [item.id, item.title];
-        return fieldsToSearch.some(
-          (field) =>
-            typeof field === 'string' && field.toLowerCase().includes(searchTerm.toLowerCase())
-        );
-      })
-      .map((item) => ({
-        ...item,
-        rank: rankMap[Number(item.id)]
-      }));
-  }, [mergedData, rankMap, searchTerm]);
+    return rankedData.filter((item) => {
+      const fieldsToSearch = [item.id, item.title];
+      return fieldsToSearch.some(
+        (field) =>
+          typeof field === 'string' && field.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    });
+  }, [rankedData, searchTerm]);
 
   const searchEntryField = (testId: string) => (
     <SearchEntry

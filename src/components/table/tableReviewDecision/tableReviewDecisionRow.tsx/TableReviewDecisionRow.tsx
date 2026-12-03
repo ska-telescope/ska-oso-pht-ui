@@ -2,7 +2,6 @@ import { TableRow, TableCell, IconButton, Box, Typography, Collapse } from '@mui
 import { ChevronRight, ExpandMore } from '@mui/icons-material';
 import { DropDown } from '@ska-telescope/ska-gui-components';
 import { useTheme } from '@mui/material/styles';
-import React from 'react';
 import TableTechnicalReviews from '../../tableTechnicalReview/TableTechnicalReviews';
 import SubmitIcon from '@/components/icon/submitIcon/submitIcon';
 import TableScienceReviews from '@/components/table/tableScienceReviews/TableScienceReviews';
@@ -14,19 +13,18 @@ import {
   REVIEW_TYPE
 } from '@/utils/constants';
 import { isReviewerAdminOnly, useInitializeAccessStore } from '@/utils/aaa/aaaUtils';
+import { RankedProposalDecisionType } from '@/utils/types/proposalDecision';
 
 interface TableReviewDecisionRowProps {
-  item: any;
+  item: RankedProposalDecisionType;
   index: number;
   expanded: boolean;
-  toggleRow: (id: number) => void;
+  toggleRow: (id: string) => void;
   expandButtonRef: (el: HTMLButtonElement | null) => void;
   excludeFunction: (detail: any) => void;
   updateDecisionItem: (item: any) => void;
   getReviews: (reviews: any[], reviewType: string) => any[];
   getReviewsReviewed: (reviews: any[]) => any[];
-  calculateScore: (details: any[]) => number;
-  tableLength: number;
   trimText: (text: string, maxLength: number) => string;
   t: any;
 }
@@ -41,8 +39,6 @@ export default function TableReviewDecisionRow({
   updateDecisionItem,
   getReviews,
   getReviewsReviewed,
-  calculateScore,
-  tableLength,
   trimText,
   t
 }: TableReviewDecisionRowProps) {
@@ -55,27 +51,10 @@ export default function TableReviewDecisionRow({
     return str.length ? t(str) : '';
   };
 
-  const hasRecommendation = (el: string) =>
+  const hasRecommendation = (el?: string) =>
     el === RECOMMENDATION[0] || el === RECOMMENDATION[1] || el === RECOMMENDATION[2];
 
   const getOptions = () => RECOMMENDATION.map((e) => ({ label: e, value: e }));
-
-  React.useEffect(() => {
-    if (!item || typeof item.displayRank !== 'number' || !item.decisions) return;
-
-    const newRank = item.displayRank === tableLength ? 0 : item.displayRank;
-
-    if (newRank !== item.decisions.rank) {
-      const updatedItem = {
-        ...item,
-        decisions: {
-          ...item.decisions,
-          rank: newRank
-        }
-      };
-      updateDecisionItem(updatedItem);
-    }
-  }, [item?.displayRank, tableLength]);
 
   const tableActionsCell = () => (
     <TableCell role="gridcell">
@@ -86,11 +65,16 @@ export default function TableReviewDecisionRow({
             !hasRecommendation(item?.decisions?.recommendation) ||
             item?.decisions?.status === RECOMMENDATION_STATUS_DECIDED
           }
-          onClick={() => {
-            const rec = item;
-            rec.decisions.status = RECOMMENDATION_STATUS_DECIDED;
-            updateDecisionItem(rec);
-          }}
+          onClick={() =>
+            updateDecisionItem({
+              ...item,
+              decisions: {
+                ...item.decisions,
+                status: RECOMMENDATION_STATUS_DECIDED,
+                rank: item.decisionRank
+              }
+            })
+          }
           aria-label={`Submit data for ${item.title}`}
           data-testid={`submit-button-${item.id}`}
           toolTip={t('decisionSubmit.help')}
@@ -229,7 +213,7 @@ export default function TableReviewDecisionRow({
         maxWidth: '100%'
       }}
     >
-      <Typography variant="body2">{calculateScore(item.reviews)}</Typography>
+      <Typography variant="body2">{item.score.toFixed(1)}</Typography>
     </TableCell>
   );
 
@@ -249,12 +233,16 @@ export default function TableReviewDecisionRow({
           label={''}
           options={getOptions()}
           required
-          setValue={(val: string) => {
-            const rec = item;
-            rec.decisions.recommendation = val;
-            rec.decisions.status = RECOMMENDATION_STATUS_IN_PROGRESS;
-            updateDecisionItem(rec);
-          }}
+          setValue={(val: string) =>
+            updateDecisionItem({
+              ...item,
+              decisions: {
+                ...item.decisions,
+                recommendation: val,
+                status: RECOMMENDATION_STATUS_IN_PROGRESS
+              }
+            })
+          }
           testId={'recommendationDropdown'}
           value={item?.decisions?.recommendation ?? ''}
         />
