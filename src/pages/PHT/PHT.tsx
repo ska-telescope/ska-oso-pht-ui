@@ -55,6 +55,7 @@ import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import { useHelp } from '@/utils/help/useHelp';
 import { useNotify } from '@/utils/notify/useNotify';
+import { onCalibratorLookupFailed } from '@/models/proposals/calibratorLookupFailures';
 import { linkTarget } from '@/utils/autoLinking/AutoLinking';
 import useAxiosAuthClient from '@/services/axios/axiosAuthClient/axiosAuthClient';
 import useAxiosInterceptor from '@/services/axios/useAxiosInterceptor/useAxiosInterceptor';
@@ -139,6 +140,13 @@ export default function PHT({
   const { notifyError } = useNotify();
   const theme = useTheme();
   const previousPathRef = React.useRef(location.pathname);
+
+  // Calibrator lookups run in the background while the author is on other pages, so a failure is
+  // reported wherever they are
+  const reportCalibratorLookupFailure = React.useEffectEvent(() =>
+    notifyError(t('calibrator.lookupFailed'))
+  );
+  React.useEffect(() => onCalibratorLookupFailed(reportCalibratorLookupFailure), []);
 
   const belowLg = useMediaQuery((theme: any) => theme.breakpoints.down('lg'));
   const REQUIRED_WIDTH = useMediaQuery('(min-width:600px)');

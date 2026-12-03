@@ -7,9 +7,10 @@ import PHT from './PHT';
 import { NAV, PATH, PMT, PROPOSAL_STATUS, SENSITIVITY_STATE } from '@/utils/constants';
 import { saveValuesToOda } from '@/models/proposals/useProposalOda';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
-import { SKAThemeProvider, THEME_LIGHT } from '@ska-telescope/ska-gui-components';
+import { AlertColorTypes, SKAThemeProvider, THEME_LIGHT } from '@ska-telescope/ska-gui-components';
 import { linkTarget } from '@/utils/autoLinking/AutoLinking';
 import * as proposalForm from '@/models/proposals/useProposalForm';
+import { recordCalibratorLookupFailure } from '@/models/proposals/calibratorLookupFailures';
 import { ProposalType } from '@/models/proposals/proposal';
 
 const mockNavigate = vi.fn();
@@ -42,7 +43,7 @@ vi.mock('@utils/storage/store', () => ({
       helpToggle: false,
       helpComponent: vi.fn(),
       helpComponentURL: vi.fn(),
-      updateAppContent5: vi.fn()
+      updateAppContent5: mockUpdateAppContent5
     })
   }
 }));
@@ -113,7 +114,7 @@ const fullProps = {
   setFlatten: noop
 };
 
-const { mockProposal } = vi.hoisted(() => ({
+const { mockProposal, mockUpdateAppContent5 } = vi.hoisted(() => ({
   mockProposal: {
     prslId: 'prp-123',
     scienceCategory: null,
@@ -122,7 +123,8 @@ const { mockProposal } = vi.hoisted(() => ({
     observations: [] as any[],
     targetObservation: [] as any[],
     calibrationStrategy: [] as any[]
-  }
+  },
+  mockUpdateAppContent5: vi.fn()
 }));
 
 const realUseProposalForm = proposalForm.useProposalForm;
@@ -202,6 +204,18 @@ describe('<PHT />', () => {
     renderPHT();
 
     expect(screen.getByText('Test notification message')).toBeInTheDocument();
+  });
+
+  test('shows an error when a calibrator lookup fails, whichever page is open', () => {
+    renderPHT();
+
+    act(() => {
+      recordCalibratorLookupFailure('obs-1');
+    });
+
+    expect(mockUpdateAppContent5).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'calibrator.lookupFailed', level: AlertColorTypes.Error })
+    );
   });
 
   test('auto-saves when navigating between proposal pages', async () => {

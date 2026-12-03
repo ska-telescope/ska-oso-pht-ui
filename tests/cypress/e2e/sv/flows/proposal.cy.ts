@@ -28,7 +28,9 @@ const recordCalibratorLookups = () => {
     const query = new URL(req.url).search;
     const lookup = (outcome: string) => `${started.toISOString()} ${query}: ${outcome}`;
     const index = lookups.push(lookup('no response')) - 1;
-    req.continue((res) => {
+    // Only interested in the response, so if there is an error, leave the entry as "no response".
+    // This can happen in CI when the browser cancels a lookup, which the app itself copes with
+    req.on('after:response', (res) => {
       lookups[index] = lookup(`${res.statusCode} after ${Date.now() - started.getTime()}ms`);
     });
   });

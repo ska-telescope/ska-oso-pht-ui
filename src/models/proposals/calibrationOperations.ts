@@ -5,10 +5,24 @@ import { generateCalibrationId } from '@/utils/helpers';
 import { CalibrationStrategy, Calibrator } from '@/utils/types/calibrationStrategy';
 import type { ObservationInput } from './observations';
 import Target from '@/utils/types/target';
+import {
+  clearCalibratorLookupFailure,
+  isLatestCalibratorLookup,
+  recordCalibratorLookupFailure,
+  startCalibratorLookup
+} from './calibratorLookupFailures';
 
 // Calibration operations: everything that creates or replaces a calibration strategy, including
 // the calibrator lookup. Kept apart from the calibrationStrategy slice so its mappers stay free
 // of service calls.
+
+// Because the first lookups after oso-services startup can fail because the service is still initializing, we wait a short while and retry
+const CALIBRATOR_RETRY_DELAY_MS = 2000;
+
+// If the calibrator needs an integration time, retrying the same request won't help.
+const LOOKUP_NOT_POSSIBLE = 'error.CALIBRATOR_REQUIRES_INTEGRATION_TIME';
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Looks up the calibrators for a target observed by an observation. There are none for a solar
@@ -19,11 +33,38 @@ export const lookupCalibrators = async (
   observation: ObservationInput,
   target: Target
 ): Promise<Calibrator[] | null> => {
+  const lookup = startCalibratorLookup(observation.id);
+  // Only the latest lookup for the observation decides whether its lookup has failed
+  const settle = (failed: boolean) => {
+    if (!isLatestCalibratorLookup(observation.id, lookup)) {
+      return;
+    }
+    if (failed) {
+      recordCalibratorLookupFailure(observation.id);
+    } else {
+      clearCalibratorLookupFailure(observation.id);
+    }
+  };
+
   if (target.kind === REFERENCE_COORDINATE_TYPE_SSO.value) {
+    settle(false);
     return null;
   }
-  const response = await GetCalibratorList(authAxiosClient, observation, target);
-  return typeof response === 'string' ? null : response;
+  let response = await GetCalibratorList(authAxiosClient, observation, target);
+  if (response === LOOKUP_NOT_POSSIBLE) {
+    settle(false);
+    return null;
+  }
+  if (typeof response === 'string') {
+    await wait(CALIBRATOR_RETRY_DELAY_MS);
+    response = await GetCalibratorList(authAxiosClient, observation, target);
+  }
+  if (typeof response === 'string') {
+    settle(true);
+    return null;
+  }
+  settle(false);
+  return response;
 };
 
 /**

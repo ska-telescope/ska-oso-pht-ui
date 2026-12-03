@@ -22,6 +22,7 @@ import HelpShell from '@/components/layout/HelpShell/HelpShell';
 import TargetObservation from '@utils/types/targetObservation.tsx';
 import { useTheme } from '@mui/material/styles';
 import { CalibrationWhen } from '@/generated/models';
+import { useCalibratorLookupFailed } from '@/models/proposals/calibratorLookupFailures';
 
 const GAP = 4;
 const BACK_PAGE = PAGE_CALIBRATION;
@@ -85,6 +86,8 @@ export default function CalibrationEntry({ data }: CalibrationEntryProps) {
 
   const calibrators = calibratorArrayToSet(strategy.calibrators as Calibrator[]);
   const notes = strategy.notes ?? '';
+  const lookupFailed =
+    useCalibratorLookupFailed(strategy.observationIdRef) && !strategy.calibrators;
 
   const setNotes = (value: string) => {
     form.setValue('calibrationStrategy', [{ ...strategy, notes: value }]);
@@ -131,6 +134,7 @@ export default function CalibrationEntry({ data }: CalibrationEntryProps) {
         disabled={true}
         label={t(inLabel)}
         width="100%"
+        errorText={lookupFailed ? t('calibrator.lookupFailed') : ''}
       />
     );
   };
