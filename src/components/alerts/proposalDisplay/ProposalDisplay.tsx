@@ -104,15 +104,9 @@ export default function ProposalDisplay({
   const title = (inValue: string) => {
     return (
       <Box
-        id={'title-box'}
         sx={{
-          pl: 2,
-          pr: 2,
-          width: '100%',
-          maxWidth: '100%',
-          overflowWrap: 'break-word',
-          wordBreak: 'break-word',
-          boxSizing: 'border-box'
+          px: 2,
+          overflowWrap: 'break-word'
         }}
       >
         <Typography
@@ -393,7 +387,6 @@ export default function ProposalDisplay({
   );
 
   const titleContent = () => (
-    <Grid>
       <Grid
         container
         direction="row"
@@ -420,7 +413,6 @@ export default function ProposalDisplay({
           </>
         )}
       </Grid>
-    </Grid>
   );
 
   const observationsContentGrid = () => (
@@ -514,15 +506,7 @@ export default function ProposalDisplay({
       )}
       {proposal !== null && (
         <DialogContent>
-          <Grid
-            container
-            sx={{
-              flexDirection: 'column',
-              p: 2,
-              alignItems: 'space-evenly',
-              justifyContent: 'space-around'
-            }}
-          >
+          < Box sx={{ p: 2 }}>
             {headerContent()}
             {sectionTitle()}
             {abstractContent()}
@@ -534,7 +518,7 @@ export default function ProposalDisplay({
             {observationsContentGrid()}
             {sectionTitle()}
             {investigatorsContentGrid()}
-          </Grid>
+          </Box>
         </DialogContent>
       )}
       {proposal !== null && <DialogActions sx={{ padding: 5 }}>{pageFooter()}</DialogActions>}
