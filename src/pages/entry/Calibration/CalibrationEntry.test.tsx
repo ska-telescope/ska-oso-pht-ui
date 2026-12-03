@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import TestProposalFormProvider from '@/models/proposals/testing/TestProposalFormProvider';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { useFormContext, UseFormReturn } from 'react-hook-form';
 import { ProposalType } from '@/models/proposals/proposal';
@@ -8,6 +8,11 @@ import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CalibrationEntry from './CalibrationEntry';
 import { MemoryRouter } from 'react-router';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
+import {
+  clearCalibratorLookupFailure,
+  recordCalibratorLookupFailure,
+  resetCalibratorLookupFailures
+} from '@/models/proposals/calibratorLookupFailures';
 
 // ----------------------
 // MOCKS
@@ -164,5 +169,51 @@ describe('CalibrationEntry', () => {
     expect(within(screen.getByTestId('commentId')).getByRole('textbox')).toHaveValue(
       'Kept comment'
     );
+  });
+
+  describe('when the calibrator lookup failed', () => {
+    beforeEach(() => {
+      resetCalibratorLookupFailures();
+    });
+
+    const withoutCalibrators = () => {
+      const [strategy] = formProbe.getValues('calibrationStrategy');
+      formProbe.setValue('calibrationStrategy', [{ ...strategy, calibrators: null }]);
+    };
+
+    it('shows an error on the calibrator fields', () => {
+      wrapper(<CalibrationEntry />);
+
+      act(() => {
+        withoutCalibrators();
+        recordCalibratorLookupFailure('obs-1');
+      });
+
+      expect(screen.getAllByText('calibrator.lookupFailed')).toHaveLength(2);
+    });
+
+    it('shows no error once the calibrators have been found', () => {
+      wrapper(<CalibrationEntry />);
+
+      act(() => {
+        withoutCalibrators();
+        recordCalibratorLookupFailure('obs-1');
+      });
+      act(() => {
+        clearCalibratorLookupFailure('obs-1');
+      });
+
+      expect(screen.queryByText('calibrator.lookupFailed')).not.toBeInTheDocument();
+    });
+
+    it('shows no error while the calibration still has the calibrators found before', () => {
+      wrapper(<CalibrationEntry />);
+
+      act(() => {
+        recordCalibratorLookupFailure('obs-1');
+      });
+
+      expect(screen.queryByText('calibrator.lookupFailed')).not.toBeInTheDocument();
+    });
   });
 });

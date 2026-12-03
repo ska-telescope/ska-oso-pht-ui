@@ -7,9 +7,10 @@ import PHT from './PHT';
 import { NAV, PATH, PROPOSAL_STATUS, SENSITIVITY_STATE } from '@/utils/constants';
 import PutProposal from '@/services/axios/put/putProposal/putProposal';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
-import { SKAThemeProvider, THEME_LIGHT } from '@ska-telescope/ska-gui-components';
+import { AlertColorTypes, SKAThemeProvider, THEME_LIGHT } from '@ska-telescope/ska-gui-components';
 import { linkTarget } from '@/utils/autoLinking/AutoLinking';
 import * as proposalForm from '@/models/proposals/useProposalForm';
+import { recordCalibratorLookupFailure } from '@/models/proposals/calibratorLookupFailures';
 
 const mockNavigate = vi.fn();
 const mockSetHelp = vi.fn();
@@ -42,7 +43,7 @@ vi.mock('@utils/storage/store', () => ({
       helpComponent: vi.fn(),
       helpComponentURL: vi.fn(),
       updateAppContent2: mockUpdateAppContent2,
-      updateAppContent5: vi.fn()
+      updateAppContent5: mockUpdateAppContent5
     })
   }
 }));
@@ -107,7 +108,7 @@ const fullProps = {
   setFlatten: noop
 };
 
-const { mockProposal, mockUpdateAppContent2 } = vi.hoisted(() => ({
+const { mockProposal, mockUpdateAppContent2, mockUpdateAppContent5 } = vi.hoisted(() => ({
   mockProposal: {
     id: 'prp-123',
     scienceCategory: null,
@@ -117,7 +118,8 @@ const { mockProposal, mockUpdateAppContent2 } = vi.hoisted(() => ({
     targetObservation: [] as any[],
     calibrationStrategy: [] as any[]
   },
-  mockUpdateAppContent2: vi.fn()
+  mockUpdateAppContent2: vi.fn(),
+  mockUpdateAppContent5: vi.fn()
 }));
 
 // PHT's own effects (specifically the auto-repair one under test) don't depend on the routed
@@ -183,6 +185,18 @@ describe('<PHT />', () => {
     renderPHT();
 
     expect(screen.getByText('Test notification message')).toBeInTheDocument();
+  });
+
+  test('shows an error when a calibrator lookup fails, whichever page is open', () => {
+    renderPHT();
+
+    act(() => {
+      recordCalibratorLookupFailure('obs-1');
+    });
+
+    expect(mockUpdateAppContent5).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'calibrator.lookupFailed', level: AlertColorTypes.Error })
+    );
   });
 
   test('auto-saves when navigating between proposal pages', async () => {
