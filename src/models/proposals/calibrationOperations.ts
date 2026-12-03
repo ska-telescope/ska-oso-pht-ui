@@ -28,12 +28,19 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * Looks up the calibrators for a target observed by an observation. There are none for a solar
  * system object, or when the lookup fails.
  */
-export const lookupCalibrators = async (
+export const lookupCalibrators = (
+  authAxiosClient: AxiosAuthClient,
+  observation: ObservationInput,
+  target: Target
+): Promise<Calibrator[] | null> =>
+  runLookup(startCalibratorLookup(observation.id, target.id), authAxiosClient, observation, target);
+
+const runLookup = async (
+  lookup: number,
   authAxiosClient: AxiosAuthClient,
   observation: ObservationInput,
   target: Target
 ): Promise<Calibrator[] | null> => {
-  const lookup = startCalibratorLookup(observation.id, target.id);
   // Only the latest lookup for the observation decides whether its lookup has failed
   const settle = (failed: boolean) => {
     if (!isLatestCalibratorLookup(observation.id, lookup)) {
@@ -67,28 +74,48 @@ export const lookupCalibrators = async (
   return response;
 };
 
+type StrategyRequestType = {
+  observation: ObservationInput;
+  target: Target;
+  notes?: string | null;
+};
+
+const newStrategy = (
+  observation: ObservationInput,
+  calibrators: Calibrator[] | null,
+  notes: string | null = null
+): CalibrationStrategy => ({
+  observatoryDefined: true,
+  id: generateCalibrationId(),
+  observationIdRef: observation.id,
+  calibrators,
+  notes
+});
+
 /**
  * A new observatory-defined calibration strategy for an observation of a target, with its
  * calibrators looked up.
  */
 export const buildCalibrationStrategy = async (
   authAxiosClient: AxiosAuthClient,
-  {
-    observation,
-    target,
-    notes = null
-  }: {
-    observation: ObservationInput;
-    target: Target;
-    notes?: string | null;
-  }
-): Promise<CalibrationStrategy> => ({
-  observatoryDefined: true,
-  id: generateCalibrationId(),
-  observationIdRef: observation.id,
-  calibrators: await lookupCalibrators(authAxiosClient, observation, target),
-  notes
-});
+  { observation, target, notes }: StrategyRequestType
+): Promise<CalibrationStrategy> =>
+  newStrategy(observation, await lookupCalibrators(authAxiosClient, observation, target), notes);
+
+/**
+ * As buildCalibrationStrategy, but none when a newer lookup for the observation has started
+ * meanwhile: its strategy would replace a more recent one.
+ */
+export const buildCurrentCalibrationStrategy = async (
+  authAxiosClient: AxiosAuthClient,
+  { observation, target, notes }: StrategyRequestType
+): Promise<CalibrationStrategy | null> => {
+  const lookup = startCalibratorLookup(observation.id, target.id);
+  const calibrators = await runLookup(lookup, authAxiosClient, observation, target);
+  return isLatestCalibratorLookup(observation.id, lookup)
+    ? newStrategy(observation, calibrators, notes)
+    : null;
+};
 
 /**
  * The strategies with the one for the given strategy's observation replaced by it. The notes

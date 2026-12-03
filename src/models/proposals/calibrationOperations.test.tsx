@@ -10,6 +10,7 @@ import { newSvObservation, OBSERVING_MODE } from './observations';
 import { mockCalibration } from '@/utils/autoLinking/mockCalibration';
 import {
   buildCalibrationStrategy,
+  buildCurrentCalibrationStrategy,
   calibrationNotesFor,
   lookupCalibrators,
   withCalibrationFor
@@ -86,6 +87,35 @@ describe('buildCalibrationStrategy', () => {
     vi.useRealTimers();
 
     expect(calibration.calibrators).toBeNull();
+  });
+});
+
+describe('buildCurrentCalibrationStrategy', () => {
+  const build = () =>
+    buildCurrentCalibrationStrategy(client, {
+      observation: mockObservation,
+      target: mockTarget as Target
+    });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(helpers, 'generateCalibrationId').mockReturnValue('cal-0000000');
+  });
+
+  test('builds the strategy while its lookup is the latest for the observation', async () => {
+    authClient.post.mockResolvedValue({ data: MockCalibratorBackendList });
+
+    expect(await build()).toEqual(mockCalibration);
+  });
+
+  test('builds none when a newer lookup for the observation has started meanwhile', async () => {
+    authClient.post.mockResolvedValue({ data: MockCalibratorBackendList });
+
+    const older = build();
+    const newer = build();
+
+    expect(await older).toBeNull();
+    expect(await newer).toEqual(mockCalibration);
   });
 });
 
