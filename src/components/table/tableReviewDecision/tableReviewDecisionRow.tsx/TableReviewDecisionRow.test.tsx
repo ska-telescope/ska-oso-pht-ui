@@ -189,6 +189,22 @@ describe('TableReviewDecisionRow', () => {
       expect(submitButton()).toBeEnabled();
       expect(save).toHaveBeenCalledTimes(1);
     });
+
+    it('shows a submitted decision as decided, allowing no other choice, before it is refreshed', async () => {
+      let finishSave: () => void = () => {};
+      const save = vi.fn<(item: unknown) => Promise<void>>(
+        () => new Promise((resolve) => (finishSave = resolve))
+      );
+      renderRow(decisionInProgress, save);
+
+      fireEvent.click(submitButton());
+
+      expect(screen.getByRole('combobox')).toHaveAttribute('aria-disabled', 'true');
+      await act(async () => finishSave());
+      expect(screen.getByText(RECOMMENDATION_STATUS_DECIDED)).toBeInTheDocument();
+      expect(screen.getByRole('combobox')).toHaveAttribute('aria-disabled', 'true');
+      expect(submitButton()).toBeDisabled();
+    });
   });
 
   it('does not save anything until the decision is submitted', () => {

@@ -71,13 +71,19 @@ export default function ReviewDecisionListPage() {
     if ('error' in response) {
       notifyError(response.error, AlertColorTypes.Error);
     } else {
-      fetchReviewDecisionData();
       notifySuccess(t('addReview.success'), AlertColorTypes.Success);
     }
+    // Refreshed even when the save failed, so the table shows what was actually saved
+    fetchReviewDecisionData();
   };
 
+  // Refreshes can finish out of order, and an older one would bring back decisions since replaced
+  const latestRefreshRef = React.useRef(0);
   const fetchReviewDecisionData = async () => {
+    latestRefreshRef.current += 1;
+    const refresh = latestRefreshRef.current;
     const response = await getPanelDecisionList(authClient, osdCycleId);
+    if (refresh !== latestRefreshRef.current) return;
     if (typeof response === 'string') {
       notifyError(response);
     } else {

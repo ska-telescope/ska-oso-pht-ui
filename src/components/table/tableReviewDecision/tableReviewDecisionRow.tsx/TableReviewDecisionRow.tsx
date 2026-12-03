@@ -52,13 +52,24 @@ export default function TableReviewDecisionRow({
   const theme = useTheme();
   useInitializeAccessStore();
 
-  // A recommendation is saved and the decisions are then refreshed, so until they arrive the
-  // one chosen here is used: otherwise Submit would decide the recommendation it replaced
+  // A decision is saved and the decisions are then refreshed, so until they arrive the one
+  // saved here is used: otherwise Submit would decide the recommendation it replaced, and the
+  // recommendation could still be changed once it is submitted
   const [chosen, setChosen] = useState<ChosenDecisionType>();
   const decisions = chosen && chosen.basedOn === item.decisions ? chosen.decisions : item.decisions;
-  // Saves don't wait for each other, so while a recommendation is saved nothing else is: a later
-  // submission could otherwise be undone by it finishing last
+  // Saves don't wait for each other, so while one is made no other is: the earlier one could
+  // otherwise finish last and undo the later one
   const [saving, setSaving] = useState(false);
+
+  const saveDecisions = async (updated: Partial<PanelDecision>) => {
+    setChosen({ basedOn: item.decisions, decisions: updated });
+    setSaving(true);
+    try {
+      await updateDecisionItem({ ...item, decisions: updated });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const getFeasibility = () => {
     const reviews = getReviews(item.reviews, REVIEW_TYPE.TECHNICAL);
@@ -82,13 +93,10 @@ export default function TableReviewDecisionRow({
             decisions?.status === RECOMMENDATION_STATUS_DECIDED
           }
           onClick={() =>
-            updateDecisionItem({
-              ...item,
-              decisions: {
-                ...decisions,
-                status: RECOMMENDATION_STATUS_DECIDED,
-                rank: item.decisionRank
-              }
+            saveDecisions({
+              ...decisions,
+              status: RECOMMENDATION_STATUS_DECIDED,
+              rank: item.decisionRank
             })
           }
           aria-label={`Submit data for ${item.title}`}
@@ -249,20 +257,13 @@ export default function TableReviewDecisionRow({
           label={''}
           options={getOptions()}
           required
-          setValue={async (val: string) => {
-            const updated = {
+          setValue={(val: string) =>
+            saveDecisions({
               ...decisions,
               recommendation: val,
               status: RECOMMENDATION_STATUS_IN_PROGRESS
-            };
-            setChosen({ basedOn: item.decisions, decisions: updated });
-            setSaving(true);
-            try {
-              await updateDecisionItem({ ...item, decisions: updated });
-            } finally {
-              setSaving(false);
-            }
-          }}
+            })
+          }
           testId={'recommendationDropdown'}
           value={decisions?.recommendation ?? ''}
         />
