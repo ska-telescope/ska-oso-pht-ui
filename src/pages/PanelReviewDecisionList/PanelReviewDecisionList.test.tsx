@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { StoreProvider } from '@utils/storage/store';
@@ -40,6 +40,10 @@ const wrapper = (component: React.ReactElement) => {
 };
 
 describe('<ReviewDecisionListPage />', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   test('renders correctly', () => {
     wrapper(<ReviewDecisionListPage />);
   });
@@ -161,7 +165,7 @@ describe('<ReviewDecisionListPage />', () => {
     expect(submit()).toBeEnabled();
   });
 
-  test('keeps a saved recommendation and blocks submitting it when the refresh after it fails', async () => {
+  test('keeps a saved recommendation, blocking submitting it, until a failed refresh after it is retried', async () => {
     wrapper(<ReviewDecisionListPage />);
     await waitFor(() => expect(screen.getAllByTestId(/^row-/)).toHaveLength(3));
     const row = (id: string) => within(screen.getByTestId(`row-${id}`));
@@ -202,19 +206,46 @@ describe('<ReviewDecisionListPage />', () => {
       ])
     );
     // Then the save finishes, but the refresh after it fails
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     await act(async () => finishSave({} as SaveResponseType));
     await refreshesStarted(2);
 
     expect(row('prsl-high').getByRole('combobox')).toHaveTextContent(RECOMMENDATION[0]);
     expect(highSubmit()).toBeDisabled();
 
-    // A later refresh that succeeds establishes the saved recommendation
+    // The refresh is retried, and the retry establishes the saved recommendation
     vi.mocked(getPanelDecisionList).mockImplementationOnce(async () => [
       decision('prsl-high', RECOMMENDATION[0]),
-      decision('prsl-low', RECOMMENDATION[2])
+      decision('prsl-low', RECOMMENDATION[1])
     ]);
-    choose('prsl-low', RECOMMENDATION[2]);
-    await waitFor(() => expect(highSubmit()).toBeEnabled());
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(getPanelDecisionList).toHaveBeenCalledTimes(refreshesBefore + 3);
+    expect(highSubmit()).toBeEnabled();
     expect(row('prsl-high').getByRole('combobox')).toHaveTextContent(RECOMMENDATION[0]);
+  });
+
+  test('retries a failed refresh only a few times, blocking submitting until one succeeds', async () => {
+    wrapper(<ReviewDecisionListPage />);
+    await waitFor(() => expect(screen.getAllByTestId(/^row-/)).toHaveLength(3));
+    const row = within(screen.getByTestId('row-prsl-high'));
+    const submit = () => row.getByRole('button', { name: 'decisionSubmit.help' });
+    const refreshesBefore = vi.mocked(getPanelDecisionList).mock.calls.length;
+    const failedRefresh = async () => 'refresh failed';
+    vi.mocked(getPanelDecisionList)
+      .mockImplementationOnce(failedRefresh)
+      .mockImplementationOnce(failedRefresh)
+      .mockImplementationOnce(failedRefresh)
+      .mockImplementationOnce(failedRefresh);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+
+    fireEvent.mouseDown(row.getByRole('combobox'));
+    fireEvent.click(screen.getByRole('option', { name: RECOMMENDATION[0] }));
+    await waitFor(() => expect(PutPanelDecision).toHaveBeenCalled());
+    await act(() => vi.advanceTimersByTimeAsync(60000));
+
+    // The refresh and its three retries
+    expect(getPanelDecisionList).toHaveBeenCalledTimes(refreshesBefore + 4);
+    expect(row.getByRole('combobox')).toHaveTextContent(RECOMMENDATION[0]);
+    expect(submit()).toBeDisabled();
   });
 });

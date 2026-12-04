@@ -22,6 +22,9 @@ import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import { rankProposals } from '@/utils/rankProposals/rankProposals';
 import { ProposalDecisionType } from '@/utils/types/proposalDecision';
 
+// How long to wait before each retry of a refresh of the decisions that fails
+const REFRESH_RETRY_DELAYS_MS = [1000, 2000, 4000];
+
 export default function ReviewDecisionListPage() {
   const { t } = useScopedTranslation();
   const { notifyError, notifySuccess } = useNotify();
@@ -81,23 +84,30 @@ export default function ReviewDecisionListPage() {
 
   // Refreshes can finish out of order, and an older one would bring back decisions since replaced,
   // so only the latest is shown. refreshShown is the number of the refresh shown: one that fails
-  // shows nothing, so a row waiting for it keeps waiting until a later one succeeds.
+  // shows nothing, so a row waiting for it keeps waiting, with Submit blocked, until one succeeds.
+  // A failed refresh is therefore tried again a few times, unless a newer one has started, so
+  // the row isn't left waiting for the user to change something.
   const refreshCountRef = React.useRef(0);
   const [refreshShown, setRefreshShown] = React.useState(0);
   const fetchReviewDecisionData = (): number => {
     refreshCountRef.current += 1;
     const refresh = refreshCountRef.current;
-    const show = async () => {
+    const isLatest = () => refresh === refreshCountRef.current;
+    const show = async (retryDelays: number[]): Promise<void> => {
       const response = await getPanelDecisionList(authClient, osdCycleId);
-      if (refresh !== refreshCountRef.current) return;
-      if (typeof response === 'string') {
-        notifyError(response);
-      } else {
+      if (!isLatest()) return;
+      if (typeof response !== 'string') {
         setReviewDecisions(response);
         setRefreshShown(refresh);
+      } else if (retryDelays.length === 0) {
+        notifyError(response);
+      } else {
+        const [delay, ...laterDelays] = retryDelays;
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        if (isLatest()) await show(laterDelays);
       }
     };
-    show();
+    show(REFRESH_RETRY_DELAYS_MS);
     return refresh;
   };
 
