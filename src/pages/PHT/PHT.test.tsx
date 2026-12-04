@@ -10,7 +10,7 @@ import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
 import { AlertColorTypes, SKAThemeProvider, THEME_LIGHT } from '@ska-telescope/ska-gui-components';
 import { linkTarget } from '@/utils/autoLinking/AutoLinking';
 import * as proposalForm from '@/models/proposals/useProposalForm';
-import { recordCalibratorLookupFailure } from '@/models/proposals/calibratorLookupFailures';
+import { reportCalibratorLookupFailure } from '@/models/proposals/calibratorLookupFailures';
 import { newSvObservation, OBSERVING_MODE } from '@/models/proposals/observations';
 import { ProposalType } from '@/models/proposals/proposal';
 
@@ -217,7 +217,7 @@ describe('<PHT />', () => {
 
     const failLookup = () =>
       act(() => {
-        recordCalibratorLookupFailure('obs-1', 'tgt-1');
+        reportCalibratorLookupFailure({ observationId: 'obs-1', targetId: 'tgt-1' });
       });
 
     test('shows an error, whichever page is open', () => {

@@ -14,10 +14,6 @@ import SensCalcModalMultiple from '@/components/alerts/sensCalcModal/multiple/Se
 import { getProposalFormDefaults } from '@/models/proposals/useProposalForm';
 import { newSvObservation, OBSERVING_MODE } from '@/models/proposals/observations';
 import { DATA_PRODUCT_KIND, newDataProduct } from '@/models/proposals/dataProducts';
-import {
-  isLatestCalibratorLookup,
-  startCalibratorLookup
-} from '@/models/proposals/calibratorLookupFailures';
 
 vi.mock('@ska-telescope/ska-login-page', () => ({ isLoggedIn: () => true }));
 vi.mock('@services/axios/get/getCalibratorList/getCalibratorList', () => ({
@@ -151,31 +147,6 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
     expect(formProbe.getValues('calibrationStrategy')).toEqual([]);
   });
 
-  test("ignores the observation's pending calibrator lookup once its last target is unlinked", async () => {
-    renderLinking();
-    await selectObservationAndTickTarget();
-    await waitFor(() => expect(formProbe.getValues('calibrationStrategy')).toHaveLength(1));
-    const pendingLookup = startCalibratorLookup('obs-1', 't1');
-
-    fireEvent.click(within(await screen.findByTestId('linkedTickBox')).getByRole('checkbox'));
-
-    await waitFor(() => expect(formProbe.getValues('targetObservation')).toEqual([]));
-    expect(isLatestCalibratorLookup('obs-1', pendingLookup)).toBe(false);
-  });
-
-  test('keeps the pending lookup for a target being linked when the last target is unlinked', async () => {
-    renderLinking();
-    await selectObservationAndTickTarget();
-    await waitFor(() => expect(formProbe.getValues('calibrationStrategy')).toHaveLength(1));
-    // A target is only linked once its lookup finishes, so this one is not linked yet
-    const lookupForNewTarget = startCalibratorLookup('obs-1', 't2');
-
-    fireEvent.click(within(await screen.findByTestId('linkedTickBox')).getByRole('checkbox'));
-
-    await waitFor(() => expect(formProbe.getValues('targetObservation')).toEqual([]));
-    expect(isLatestCalibratorLookup('obs-1', lookupForNewTarget)).toBe(true);
-  });
-
   test('leaves the calibration of other observations alone when linking and unlinking', async () => {
     renderLinking();
     const otherStrategy = {
@@ -288,53 +259,6 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
     await act(async () => resolveCalibrators([{ name: 'calibrator for M3' }] as never));
 
     expect(formProbe.getValues('calibrationStrategy')).toEqual([calibrationForM4]);
-  });
-
-  test('keeps the calibration of the latest lookup for a target when an older one finishes later', async () => {
-    renderLinking();
-    await selectObservationAndTickTarget();
-    await waitFor(() => expect(formProbe.getValues('calibrationStrategy')).toHaveLength(1));
-    const [firstTarget] = formProbe.getValues('targets');
-    act(() => {
-      formProbe.setValue('targets', [
-        firstTarget,
-        { ...firstTarget, id: 't2', name: 'M3' },
-        { ...firstTarget, id: 't3', name: 'M4' }
-      ]);
-      formProbe.setValue('targetObservation', [
-        ...formProbe.getValues('targetObservation'),
-        { observationId: 'obs-1', targetId: 't2', dataProductsSDPId: 'sdp-1' },
-        { observationId: 'obs-1', targetId: 't3', dataProductsSDPId: 'sdp-1' }
-      ]);
-    });
-    type CalibratorListType = Awaited<ReturnType<typeof GetCalibratorList>>;
-    const resolvers: ((value: CalibratorListType) => void)[] = [];
-    const pendingLookup = () =>
-      new Promise<CalibratorListType>((resolve) => resolvers.push(resolve));
-    vi.mocked(GetCalibratorList)
-      .mockImplementationOnce(pendingLookup)
-      .mockImplementationOnce(pendingLookup);
-
-    // Unlinking M2 and then M4 looks the calibrators up for M3 twice
-    const tickBox = async (index: number) =>
-      within((await screen.findAllByTestId('linkedTickBox'))[index]).getByRole('checkbox');
-    fireEvent.click(await tickBox(0));
-    await waitFor(() => expect(resolvers).toHaveLength(1));
-    fireEvent.click(await tickBox(2));
-    await waitFor(() => expect(resolvers).toHaveLength(2));
-
-    const newer = [{ name: 'newer calibrator for M3' }];
-    await act(async () => resolvers[1](newer as never));
-    await waitFor(() =>
-      expect(formProbe.getValues('calibrationStrategy')).toEqual([
-        expect.objectContaining({ calibrators: newer })
-      ])
-    );
-    await act(async () => resolvers[0]([{ name: 'older calibrator for M3' }] as never));
-
-    expect(formProbe.getValues('calibrationStrategy')).toEqual([
-      expect.objectContaining({ calibrators: newer })
-    ]);
   });
 
   test('keeps calibration notes edited while the calibrators are looked up on unlinking', async () => {

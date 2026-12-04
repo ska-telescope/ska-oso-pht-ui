@@ -7,11 +7,9 @@ import { ProposalType } from '@/models/proposals/proposal';
 import { getFormCalibration, getFormLinks, getFormTargets } from '@/models/proposals/formSlices';
 import {
   buildCalibrationStrategy,
-  buildCurrentCalibrationStrategy,
   calibrationNotesFor,
   withCalibrationFor
 } from '@/models/proposals/calibrationOperations';
-import { cancelCalibratorLookup } from '@/models/proposals/calibratorLookupFailures';
 import useAxiosAuthClient from '@services/axios/axiosAuthClient/axiosAuthClient.ts';
 import {
   AlertColorTypes,
@@ -180,7 +178,6 @@ export default function LinkingPage() {
 
     const remainingTarget = linkedTargetFor(observationId);
     if (!remainingTarget) {
-      cancelCalibratorLookup(observationId, target.id);
       form.setValue(
         'calibrationStrategy',
         getCalibration().filter((item) => item.observationIdRef !== observationId)
@@ -190,14 +187,14 @@ export default function LinkingPage() {
 
     const observation = form.getValues('observations').find((o) => o.id === observationId);
     if (!observation) return;
-    const calibration = await buildCurrentCalibrationStrategy(authAxiosClient, {
+    const calibration = await buildCalibrationStrategy(authAxiosClient, {
       observation,
       target: remainingTarget,
       notes: calibrationNotesFor(getCalibration(), observationId)
     });
-    // The lookup takes time, so the strategy is only replaced while it is the latest for the
-    // observation and its target is still linked: otherwise it could replace a newer calibration
-    if (calibration && isLinked(observationId, remainingTarget.id)) {
+    // The lookup takes time, so the strategy is only replaced while the target it was looked up
+    // for is still linked: another target linked since has its own, newer calibration
+    if (isLinked(observationId, remainingTarget.id)) {
       form.setValue('calibrationStrategy', withCalibrationFor(getCalibration(), calibration));
     }
   };

@@ -6,7 +6,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 UNRELEASED
 ----------
-* Added: A failed calibrator lookup is retried once. If the retry fails too, an error toast is shown and the Calibration page says the calibrators could not be looked up.
+* Added: A failed calibrator lookup is retried once. If the retry fails too, an error toast is shown while the proposal is still open.
 * Changed: e2e test auth moved into the test framework; Indigo token renewal uses a new `auth-callback.html` page (register `<app URL>auth-callback.html` as an Indigo redirect URI)
 * Added: Indigo smoke tests, a REQUEST_TIMEOUT_MS setting (default 20s, 60s for CI e2e deployments), and --clean-db for local e2e runs
 * Changed: CI runs the e2e tests as parallel jobs
