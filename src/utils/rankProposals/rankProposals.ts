@@ -32,6 +32,27 @@ export function rankProposals<T extends RankableProposal>(proposals: T[]): Ranke
     score: calculateScore(proposal.reviews)
   }));
 
+  // TODO: still TBC if infeasible proposals should be ranked last. If they should, add the
+  // following (and import FEASIBLE_NO from '@/utils/constants'), so they follow every feasible
+  // proposal, keep their own scores and never tie with a feasible one:
+  //
+  //   const isInfeasible = (proposal: RankableProposal) =>
+  //     (proposal.reviews ?? []).some(
+  //       (review) =>
+  //         review?.reviewType?.kind === REVIEW_TYPE.TECHNICAL &&
+  //         review?.reviewType?.isFeasible === FEASIBLE_NO
+  //     );
+  //   let lastInfeasible = false;
+  //
+  // and in the chain below sort and start a new rank with:
+  //
+  //   .sort((a, b) => Number(isInfeasible(a)) - Number(isInfeasible(b)) || b.score - a.score)
+  //
+  //   if (proposal.score !== lastScore || isInfeasible(proposal) !== lastInfeasible) {
+  //     rank = index + 1;
+  //     lastScore = proposal.score;
+  //     lastInfeasible = isInfeasible(proposal);
+  //   }
   const ranks = new Map<T['id'], number>();
   let rank = 0;
   let lastScore: number | null = null;
