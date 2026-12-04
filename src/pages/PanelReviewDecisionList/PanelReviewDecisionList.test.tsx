@@ -160,4 +160,61 @@ describe('<ReviewDecisionListPage />', () => {
     );
     expect(submit()).toBeEnabled();
   });
+
+  test('keeps a saved recommendation and blocks submitting it when the refresh after it fails', async () => {
+    wrapper(<ReviewDecisionListPage />);
+    await waitFor(() => expect(screen.getAllByTestId(/^row-/)).toHaveLength(3));
+    const row = (id: string) => within(screen.getByTestId(`row-${id}`));
+    type DecisionListType = Awaited<ReturnType<typeof getPanelDecisionList>>;
+    let finishOtherRefresh: (decisions: DecisionListType) => void = () => {};
+    vi.mocked(getPanelDecisionList)
+      .mockImplementationOnce(() => new Promise((resolve) => (finishOtherRefresh = resolve)))
+      .mockImplementationOnce(async () => 'refresh failed');
+    const choose = (id: string, recommendation: string) => {
+      fireEvent.mouseDown(row(id).getByRole('combobox'));
+      fireEvent.click(screen.getByRole('option', { name: recommendation }));
+    };
+    const decision = (proposalId: string, recommendation: string) =>
+      ({
+        ...decisionFor(proposalId),
+        recommendation,
+        status: RECOMMENDATION_STATUS_IN_PROGRESS
+      }) as PanelDecision;
+    const highSubmit = () => row('prsl-high').getByRole('button', { name: 'decisionSubmit.help' });
+    const refreshesBefore = vi.mocked(getPanelDecisionList).mock.calls.length;
+    const refreshesStarted = (count: number) =>
+      waitFor(() => expect(getPanelDecisionList).toHaveBeenCalledTimes(refreshesBefore + count));
+
+    // The low proposal's choice is saved, and its refresh starts
+    choose('prsl-low', RECOMMENDATION[1]);
+    await refreshesStarted(1);
+    // The high proposal's choice is being saved while that refresh brings an older recommendation
+    type SaveResponseType = Awaited<ReturnType<typeof PutPanelDecision>>;
+    let finishSave: (response: SaveResponseType) => void = () => {};
+    vi.mocked(PutPanelDecision).mockImplementationOnce(
+      () => new Promise((resolve) => (finishSave = resolve))
+    );
+    choose('prsl-high', RECOMMENDATION[0]);
+    await act(async () =>
+      finishOtherRefresh([
+        decision('prsl-high', RECOMMENDATION[2]),
+        decision('prsl-low', RECOMMENDATION[1])
+      ])
+    );
+    // Then the save finishes, but the refresh after it fails
+    await act(async () => finishSave({} as SaveResponseType));
+    await refreshesStarted(2);
+
+    expect(row('prsl-high').getByRole('combobox')).toHaveTextContent(RECOMMENDATION[0]);
+    expect(highSubmit()).toBeDisabled();
+
+    // A later refresh that succeeds establishes the saved recommendation
+    vi.mocked(getPanelDecisionList).mockImplementationOnce(async () => [
+      decision('prsl-high', RECOMMENDATION[0]),
+      decision('prsl-low', RECOMMENDATION[2])
+    ]);
+    choose('prsl-low', RECOMMENDATION[2]);
+    await waitFor(() => expect(highSubmit()).toBeEnabled());
+    expect(row('prsl-high').getByRole('combobox')).toHaveTextContent(RECOMMENDATION[0]);
+  });
 });

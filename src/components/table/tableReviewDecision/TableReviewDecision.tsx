@@ -11,13 +11,15 @@ import { RankedProposalDecisionType } from '@/utils/types/proposalDecision';
 interface TableReviewDecisionProps {
   data: RankedProposalDecisionType[];
   excludeFunction: (detail: any) => void;
-  updateFunction: (item: any) => Promise<void> | void;
+  updateFunction: (item: any) => Promise<number | void> | void;
+  refreshShown?: number;
 }
 
 export default function TableReviewDecision({
   data,
   excludeFunction,
-  updateFunction
+  updateFunction,
+  refreshShown = 0
 }: TableReviewDecisionProps) {
   const { t } = useScopedTranslation();
 
@@ -57,6 +59,7 @@ export default function TableReviewDecision({
               expandButtonRef={(el) => (expandButtonsRef.current[item.id] = el)}
               excludeFunction={excludeFunction}
               updateDecisionItem={updateFunction}
+              refreshShown={refreshShown}
               getReviews={getReviews}
               getReviewsReviewed={getReviewsReviewed}
               trimText={trimText}

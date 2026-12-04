@@ -118,20 +118,21 @@ describe('TableReviewDecisionRow', () => {
   describe('when a recommendation is chosen', () => {
     const renderRow = (
       decisions: PanelDecision,
-      updateDecisionItem = vi.fn<(item: unknown) => Promise<void>>(async () => {})
+      updateDecisionItem = vi.fn<(item: unknown) => Promise<number | void>>(async () => {})
     ) => {
-      const row = (item: typeof mockItem) => (
+      const row = (item: typeof mockItem, refreshShown = 1) => (
         <StoreProvider>
           <TableReviewDecisionRow
             {...defaultProps}
             item={item}
             updateDecisionItem={updateDecisionItem}
+            refreshShown={refreshShown}
           />
         </StoreProvider>
       );
       const { rerender } = render(row({ ...mockItem, decisions }));
-      const refresh = (refreshed: PanelDecision) =>
-        rerender(row({ ...mockItem, decisions: refreshed }));
+      const refresh = (refreshed: PanelDecision, refreshShown?: number) =>
+        rerender(row({ ...mockItem, decisions: refreshed }, refreshShown));
       return { updateDecisionItem, refresh };
     };
     const submitButton = () => screen.getByRole('button', { name: 'decisionSubmit.help' });
@@ -213,6 +214,22 @@ describe('TableReviewDecisionRow', () => {
           })
         })
       );
+    });
+
+    it('keeps the saved recommendation, and blocks submitting, until the refresh after it is shown', async () => {
+      // The save tells the row that refresh 2 shows it; refresh 1 is shown now
+      const save = vi.fn<(item: unknown) => Promise<number>>(async () => 2);
+      const { refresh } = renderRow(decisionInProgress, save);
+
+      chooseRecommendation(RECOMMENDATION[1]);
+      await waitFor(() => expect(save).toHaveBeenCalled());
+      // Decisions refreshed by refresh 1, from before this choice was saved
+      refresh({ ...decisionInProgress }, 1);
+
+      expect(screen.getByRole('combobox')).toHaveTextContent(RECOMMENDATION[1]);
+      expect(submitButton()).toBeDisabled();
+      refresh({ ...decisionInProgress, recommendation: RECOMMENDATION[1] }, 2);
+      expect(submitButton()).toBeEnabled();
     });
 
     it('shows a submitted decision as decided, allowing no other choice, before it is refreshed', async () => {

@@ -73,30 +73,32 @@ export default function ReviewDecisionListPage() {
     } else {
       notifySuccess(t('addReview.success'), AlertColorTypes.Success);
     }
-    // Refreshed even when the save failed, so the table shows what was actually saved. The row
-    // waits for it: until then the decisions it has may not include this save.
-    await fetchReviewDecisionData();
+    // Refreshed even when the save failed, so the table shows what was actually saved. Until this
+    // refresh, or a newer one, is shown the decisions the row has may not include this save, so
+    // the row is told which refresh to wait for.
+    return fetchReviewDecisionData();
   };
 
   // Refreshes can finish out of order, and an older one would bring back decisions since replaced,
-  // so only the latest is shown. Each resolves once the latest is shown, so a save that waits for
-  // its refresh never resumes with decisions older than it.
+  // so only the latest is shown. refreshShown is the number of the refresh shown: one that fails
+  // shows nothing, so a row waiting for it keeps waiting until a later one succeeds.
   const refreshCountRef = React.useRef(0);
-  const latestRefreshRef = React.useRef<Promise<void>>(Promise.resolve());
-  const fetchReviewDecisionData = (): Promise<void> => {
+  const [refreshShown, setRefreshShown] = React.useState(0);
+  const fetchReviewDecisionData = (): number => {
     refreshCountRef.current += 1;
     const refresh = refreshCountRef.current;
-    const done = (async (): Promise<void> => {
+    const show = async () => {
       const response = await getPanelDecisionList(authClient, osdCycleId);
-      if (refresh !== refreshCountRef.current) return latestRefreshRef.current;
+      if (refresh !== refreshCountRef.current) return;
       if (typeof response === 'string') {
         notifyError(response);
       } else {
         setReviewDecisions(response);
+        setRefreshShown(refresh);
       }
-    })();
-    latestRefreshRef.current = done;
-    return done;
+    };
+    show();
+    return refresh;
   };
 
   React.useEffect(() => {
@@ -227,6 +229,7 @@ export default function ReviewDecisionListPage() {
                 data={filteredData}
                 excludeFunction={handleExcludeAction}
                 updateFunction={updateDecisionAction}
+                refreshShown={refreshShown}
               />
             )}
           </div>
