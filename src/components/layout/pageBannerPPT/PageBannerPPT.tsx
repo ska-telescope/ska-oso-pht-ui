@@ -123,18 +123,18 @@ export default function PageBannerPPT({
     }
   };
 
-  const updateProposalResponse = (response: ApiResult<ProposalBackend>) => {
+  const updateProposalResponse = (response: ApiResult<ProposalBackend>, isAutoSave: boolean) => {
     if (!response.error) {
-      // Not needed as the save is not automatic : notifySuccess(t('saveBtn.success'));
+      if (!isAutoSave) notifySuccess(t('saveBtn.success'));
     } else {
       notifyError(response.error);
     }
   };
 
-  const updateProposal = async () => {
+  const updateProposal = async (isAutoSave: boolean) => {
     if (!isDisableEndpoints()) {
       const response = await saveToOda(PROPOSAL_STATUS.DRAFT);
-      updateProposalResponse(response);
+      updateProposalResponse(response, isAutoSave);
     }
   };
 
@@ -182,8 +182,8 @@ export default function PageBannerPPT({
     </Typography>
   );
 
-  const handleSave = () => {
-    void updateProposal();
+  const handleSave = (isAutoSave = false) => {
+    void updateProposal(isAutoSave);
   };
 
   const buttonsLeft = () => (
