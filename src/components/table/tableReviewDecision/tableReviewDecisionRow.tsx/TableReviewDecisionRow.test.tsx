@@ -2,7 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { StoreProvider } from '@utils/storage/store';
 import { mockRankedProposalDecision, mockScienceReview } from '../mockRankedProposalDecision';
-import TableReviewDecisionRow from './TableReviewDecisionRow';
+import { ComponentProps, useState } from 'react';
+import Row, { PendingDecisionType } from './TableReviewDecisionRow';
 import {
   RECOMMENDATION,
   RECOMMENDATION_STATUS_DECIDED,
@@ -10,6 +11,12 @@ import {
 } from '@/utils/constants';
 import { PanelDecision } from '@/utils/types/panelDecision';
 import { UNRANKED } from '@/utils/rankProposals/rankProposals';
+
+// A row keeps its pending save in its table so it isn't lost if the row is removed and reshown while the save is in progress.
+function TableReviewDecisionRow(props: Omit<ComponentProps<typeof Row>, 'pending' | 'setPending'>) {
+  const [pending, setPending] = useState<PendingDecisionType>();
+  return <Row {...props} pending={pending} setPending={(update) => setPending(update)} />;
+}
 
 const wrapper = (component: React.ReactElement) => {
   return render(<StoreProvider>{component}</StoreProvider>);

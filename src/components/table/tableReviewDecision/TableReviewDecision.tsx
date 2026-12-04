@@ -2,7 +2,9 @@ import React from 'react';
 import { Table, TableBody } from '@mui/material';
 import TableContainer from '../tableContainer/TableContainer';
 import TableReviewDecisionHeader from './tableReviewDecisionHeader/TableReviewDecisionHeader';
-import TableReviewDecisionRow from './tableReviewDecisionRow.tsx/TableReviewDecisionRow';
+import TableReviewDecisionRow, {
+  PendingDecisionType
+} from './tableReviewDecisionRow.tsx/TableReviewDecisionRow';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import { PANEL_DECISION_STATUS, REVIEW_TYPE } from '@/utils/constants';
 import { trimText } from '@/utils/present/present';
@@ -25,6 +27,11 @@ export default function TableReviewDecision({
 
   const expandButtonsRef = React.useRef<{ [key: string]: HTMLButtonElement | null }>({});
   const [expandedRows, setExpandedRows] = React.useState(() => new Set<string>());
+  // Each proposal's decision saved, is stored here rather than in its row, because a search might cause the row to be
+  // removed and reshown while the save is in progress, and thus lose the state of the save.
+  const [pendingById, setPendingById] = React.useState<
+    Record<string, PendingDecisionType | undefined>
+  >({});
 
   const getReviews = (reviews: any[], reviewType: string) =>
     reviews?.filter((el) => el?.reviewType?.kind === reviewType) ?? [];
@@ -60,6 +67,10 @@ export default function TableReviewDecision({
               excludeFunction={excludeFunction}
               updateDecisionItem={updateFunction}
               refreshShown={refreshShown}
+              pending={pendingById[item.id]}
+              setPending={(update) =>
+                setPendingById((all) => ({ ...all, [item.id]: update(all[item.id]) }))
+              }
               getReviews={getReviews}
               getReviewsReviewed={getReviewsReviewed}
               trimText={trimText}

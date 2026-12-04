@@ -248,4 +248,51 @@ describe('<ReviewDecisionListPage />', () => {
     expect(row.getByRole('combobox')).toHaveTextContent(RECOMMENDATION[0]);
     expect(submit()).toBeDisabled();
   });
+
+  test('keeps a chosen recommendation, blocking submitting it, through its row being hidden by a search', async () => {
+    const decision = (proposalId: string, recommendation: string) =>
+      ({
+        ...decisionFor(proposalId),
+        recommendation,
+        status: RECOMMENDATION_STATUS_IN_PROGRESS
+      }) as PanelDecision;
+    vi.mocked(getPanelDecisionList).mockImplementationOnce(
+      async () =>
+        [
+          decision('prsl-high', RECOMMENDATION[2]),
+          decisionFor('prsl-low'),
+          decisionFor('prsl-none')
+        ] as PanelDecision[]
+    );
+    wrapper(<ReviewDecisionListPage />);
+    await waitFor(() => expect(screen.getAllByTestId(/^row-/)).toHaveLength(3));
+    const row = () => within(screen.getByTestId('row-prsl-high'));
+    const submit = () => row().getByRole('button', { name: 'decisionSubmit.help' });
+    const search = (term: string) =>
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: term } });
+    type DecisionListType = Awaited<ReturnType<typeof getPanelDecisionList>>;
+    let finishRefresh: (decisions: DecisionListType) => void = () => {};
+    vi.mocked(getPanelDecisionList).mockImplementationOnce(
+      () => new Promise((resolve) => (finishRefresh = resolve))
+    );
+
+    fireEvent.mouseDown(row().getByRole('combobox'));
+    fireEvent.click(screen.getByRole('option', { name: RECOMMENDATION[0] }));
+    await waitFor(() => expect(PutPanelDecision).toHaveBeenCalled());
+    // The row is removed by a search, and shown again, before the refresh after the save
+    search('Low');
+    expect(screen.queryByTestId('row-prsl-high')).not.toBeInTheDocument();
+    search('');
+
+    expect(row().getByRole('combobox')).toHaveTextContent(RECOMMENDATION[0]);
+    expect(submit()).toBeDisabled();
+    await act(async () =>
+      finishRefresh([
+        decision('prsl-high', RECOMMENDATION[0]),
+        decisionFor('prsl-low'),
+        decisionFor('prsl-none')
+      ] as PanelDecision[])
+    );
+    expect(submit()).toBeEnabled();
+  });
 });

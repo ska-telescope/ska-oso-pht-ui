@@ -2,7 +2,6 @@ import { TableRow, TableCell, IconButton, Box, Typography, Collapse } from '@mui
 import { ChevronRight, ExpandMore } from '@mui/icons-material';
 import { DropDown } from '@ska-telescope/ska-gui-components';
 import { useTheme } from '@mui/material/styles';
-import { useState } from 'react';
 import TableTechnicalReviews from '../../tableTechnicalReview/TableTechnicalReviews';
 import SubmitIcon from '@/components/icon/submitIcon/submitIcon';
 import TableScienceReviews from '@/components/table/tableScienceReviews/TableScienceReviews';
@@ -17,12 +16,18 @@ import { isReviewerAdminOnly, useInitializeAccessStore } from '@/utils/aaa/aaaUt
 import { RankedProposalDecisionType } from '@/utils/types/proposalDecision';
 import { PanelDecision } from '@/utils/types/panelDecision';
 
-type ChosenDecisionType = {
+// A decision chosen in a row, and the save of it
+export type PendingDecisionType = {
   basedOn: PanelDecision | undefined;
   decisions: Partial<PanelDecision>;
+  saving: boolean;
   // The refresh, once saved, that must be shown before the decisions refreshed are used
   refresh?: number;
 };
+
+export type SetPendingDecisionType = (
+  update: (current: PendingDecisionType | undefined) => PendingDecisionType | undefined
+) => void;
 
 interface TableReviewDecisionRowProps {
   item: RankedProposalDecisionType;
@@ -33,6 +38,10 @@ interface TableReviewDecisionRowProps {
   excludeFunction: (detail: any) => void;
   updateDecisionItem: (item: any) => Promise<number | void> | void;
   refreshShown?: number;
+  // Kept by the table, by proposal, so a save survives its row being removed, by a search say,
+  // and shown again while it is made
+  pending: PendingDecisionType | undefined;
+  setPending: SetPendingDecisionType;
   getReviews: (reviews: any[], reviewType: string) => any[];
   getReviewsReviewed: (reviews: any[]) => any[];
   trimText: (text: string, maxLength: number) => string;
@@ -48,6 +57,8 @@ export default function TableReviewDecisionRow({
   excludeFunction,
   updateDecisionItem,
   refreshShown = 0,
+  pending,
+  setPending,
   getReviews,
   getReviewsReviewed,
   trimText,
@@ -58,28 +69,26 @@ export default function TableReviewDecisionRow({
 
   // Saves don't wait for each other, so while one is made no other is: the earlier one could
   // otherwise finish last and undo the later one
-  const [saving, setSaving] = useState(false);
+  const saving = pending?.saving ?? false;
   // Until the save and a refresh made after it are shown, the decision chosen here is used,
   // whatever other refreshes arrive meanwhile: otherwise Submit could decide the recommendation it
   // replaced, and the recommendation could still be changed once it is submitted. A refresh that
   // fails is never shown, so the row keeps waiting, with Submit blocked, until a later one is.
-  const [chosen, setChosen] = useState<ChosenDecisionType>();
-  const awaitingRefresh = chosen?.refresh !== undefined && refreshShown < chosen.refresh;
+  const awaitingRefresh = pending?.refresh !== undefined && refreshShown < pending.refresh;
   const decisions =
-    chosen && (saving || awaitingRefresh || chosen.basedOn === item.decisions)
-      ? chosen.decisions
+    pending && (saving || awaitingRefresh || pending.basedOn === item.decisions)
+      ? pending.decisions
       : item.decisions;
 
   const saveDecisions = async (updated: Partial<PanelDecision>) => {
-    setChosen({ basedOn: item.decisions, decisions: updated });
-    setSaving(true);
+    setPending(() => ({ basedOn: item.decisions, decisions: updated, saving: true }));
     try {
       const refresh = await updateDecisionItem({ ...item, decisions: updated });
       if (typeof refresh === 'number') {
-        setChosen((current) => current && { ...current, refresh });
+        setPending((current) => current && { ...current, refresh });
       }
     } finally {
-      setSaving(false);
+      setPending((current) => current && { ...current, saving: false });
     }
   };
 
