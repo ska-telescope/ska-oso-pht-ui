@@ -52,14 +52,16 @@ export default function TableReviewDecisionRow({
   const theme = useTheme();
   useInitializeAccessStore();
 
-  // A decision is saved and the decisions are then refreshed, so until they arrive the one
-  // saved here is used: otherwise Submit would decide the recommendation it replaced, and the
-  // recommendation could still be changed once it is submitted
-  const [chosen, setChosen] = useState<ChosenDecisionType>();
-  const decisions = chosen && chosen.basedOn === item.decisions ? chosen.decisions : item.decisions;
   // Saves don't wait for each other, so while one is made no other is: the earlier one could
-  // otherwise finish last and undo the later one
+  // otherwise finish last and undo the later one. A save lasts until the decisions are refreshed
+  // with it.
   const [saving, setSaving] = useState(false);
+  // Until then the decision saved here is used, whatever other refreshes arrive meanwhile:
+  // otherwise Submit could decide the recommendation it replaced, and the recommendation could
+  // still be changed once it is submitted
+  const [chosen, setChosen] = useState<ChosenDecisionType>();
+  const decisions =
+    chosen && (saving || chosen.basedOn === item.decisions) ? chosen.decisions : item.decisions;
 
   const saveDecisions = async (updated: Partial<PanelDecision>) => {
     setChosen({ basedOn: item.decisions, decisions: updated });

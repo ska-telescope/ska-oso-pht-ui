@@ -190,6 +190,31 @@ describe('TableReviewDecisionRow', () => {
       expect(save).toHaveBeenCalledTimes(1);
     });
 
+    it('keeps the chosen recommendation through refreshes made before it was saved', async () => {
+      let finishSave: () => void = () => {};
+      const save = vi.fn<(item: unknown) => Promise<void>>(
+        () => new Promise((resolve) => (finishSave = resolve))
+      );
+      const { refresh } = renderRow(decisionInProgress, save);
+
+      chooseRecommendation(RECOMMENDATION[1]);
+      // Another row's refresh, from before this choice was saved
+      refresh({ ...decisionInProgress });
+
+      expect(screen.getByRole('combobox')).toHaveTextContent(RECOMMENDATION[1]);
+      refresh({ ...decisionInProgress, recommendation: RECOMMENDATION[1] });
+      await act(async () => finishSave());
+      fireEvent.click(submitButton());
+      expect(save).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          decisions: expect.objectContaining({
+            recommendation: RECOMMENDATION[1],
+            status: RECOMMENDATION_STATUS_DECIDED
+          })
+        })
+      );
+    });
+
     it('shows a submitted decision as decided, allowing no other choice, before it is refreshed', async () => {
       let finishSave: () => void = () => {};
       const save = vi.fn<(item: unknown) => Promise<void>>(

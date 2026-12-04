@@ -73,22 +73,30 @@ export default function ReviewDecisionListPage() {
     } else {
       notifySuccess(t('addReview.success'), AlertColorTypes.Success);
     }
-    // Refreshed even when the save failed, so the table shows what was actually saved
-    fetchReviewDecisionData();
+    // Refreshed even when the save failed, so the table shows what was actually saved. The row
+    // waits for it: until then the decisions it has may not include this save.
+    await fetchReviewDecisionData();
   };
 
-  // Refreshes can finish out of order, and an older one would bring back decisions since replaced
-  const latestRefreshRef = React.useRef(0);
-  const fetchReviewDecisionData = async () => {
-    latestRefreshRef.current += 1;
-    const refresh = latestRefreshRef.current;
-    const response = await getPanelDecisionList(authClient, osdCycleId);
-    if (refresh !== latestRefreshRef.current) return;
-    if (typeof response === 'string') {
-      notifyError(response);
-    } else {
-      setReviewDecisions(response);
-    }
+  // Refreshes can finish out of order, and an older one would bring back decisions since replaced,
+  // so only the latest is shown. Each resolves once the latest is shown, so a save that waits for
+  // its refresh never resumes with decisions older than it.
+  const refreshCountRef = React.useRef(0);
+  const latestRefreshRef = React.useRef<Promise<void>>(Promise.resolve());
+  const fetchReviewDecisionData = (): Promise<void> => {
+    refreshCountRef.current += 1;
+    const refresh = refreshCountRef.current;
+    const done = (async (): Promise<void> => {
+      const response = await getPanelDecisionList(authClient, osdCycleId);
+      if (refresh !== refreshCountRef.current) return latestRefreshRef.current;
+      if (typeof response === 'string') {
+        notifyError(response);
+      } else {
+        setReviewDecisions(response);
+      }
+    })();
+    latestRefreshRef.current = done;
+    return done;
   };
 
   React.useEffect(() => {
