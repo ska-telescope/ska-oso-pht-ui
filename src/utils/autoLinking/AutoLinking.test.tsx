@@ -35,7 +35,7 @@ import { mockTarget } from './mockTarget';
 
 // The calibrator lookup goes to the backend. The tests hold it open where it matters.
 const mockLookupCalibrators = vi.hoisted(() =>
-  vi.fn(async (): Promise<Calibrator[] | null> => null)
+  vi.fn(async (): Promise<Calibrator[] | null | undefined> => null)
 );
 vi.mock('@/models/proposals/calibrationOperations', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/models/proposals/calibrationOperations')>()),
@@ -230,12 +230,30 @@ describe('setObservingMode()', () => {
 
   describe('while the calibrator lookup runs', () => {
     const calibrators = [{ id: 'cal-1' }] as unknown as Calibrator[];
+    // Finish the lookup with the calibrators, or as replaced by a newer lookup
     let finishLookup: () => void;
+    let replaceLookup: () => void;
 
     beforeEach(() => {
       mockLookupCalibrators.mockImplementationOnce(
-        () => new Promise((resolve) => (finishLookup = () => resolve(calibrators)))
+        () =>
+          new Promise((resolve) => {
+            finishLookup = () => resolve(calibrators);
+            replaceLookup = () => resolve(undefined);
+          })
       );
+    });
+
+    it("doesn't add them when a newer lookup for the observation has replaced this one", async () => {
+      const { form, values } = formOver({ targets: [mockTarget], observations: [existing] });
+
+      const changing = setObservingMode(OBSERVING_MODE.PST, form, mockAuthAxiosClient, null);
+      replaceLookup();
+      await changing;
+
+      expect(values.calibrationStrategy).toEqual([
+        expect.objectContaining({ id: 'mock-cal', calibrators: null })
+      ]);
     });
 
     it('has already written the observation, data products, link and calibration', async () => {

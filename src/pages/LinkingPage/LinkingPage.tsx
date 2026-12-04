@@ -192,9 +192,10 @@ export default function LinkingPage() {
       target: remainingTarget,
       notes: calibrationNotesFor(getCalibration(), observationId)
     });
-    // The lookup takes time, so the strategy is only replaced while the target it was looked up
-    // for is still linked: another target linked since has its own, newer calibration
-    if (isLinked(observationId, remainingTarget.id)) {
+    // The lookup takes time, so the strategy is only replaced while it is the latest for the
+    // observation and the target it was looked up for is still linked: otherwise a newer
+    // calibration would be replaced
+    if (calibration && isLinked(observationId, remainingTarget.id)) {
       form.setValue('calibrationStrategy', withCalibrationFor(getCalibration(), calibration));
     }
   };
@@ -229,7 +230,12 @@ export default function LinkingPage() {
     };
 
     const calibration = await buildCalibrationStrategy(authAxiosClient, { observation, target });
-    addTargetObservationAndCalibrationStorage(targetObs, calibration);
+    if (calibration) {
+      addTargetObservationAndCalibrationStorage(targetObs, calibration);
+    } else {
+      // A newer lookup for the observation, started since, sets its calibration
+      form.setValue('targetObservation', [...getLinks(), targetObs]);
+    }
   };
 
   const isTargetSelected = (targetId: string) =>

@@ -55,7 +55,7 @@ describe('buildCalibrationStrategy', () => {
       notes: 'Keep these'
     });
 
-    expect(calibration.notes).toBe('Keep these');
+    expect(calibration?.notes).toBe('Keep these');
   });
 
   test('looks up no calibrators for a solar system object', async () => {
@@ -64,7 +64,7 @@ describe('buildCalibrationStrategy', () => {
       target: { ...(mockTarget as Target), kind: REFERENCE_COORDINATE_TYPE_SSO.value }
     });
 
-    expect(calibration.calibrators).toBeNull();
+    expect(calibration).toEqual(expect.objectContaining({ calibrators: null }));
     expect(authClient.post).not.toHaveBeenCalled();
   });
 
@@ -80,7 +80,7 @@ describe('buildCalibrationStrategy', () => {
     const calibration = await pending;
     vi.useRealTimers();
 
-    expect(calibration.calibrators).toBeNull();
+    expect(calibration).toEqual(expect.objectContaining({ calibrators: null }));
   });
 });
 
@@ -129,6 +129,65 @@ describe('lookupCalibrators', () => {
       observationId: mockObservation.id,
       targetId: (mockTarget as Target).id
     });
+  });
+
+  test('neither uses nor reports a failed lookup that a newer one for the observation has replaced', async () => {
+    authClient.post
+      .mockRejectedValueOnce(new Error('unavailable')) // older lookup
+      .mockResolvedValueOnce({ data: MockCalibratorBackendList }) // newer lookup
+      .mockRejectedValue(new Error('unavailable')); // any retry
+
+    const older = lookup();
+    const newer = lookup();
+    const [olderCalibrators, newerCalibrators] = await settle(Promise.all([older, newer]));
+
+    expect(olderCalibrators).toBeUndefined();
+    expect(newerCalibrators).toEqual(mockCalibration.calibrators);
+    expect(authClient.post).toHaveBeenCalledTimes(2);
+    expect(failed).not.toHaveBeenCalled();
+  });
+
+  test('does not use a lookup that finishes after a newer one for the observation', async () => {
+    let finishOlder: (value: unknown) => void = () => {};
+    authClient.post
+      .mockReturnValueOnce(new Promise((resolve) => (finishOlder = resolve))) // older lookup
+      .mockResolvedValueOnce({ data: MockCalibratorBackendList }); // newer lookup
+
+    const older = lookup();
+    const newer = await settle(lookup());
+    finishOlder({ data: MockCalibratorBackendList });
+
+    expect(newer).toEqual(mockCalibration.calibrators);
+    expect(await settle(older)).toBeUndefined();
+  });
+
+  test('does not use an earlier lookup once the target is changed to a solar system object', async () => {
+    let finishOlder: (value: unknown) => void = () => {};
+    authClient.post.mockReturnValueOnce(new Promise((resolve) => (finishOlder = resolve)));
+
+    const older = lookup();
+    const solarSystem = lookupCalibrators(client, mockObservation, {
+      ...(mockTarget as Target),
+      kind: REFERENCE_COORDINATE_TYPE_SSO.value
+    });
+    finishOlder({ data: MockCalibratorBackendList });
+
+    expect(await settle(solarSystem)).toBeNull();
+    expect(await settle(older)).toBeUndefined();
+  });
+
+  test('keeps the lookups for different observations apart', async () => {
+    authClient.post.mockResolvedValue({ data: MockCalibratorBackendList });
+
+    const first = lookup();
+    const other = lookupCalibrators(
+      client,
+      { ...mockObservation, id: 'obs-other' },
+      mockTarget as Target
+    );
+
+    expect(await settle(first)).toEqual(mockCalibration.calibrators);
+    expect(await settle(other)).toEqual(mockCalibration.calibrators);
   });
 
   test('neither retries nor reports a failure when the observation has no integration time', async () => {

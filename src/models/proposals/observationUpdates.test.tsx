@@ -21,7 +21,7 @@ import {
 
 // The calibrator lookup goes to the backend. The tests hold it open where it matters.
 const mockLookupCalibrators = vi.hoisted(() =>
-  vi.fn(async (): Promise<Calibrator[] | null> => null)
+  vi.fn(async (): Promise<Calibrator[] | null | undefined> => null)
 );
 vi.mock('./calibrationOperations', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./calibrationOperations')>()),
@@ -145,12 +145,28 @@ describe('refreshCalibrators', () => {
       ]
     });
   };
+  // Finish the lookup with the calibrators, or as replaced by a newer lookup
   let finishLookup: () => void;
+  let replaceLookup: () => void;
 
   beforeEach(() => {
     mockLookupCalibrators.mockImplementationOnce(
-      () => new Promise((resolve) => (finishLookup = () => resolve(calibrators)))
+      () =>
+        new Promise((resolve) => {
+          finishLookup = () => resolve(calibrators);
+          replaceLookup = () => resolve(undefined);
+        })
     );
+  });
+
+  test('ignores a lookup that a newer lookup for the observation has replaced', async () => {
+    const { form, values } = linked();
+
+    const refreshing = refreshCalibrators(form, 'obs-1', {} as never);
+    replaceLookup();
+    await refreshing;
+
+    expect(values.calibrationStrategy[0].calibrators).toBeNull();
   });
 
   test("sets the calibrators on the observation's calibration, keeping its notes", async () => {

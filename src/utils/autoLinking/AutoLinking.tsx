@@ -105,10 +105,11 @@ const linkObservation = async (
   form.setValue('calibrationStrategy', [calibrationStrategy]);
 
   const calibrators = await lookupCalibrators(authAxiosClient, observation, target);
-  // Only while this calibration is still there: another change may have replaced it meanwhile.
-  // The notes are the ones there now, which the author may have edited during the lookup.
+  // Only while this calibration is still there, and no newer lookup has replaced this one: another
+  // change may have replaced it meanwhile. The notes are the ones there now, which the author may
+  // have edited during the lookup.
   const strategies = form.getValues('calibrationStrategy');
-  if (strategies.some((cal) => cal.id === calibrationStrategy.id)) {
+  if (calibrators !== undefined && strategies.some((cal) => cal.id === calibrationStrategy.id)) {
     form.setValue(
       'calibrationStrategy',
       strategies.map((cal) => (cal.id === calibrationStrategy.id ? { ...cal, calibrators } : cal))

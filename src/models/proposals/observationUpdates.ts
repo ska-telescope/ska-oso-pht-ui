@@ -102,6 +102,10 @@ export async function refreshCalibrators(
   }
 
   const calibrators = await lookupCalibrators(authAxiosClient, observation, target);
+  if (calibrators === undefined) {
+    // A newer lookup for the observation has replaced this one
+    return;
+  }
 
   const stillLinked = form
     .getValues('targetObservation')
