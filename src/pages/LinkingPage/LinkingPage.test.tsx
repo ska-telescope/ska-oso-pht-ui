@@ -350,6 +350,85 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
     ]);
   });
 
+  test('keeps a calibration for a target linked while the other targets are unlinked', async () => {
+    renderLinking();
+    const [firstTarget] = formProbe.getValues('targets');
+    const linkTo = (targetId: string) => ({
+      observationId: 'obs-1',
+      targetId,
+      dataProductsSDPId: 'sdp-1'
+    });
+    act(() => {
+      formProbe.setValue('targets', [
+        firstTarget,
+        { ...firstTarget, id: 't2', name: 'M3' },
+        { ...firstTarget, id: 't3', name: 'M4' }
+      ]);
+      formProbe.setValue('targetObservation', [linkTo('t2'), linkTo('t3')]);
+      formProbe.setValue('calibrationStrategy', [
+        {
+          observatoryDefined: true,
+          id: 'cal-1',
+          observationIdRef: 'obs-1',
+          calibrators: null,
+          notes: null
+        }
+      ]);
+    });
+    type CalibratorListType = Awaited<ReturnType<typeof GetCalibratorList>>;
+    const resolvers: ((value: CalibratorListType) => void)[] = [];
+    const pendingLookup = () =>
+      new Promise<CalibratorListType>((resolve) => resolvers.push(resolve));
+    // Linking M2, and each unlink while another target is still linked, looks the calibrators up
+    vi.mocked(GetCalibratorList)
+      .mockImplementationOnce(pendingLookup)
+      .mockImplementationOnce(pendingLookup)
+      .mockImplementationOnce(pendingLookup);
+    const tickBox = async (index: number) =>
+      within((await screen.findAllByTestId('linkedTickBox'))[index]).getByRole('checkbox');
+    const observationRows = within(screen.getByTestId('observationDetails')).getAllByRole('row');
+    fireEvent.click(within(observationRows[1]).getAllByRole('gridcell')[0]);
+
+    // M2 is ticked, and M4 and then M3 unticked, while the calibrators are looked up
+    fireEvent.click(await tickBox(0));
+    await waitFor(() => expect(resolvers).toHaveLength(1));
+    fireEvent.click(await tickBox(2));
+    await waitFor(() => expect(formProbe.getValues('targetObservation')).toHaveLength(2));
+    fireEvent.click(await tickBox(1));
+    await waitFor(() => expect(formProbe.getValues('targetObservation')).toHaveLength(1));
+    await act(async () =>
+      resolvers.forEach((resolve, index) => resolve([{ name: `calibrator ${index}` }] as never))
+    );
+
+    expect(formProbe.getValues('targetObservation')).toEqual([
+      expect.objectContaining({ targetId: 't1' })
+    ]);
+    expect(formProbe.getValues('calibrationStrategy')).toEqual([
+      expect.objectContaining({
+        observationIdRef: 'obs-1',
+        calibrators: [{ name: `calibrator ${resolvers.length - 1}` }]
+      })
+    ]);
+  });
+
+  test('adds no calibration for a target unlinked before its calibrators are found', async () => {
+    renderLinking();
+    let resolveCalibrators: (
+      value: Awaited<ReturnType<typeof GetCalibratorList>>
+    ) => void = () => {};
+    vi.mocked(GetCalibratorList).mockImplementationOnce(
+      () => new Promise((resolve) => (resolveCalibrators = resolve))
+    );
+
+    await selectObservationAndTickTarget();
+    await waitFor(() => expect(formProbe.getValues('targetObservation')).toHaveLength(1));
+    fireEvent.click(within(await screen.findByTestId('linkedTickBox')).getByRole('checkbox'));
+    await waitFor(() => expect(formProbe.getValues('targetObservation')).toEqual([]));
+    await act(async () => resolveCalibrators([{ name: 'calibrator for M2' }] as never));
+
+    expect(formProbe.getValues('calibrationStrategy')).toEqual([]);
+  });
+
   test('keeps calibration notes edited while the calibrators are looked up on unlinking', async () => {
     renderLinking();
     await selectObservationAndTickTarget();

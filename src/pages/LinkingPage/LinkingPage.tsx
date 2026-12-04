@@ -42,7 +42,6 @@ import Shell from '../../components/layout/Shell/Shell';
 import Alert from '../../components/alerts/standardAlert/StandardAlert';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import TriStateCheckbox from '@/components/fields/triStateCheckbox/TriStateCheckbox';
-import { CalibrationStrategy } from '@/utils/types/calibrationStrategy';
 import { DataProductInput } from '@/models/proposals/dataProducts';
 import ObservingBand from '@/components/display/observingBand/observingBand';
 import ObservingType from '@/components/display/observingType/observingType';
@@ -137,25 +136,6 @@ export default function LinkingPage() {
     return result;
   };
 
-  const setTargetObservationAndCalibrationStorage = (
-    targetObservations: TargetObservation[],
-    calibration: CalibrationStrategy[]
-  ) => {
-    form.setValue('targetObservation', targetObservations);
-    form.setValue('calibrationStrategy', [...calibration]);
-  };
-
-  // Other observations keep their calibration; only this observation's strategy is replaced
-  const addTargetObservationAndCalibrationStorage = (
-    targetObs: TargetObservation,
-    calibration: CalibrationStrategy
-  ) => {
-    setTargetObservationAndCalibrationStorage(
-      [...getLinks(), targetObs],
-      withCalibrationFor(getCalibration(), calibration)
-    );
-  };
-
   const isLinked = (observationId: string, targetId: string) =>
     getLinks().some((link) => link.observationId === observationId && link.targetId === targetId);
 
@@ -229,12 +209,15 @@ export default function LinkingPage() {
       sensitivity: { state: SENSITIVITY_STATE.CALCULATING }
     };
 
+    // The link is recorded before the calibrators are looked up, so a change made meanwhile (an
+    // unlink, say) sees it, and any lookup that change starts is for a target still linked
+    form.setValue('targetObservation', [...getLinks(), targetObs]);
     const calibration = await buildCalibrationStrategy(authAxiosClient, { observation, target });
-    if (calibration) {
-      addTargetObservationAndCalibrationStorage(targetObs, calibration);
-    } else {
-      // A newer lookup for the observation, started since, sets its calibration
-      form.setValue('targetObservation', [...getLinks(), targetObs]);
+    // As on unlinking, only while this is the latest lookup for the observation and the target is
+    // still linked: otherwise a newer lookup sets the calibration, or there is none to set. Other
+    // observations keep their calibration.
+    if (calibration && isLinked(observation.id, target.id)) {
+      form.setValue('calibrationStrategy', withCalibrationFor(getCalibration(), calibration));
     }
   };
 
