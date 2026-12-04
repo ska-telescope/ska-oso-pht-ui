@@ -2,7 +2,6 @@ import { TableRow, TableCell, IconButton, Box, Typography, Collapse } from '@mui
 import { ChevronRight, ExpandMore } from '@mui/icons-material';
 import { DropDown } from '@ska-telescope/ska-gui-components';
 import { useTheme } from '@mui/material/styles';
-import React from 'react';
 import TableTechnicalReviews from '../../tableTechnicalReview/TableTechnicalReviews';
 import SubmitIcon from '@/components/icon/submitIcon/submitIcon';
 import TableScienceReviews from '@/components/table/tableScienceReviews/TableScienceReviews';
@@ -14,23 +13,39 @@ import {
   REVIEW_TYPE
 } from '@/utils/constants';
 import { isReviewerAdminOnly, useInitializeAccessStore } from '@/utils/aaa/aaaUtils';
-import { ProposalReview } from '@/utils/types/proposalReview';
-import { ReviewDecisionItemType, ScoredReviewDecisionType } from '../TableReviewDecision';
+import { RankedProposalDecisionType } from '@/utils/types/proposalDecision';
+import { PanelDecision } from '@/utils/types/panelDecision';
+
+// A decision chosen in a row, and the save of it
+export type PendingDecisionType = {
+  basedOn: PanelDecision | undefined;
+  decisions: Partial<PanelDecision>;
+  saving: boolean;
+  // The refresh, once saved, that must be shown before the decisions refreshed are used
+  refresh?: number;
+};
+
+export type SetPendingDecisionType = (
+  update: (current: PendingDecisionType | undefined) => PendingDecisionType | undefined
+) => void;
 
 interface TableReviewDecisionRowProps {
-  item: ScoredReviewDecisionType;
+  item: RankedProposalDecisionType;
   index: number;
   expanded: boolean;
   toggleRow: (id: string) => void;
   expandButtonRef: (el: HTMLButtonElement | null) => void;
-  excludeFunction: (detail: ProposalReview) => void;
-  updateDecisionItem: (item: ReviewDecisionItemType) => void;
-  getReviews: (reviews: ProposalReview[], reviewType: string) => ProposalReview[];
-  getReviewsReviewed: (reviews: ProposalReview[]) => ProposalReview[];
-  calculateScore: (details: ProposalReview[]) => string;
-  tableLength: number;
+  excludeFunction: (detail: any) => void;
+  updateDecisionItem: (item: any) => Promise<number | void> | void;
+  refreshShown?: number;
+  // Kept by the table, by proposal, so a save survives its row being removed, by a search say,
+  // and shown again while it is made
+  pending: PendingDecisionType | undefined;
+  setPending: SetPendingDecisionType;
+  getReviews: (reviews: any[], reviewType: string) => any[];
+  getReviewsReviewed: (reviews: any[]) => any[];
   trimText: (text: string, maxLength: number) => string;
-  t: (key: string) => string;
+  t: any;
 }
 
 export default function TableReviewDecisionRow({
@@ -41,19 +56,45 @@ export default function TableReviewDecisionRow({
   expandButtonRef,
   excludeFunction,
   updateDecisionItem,
+  refreshShown = 0,
+  pending,
+  setPending,
   getReviews,
   getReviewsReviewed,
-  calculateScore,
-  tableLength,
   trimText,
   t
 }: TableReviewDecisionRowProps) {
   const theme = useTheme();
   useInitializeAccessStore();
 
+  // Saves don't wait for each other, so while one is made no other is: the earlier one could
+  // otherwise finish last and undo the later one
+  const saving = pending?.saving ?? false;
+  // Until the save and a refresh made after it are shown, the decision chosen here is used,
+  // whatever other refreshes arrive meanwhile: otherwise Submit could decide the recommendation it
+  // replaced, and the recommendation could still be changed once it is submitted. A refresh that
+  // fails is never shown, so the row keeps waiting, with Submit blocked, until a later one is.
+  const awaitingRefresh = pending?.refresh !== undefined && refreshShown < pending.refresh;
+  const decisions =
+    pending && (saving || awaitingRefresh || pending.basedOn === item.decisions)
+      ? pending.decisions
+      : item.decisions;
+
+  const saveDecisions = async (updated: Partial<PanelDecision>) => {
+    setPending(() => ({ basedOn: item.decisions, decisions: updated, saving: true }));
+    try {
+      const refresh = await updateDecisionItem({ ...item, decisions: updated });
+      if (typeof refresh === 'number') {
+        setPending((current) => current && { ...current, refresh });
+      }
+    } finally {
+      setPending((current) => current && { ...current, saving: false });
+    }
+  };
+
   const getFeasibility = () => {
-    const review = getReviews(item.reviews, REVIEW_TYPE.TECHNICAL)[0]?.reviewType;
-    const str = review && 'isFeasible' in review ? (review.isFeasible?.toLowerCase() ?? '') : '';
+    const reviews = getReviews(item.reviews, REVIEW_TYPE.TECHNICAL);
+    const str = reviews?.[0]?.reviewType?.isFeasible?.toLowerCase() ?? '';
     return str.length ? t(str) : '';
   };
 
@@ -62,36 +103,24 @@ export default function TableReviewDecisionRow({
 
   const getOptions = () => RECOMMENDATION.map((e) => ({ label: e, value: e }));
 
-  // Saves the rank whenever the position shown changes, not whenever the item or callback does
-  const saveRank = React.useEffectEvent((displayRank: number, rowCount: number) => {
-    if (!item.decisions) return;
-
-    const newRank = displayRank === rowCount ? 0 : displayRank;
-
-    if (newRank !== item.decisions.rank) {
-      updateDecisionItem({ ...item, decisions: { ...item.decisions, rank: newRank } });
-    }
-  });
-
-  React.useEffect(() => {
-    saveRank(item.displayRank, tableLength);
-  }, [item.displayRank, tableLength]);
-
   const tableActionsCell = () => (
     <TableCell role="gridcell">
       <Box sx={{ display: 'flex', gap: 0.5, msOverflowX: 'hidden' }}>
         <SubmitIcon
           disabled={
             isReviewerAdminOnly() ||
-            !hasRecommendation(item?.decisions?.recommendation) ||
-            item?.decisions?.status === RECOMMENDATION_STATUS_DECIDED
+            saving ||
+            awaitingRefresh ||
+            !hasRecommendation(decisions?.recommendation) ||
+            decisions?.status === RECOMMENDATION_STATUS_DECIDED
           }
-          onClick={() => {
-            const rec = item;
-            if (!rec.decisions) return;
-            rec.decisions.status = RECOMMENDATION_STATUS_DECIDED;
-            updateDecisionItem(rec);
-          }}
+          onClick={() =>
+            saveDecisions({
+              ...decisions,
+              status: RECOMMENDATION_STATUS_DECIDED,
+              rank: item.decisionRank
+            })
+          }
           aria-label={`Submit data for ${item.title}`}
           data-testid={`submit-button-${item.id}`}
           toolTip={t('decisionSubmit.help')}
@@ -182,7 +211,7 @@ export default function TableReviewDecisionRow({
           maxWidth: '100%'
         }}
       >
-        {item?.decisions?.status ?? t('reviewStatus.to do')}
+        {decisions?.status ?? t('reviewStatus.to do')}
       </Typography>
     </TableCell>
   );
@@ -230,7 +259,7 @@ export default function TableReviewDecisionRow({
         maxWidth: '100%'
       }}
     >
-      <Typography variant="body2">{calculateScore(item.reviews)}</Typography>
+      <Typography variant="body2">{item.score.toFixed(1)}</Typography>
     </TableCell>
   );
 
@@ -245,20 +274,20 @@ export default function TableReviewDecisionRow({
       <Box sx={{ maxWidth: 200, overflowX: 'hidden' }}>
         <DropDown
           disabled={
-            isReviewerAdminOnly() || item?.decisions?.status === RECOMMENDATION_STATUS_DECIDED
+            isReviewerAdminOnly() || saving || decisions?.status === RECOMMENDATION_STATUS_DECIDED
           }
           label={''}
           options={getOptions()}
           required
-          setValue={(val: string) => {
-            const rec = item;
-            if (!rec.decisions) return;
-            rec.decisions.recommendation = val;
-            rec.decisions.status = RECOMMENDATION_STATUS_IN_PROGRESS;
-            updateDecisionItem(rec);
-          }}
+          setValue={(val: string) =>
+            saveDecisions({
+              ...decisions,
+              recommendation: val,
+              status: RECOMMENDATION_STATUS_IN_PROGRESS
+            })
+          }
           testId={'recommendationDropdown'}
-          value={item?.decisions?.recommendation ?? ''}
+          value={decisions?.recommendation ?? ''}
         />
       </Box>
     </TableCell>
