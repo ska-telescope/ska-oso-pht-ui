@@ -190,6 +190,16 @@ describe('lookupCalibrators', () => {
     expect(await settle(other)).toEqual(mockCalibration.calibrators);
   });
 
+  test('neither asks nor reports a failure when the target has no valid coordinates', async () => {
+    const calibrators = await settle(
+      lookupCalibrators(client, mockObservation, { ...(mockTarget as Target), raStr: '' })
+    );
+
+    expect(calibrators).toBeNull();
+    expect(authClient.post).not.toHaveBeenCalled();
+    expect(failed).not.toHaveBeenCalled();
+  });
+
   test('neither retries nor reports a failure when the observation has no integration time', async () => {
     const noIntegrationTime = {
       ...mockObservation,

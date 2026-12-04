@@ -1,5 +1,7 @@
 import {
   OSO_SERVICES_CALIBRATORS_PATH,
+  REFERENCE_COORDINATE_TYPE_GALACTIC,
+  REFERENCE_COORDINATE_TYPE_ICRS,
   REFERENCE_COORDINATE_TYPE_SSO,
   SKA_OSO_SERVICES_URL
 } from '@utils/constants.ts';
@@ -16,6 +18,7 @@ import {
   type ObservationInput
 } from '@/models/proposals/observations';
 import { targetsToPdm } from '@/models/proposals/targets';
+import { validateDeclination, validateRightAscension } from '@/utils/validation/validation';
 
 /*****************************************************************************************************************************/
 /*********************************************************** mapping *********************************************************/
@@ -39,18 +42,51 @@ function calibratorMapping(data: CalibratorBackend): Calibrator {
 
 /*****************************************************************************************************************************/
 
+/**
+ * What is returned, without asking oso-services, when a lookup isn't possible: the calibrators
+ * depend on the target's coordinates and the observation's integration time, so asking again
+ * won't help until those are given.
+ */
+export const CALIBRATOR_LOOKUP_NOT_POSSIBLE = {
+  SSO: 'error.CALIBRATOR_NOT_SUPPORTED_FOR_SSO',
+  INTEGRATION_TIME: 'error.CALIBRATOR_REQUIRES_INTEGRATION_TIME',
+  COORDINATES: 'error.CALIBRATOR_REQUIRES_COORDINATES'
+} as const;
+
+// Whether the target's coordinates are valid, by the same rules as the target form
+const hasValidCoordinates = (target: Target) => {
+  switch (target.kind) {
+    case REFERENCE_COORDINATE_TYPE_ICRS.value:
+      return (
+        validateRightAscension(target.raStr ?? '') === null &&
+        validateDeclination(target.decStr ?? '') === null
+      );
+    case REFERENCE_COORDINATE_TYPE_GALACTIC.value: {
+      const { l, b } = target;
+      return (
+        typeof l === 'number' && typeof b === 'number' && l >= 0 && l < 360 && b >= -90 && b <= 90
+      );
+    }
+    default:
+      return false;
+  }
+};
+
 async function GetCalibratorList(
   authAxiosClient: AxiosAuthClient,
   observation: ObservationInput,
   target: Target
 ): Promise<Calibrator[] | string> {
   if (target.kind === REFERENCE_COORDINATE_TYPE_SSO.value) {
-    return 'error.CALIBRATOR_NOT_SUPPORTED_FOR_SSO';
+    return CALIBRATOR_LOOKUP_NOT_POSSIBLE.SSO;
   }
 
   const { value, unit } = observation.integrationTime;
-  if (value === null || unit === null) {
-    return 'error.CALIBRATOR_REQUIRES_INTEGRATION_TIME';
+  if (value === null || unit === null || !(value > 0)) {
+    return CALIBRATOR_LOOKUP_NOT_POSSIBLE.INTEGRATION_TIME;
+  }
+  if (!hasValidCoordinates(target)) {
+    return CALIBRATOR_LOOKUP_NOT_POSSIBLE.COORDINATES;
   }
   const scanDurationMs = value * INTEGRATION_TIME_UNIT_HOURS[unit] * 3600 * 1000;
 

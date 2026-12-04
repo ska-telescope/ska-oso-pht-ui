@@ -16,7 +16,8 @@ import { newSvObservation, OBSERVING_MODE } from '@/models/proposals/observation
 import { DATA_PRODUCT_KIND, newDataProduct } from '@/models/proposals/dataProducts';
 
 vi.mock('@ska-telescope/ska-login-page', () => ({ isLoggedIn: () => true }));
-vi.mock('@services/axios/get/getCalibratorList/getCalibratorList', () => ({
+vi.mock('@services/axios/get/getCalibratorList/getCalibratorList', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   default: vi.fn(async () => [])
 }));
 // The results dialog, to see what the page passes it

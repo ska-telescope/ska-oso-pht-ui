@@ -31,7 +31,8 @@ vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', () => ({
   })
 }));
 
-vi.mock('@/services/axios/get/getCalibratorList/getCalibratorList', () => ({
+vi.mock('@/services/axios/get/getCalibratorList/getCalibratorList', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   default: vi.fn(async () => [
     {
       name: 'Calibrator X',

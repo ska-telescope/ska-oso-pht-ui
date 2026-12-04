@@ -5,6 +5,7 @@ import { MockCalibratorFrontendList } from './mockCalibratorListFrontend';
 import { MockCalibratorBackendList } from './mockCalibratorListBackend';
 import {
   BAND_1_STR,
+  REFERENCE_COORDINATE_TYPE_GALACTIC,
   REFERENCE_COORDINATE_TYPE_ICRS,
   REFERENCE_COORDINATE_TYPE_SSO,
   SA_AA2
@@ -84,6 +85,60 @@ describe('GetCalibratorList Service', () => {
 
     expect(result).toBe('error.CALIBRATOR_REQUIRES_INTEGRATION_TIME');
     expect(mockedAuthClient.post).not.toHaveBeenCalled();
+  });
+
+  test('returns an error without calling the API while the integration time is not positive', async () => {
+    const result = await GetCalibratorList(
+      mockedAuthClient,
+      { ...mockObservation, integrationTime: { value: 0, unit: 'h' } } as ObservationInput,
+      mockTarget
+    );
+
+    expect(result).toBe('error.CALIBRATOR_REQUIRES_INTEGRATION_TIME');
+    expect(mockedAuthClient.post).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['a missing right ascension', { raStr: '' }],
+    ['a right ascension out of range', { raStr: '25:00:00' }],
+    ['a badly formatted declination', { decStr: '12:33' }],
+    ['a declination out of range', { decStr: '-91:00:00' }]
+  ])(
+    'returns an error without calling the API for a target with %s',
+    async (_reason, coordinates) => {
+      const result = await GetCalibratorList(mockedAuthClient, mockObservation, {
+        ...mockTarget,
+        ...coordinates
+      });
+
+      expect(result).toBe('error.CALIBRATOR_REQUIRES_COORDINATES');
+      expect(mockedAuthClient.post).not.toHaveBeenCalled();
+    }
+  );
+
+  describe('for a target in galactic coordinates', () => {
+    const galactic = (l?: number, b?: number) =>
+      ({ id: 'g1', name: 'G1', kind: REFERENCE_COORDINATE_TYPE_GALACTIC.value, l, b }) as Target;
+
+    test('calls the API when the coordinates are valid', async () => {
+      mockedAuthClient.post.mockResolvedValue({ data: MockCalibratorBackendList });
+
+      await GetCalibratorList(mockedAuthClient, mockObservation, galactic(120.5, -30));
+
+      expect(mockedAuthClient.post).toHaveBeenCalled();
+    });
+
+    test.each([
+      ['a missing longitude', undefined, 10],
+      ['a longitude of 360', 360, 10],
+      ['a missing latitude', 10, undefined],
+      ['a latitude out of range', 10, 91]
+    ])('returns an error without calling the API for %s', async (_reason, l, b) => {
+      const result = await GetCalibratorList(mockedAuthClient, mockObservation, galactic(l, b));
+
+      expect(result).toBe('error.CALIBRATOR_REQUIRES_COORDINATES');
+      expect(mockedAuthClient.post).not.toHaveBeenCalled();
+    });
   });
 
   test('sends the scan duration of an integration time in minutes', async () => {

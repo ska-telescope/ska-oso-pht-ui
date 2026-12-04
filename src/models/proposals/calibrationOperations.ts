@@ -1,4 +1,6 @@
-import GetCalibratorList from '@services/axios/get/getCalibratorList/getCalibratorList';
+import GetCalibratorList, {
+  CALIBRATOR_LOOKUP_NOT_POSSIBLE
+} from '@services/axios/get/getCalibratorList/getCalibratorList';
 import { AxiosAuthClient } from '@services/axios/axiosAuthClient/axiosAuthClient';
 import { REFERENCE_COORDINATE_TYPE_SSO } from '@/utils/constants';
 import { generateCalibrationId } from '@/utils/helpers';
@@ -11,17 +13,17 @@ import { reportCalibratorLookupFailure } from './calibratorLookupFailures';
 // the calibrator lookup. Kept apart from the calibrationStrategy slice so its mappers stay free
 // of service calls.
 
-// The first lookups after oso-services starts can fail while it is still initialising, so a
-// failed lookup is tried once more after a short wait
+// It is possible for the calibrator lookup to fail. So far this has only been seen in the first calibrator lookup after oso-services starts downloads the astronomical (IERS) data it needs.
+// A failed lookup is tried once more, after a short wait
 const CALIBRATOR_RETRY_DELAY_MS = 2000;
 
-// When the observation has no integration time: asking again won't help, and it isn't a failure
-const LOOKUP_NOT_POSSIBLE = 'error.CALIBRATOR_REQUIRES_INTEGRATION_TIME';
+// Without a valid integration time or target coordinates, no lookup is made since asking again won't help.
+const LOOKUP_NOT_POSSIBLE: string[] = Object.values(CALIBRATOR_LOOKUP_NOT_POSSIBLE);
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const hasFailed = (response: Calibrator[] | string) =>
-  typeof response === 'string' && response !== LOOKUP_NOT_POSSIBLE;
+  typeof response === 'string' && !LOOKUP_NOT_POSSIBLE.includes(response);
 
 // The latest lookup started for each observation. Lookups can finish out of order, so one that a
 // newer lookup for its observation has replaced is neither used nor reported: the newer one,
