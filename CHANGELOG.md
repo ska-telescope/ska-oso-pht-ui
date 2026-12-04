@@ -23,6 +23,7 @@ UNRELEASED
 * Bugfix: Page now scrolls to top after proposal selection
 * Changed: ska-oso-services dependency updated to v17.2.2
 * Changed: Improved validation summary output
+* Changed: Notify user of successful save when manually saving a proposal
 
 
 11.1.1
