@@ -4,6 +4,7 @@ import { StoreProvider } from '@utils/storage/store';
 import { mockRankedProposalDecision, mockScienceReview } from '../mockRankedProposalDecision';
 import { ComponentProps, useState } from 'react';
 import Row, { PendingDecisionType } from './TableReviewDecisionRow';
+import { ProposalReview } from '@/utils/types/proposalReview';
 import {
   RECOMMENDATION,
   RECOMMENDATION_STATUS_DECIDED,
@@ -50,8 +51,10 @@ describe('TableReviewDecisionRow', () => {
     expandButtonRef: () => null,
     excludeFunction: vi.fn(),
     updateDecisionItem: vi.fn(),
-    getReviews: (reviews: any[], type: string) => reviews.filter((r) => r.reviewType.kind === type),
-    getReviewsReviewed: (reviews: any[]) => reviews.filter((r) => r.status === 'Reviewed'),
+    getReviews: (reviews: ProposalReview[], type: string) =>
+      reviews.filter((r) => r.reviewType.kind === type),
+    getReviewsReviewed: (reviews: ProposalReview[]) =>
+      reviews.filter((r) => r.status === 'Reviewed'),
     trimText: (text: string, maxLength: number) => text.slice(0, maxLength),
     t: (key: string) => key // simple mock translation
   };

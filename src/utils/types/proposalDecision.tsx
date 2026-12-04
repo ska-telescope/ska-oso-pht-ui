@@ -11,3 +11,8 @@ export type ProposalDecisionType = Proposal & {
 };
 
 export type RankedProposalDecisionType = RankedProposal<ProposalDecisionType>;
+
+// A proposal sent to be saved with the decision chosen for it, which may not be complete
+export type ProposalDecisionUpdateType = Omit<ProposalDecisionType, 'decisions'> & {
+  decisions?: Partial<PanelDecision>;
+};

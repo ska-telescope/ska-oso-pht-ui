@@ -8,12 +8,16 @@ import TableReviewDecisionRow, {
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import { PANEL_DECISION_STATUS, REVIEW_TYPE } from '@/utils/constants';
 import { trimText } from '@/utils/present/present';
-import { RankedProposalDecisionType } from '@/utils/types/proposalDecision';
+import {
+  ProposalDecisionUpdateType,
+  RankedProposalDecisionType
+} from '@/utils/types/proposalDecision';
+import { ProposalReview } from '@/utils/types/proposalReview';
 
 interface TableReviewDecisionProps {
   data: RankedProposalDecisionType[];
-  excludeFunction: (detail: any) => void;
-  updateFunction: (item: any) => Promise<number | void> | void;
+  excludeFunction: (review: ProposalReview) => void;
+  updateFunction: (item: ProposalDecisionUpdateType) => Promise<number | void> | void;
   refreshShown?: number;
 }
 
@@ -33,10 +37,10 @@ export default function TableReviewDecision({
     Record<string, PendingDecisionType | undefined>
   >({});
 
-  const getReviews = (reviews: any[], reviewType: string) =>
+  const getReviews = (reviews: ProposalReview[], reviewType: string) =>
     reviews?.filter((el) => el?.reviewType?.kind === reviewType) ?? [];
 
-  const getReviewsReviewed = (reviews: any[]) =>
+  const getReviewsReviewed = (reviews: ProposalReview[]) =>
     getReviews(reviews, REVIEW_TYPE.SCIENCE)?.filter(
       (el) => el?.status === PANEL_DECISION_STATUS.REVIEWED
     ) ?? [];
