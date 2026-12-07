@@ -21,12 +21,6 @@ const verifyOnLandingPage = () => cy.findByRole('button', { name: 'Submission' }
 // for one (REQUEST_TIMEOUT_MS), so a slow backend fails as a request timeout, not as a missing element
 export const BACKEND_TIMEOUT = 70000;
 
-// TEMPORARY (calibrator investigation): how long to wait for the calibrator. Longer than the 5
-// minutes the CI e2e deployment now gives the app for a request (REQUEST_TIMEOUT_MS in
-// .gitlab-ci.yml), so the first lookup either answers or times out in the app before the test
-// gives up, and the lookup log shows which. Revert to BACKEND_TIMEOUT afterwards.
-export const CALIBRATOR_TIMEOUT = 320000;
-
 const verifyOnPage = (page: PageObject) => cy.findByRole('heading', { name: page.heading });
 
 // Logs in and starts a new proposal in the given cycle, up to the title entry.

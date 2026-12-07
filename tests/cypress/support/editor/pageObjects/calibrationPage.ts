@@ -1,4 +1,4 @@
-import { CALIBRATOR_TIMEOUT } from '../editorActions';
+import { BACKEND_TIMEOUT } from '../editorActions';
 import { enter, section } from '../fields';
 import type { PageObject } from '../types';
 
@@ -17,7 +17,7 @@ export const calibrationPage: PageObject = {
   },
   verify: ({ calibration }) => {
     // The app gets the calibrator from oso-services, which can be slow under parallel CI load
-    cy.findByRole('textbox', { name: 'Starting Calibrator', timeout: CALIBRATOR_TIMEOUT }).should(
+    cy.findByRole('textbox', { name: 'Starting Calibrator', timeout: BACKEND_TIMEOUT }).should(
       'have.value',
       calibration.calibrator
     );
