@@ -96,9 +96,12 @@ js-test:
 
 # e2e deployments wait longer for backend responses than users would (20s), as the tests'
 # BACKEND_TIMEOUT expects. The Makefile passes it to the chart in k8s-install-chart.
+# TEMPORARY (calibrator investigation): 5 minutes rather than 60s, so the app doesn't abandon a
+# slow calibrator lookup before we can see whether oso-services ever answers it. Must stay in step
+# with CALIBRATOR_TIMEOUT in tests/cypress/support/editor/editorActions.ts. Revert to "60000".
 js-e2e-deploy:
   variables:
-    REQUEST_TIMEOUT_MS: "60000"
+    REQUEST_TIMEOUT_MS: "300000"
 
 # Installs the dependencies, including the Cypress binary, once for the e2e test jobs, while
 # js-e2e-deploy installs the chart, and saves them to the cache. Otherwise each parallel test job

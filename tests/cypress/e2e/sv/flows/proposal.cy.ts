@@ -18,25 +18,62 @@ import {
 // records each lookup, adds them to a failure's message, and (afterEach) writes them to the
 // artefacts for passing tests too, to show what the backend did. Start times are UTC, to match
 // the oso-services log that stop-js-e2e-test keeps.
+//
+// TEMPORARY (calibrator investigation): CI e2e now lets the app wait 5 minutes for a lookup (see
+// CALIBRATOR_TIMEOUT), to tell a slow lookup (a response arrives, however late) from one that never
+// returns (still "no response" when the app gives up or the test ends). Each lookup records its
+// status, how long it took, and the calibrators or oso-services' error detail. One still waiting
+// says how long it had been waiting when reported.
 const CALIBRATOR_LOOKUPS_FILE = 'tests/cypress/artefacts/calibrator-lookups.txt';
-let lookups: string[] = [];
+
+type LookupType = { started: Date; query: string; outcome?: string };
+let lookups: LookupType[] = [];
+
+const describeBody = (body: unknown): string => {
+  if (Array.isArray(body)) {
+    const names = body.map((item) => item?.calibrator?.name ?? '?');
+    return `calibrators [${names.join(', ')}]`;
+  }
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  const text = typeof body === 'string' ? body : JSON.stringify(detail ?? body);
+  return `body ${text?.slice(0, 300)}`;
+};
+
+const describeLookup = ({ started, query, outcome }: LookupType) =>
+  `${started.toISOString()} ${query}: ${
+    outcome ?? `no response, still waiting after ${Date.now() - started.getTime()}ms`
+  }`;
+
+const describeLookups = () => lookups.map(describeLookup);
+
+// To the command log as well, to see when each happened. A late response can come after its
+// test has ended, when there is no command to log against, so failing to log is ignored
+const logLookup = (message: string) => {
+  try {
+    Cypress.log({ name: 'calibrators', message });
+  } catch {
+    // ignored, see above
+  }
+};
 
 const recordCalibratorLookups = () => {
   lookups = [];
   cy.intercept('POST', /\/calibrators\?/, (req) => {
-    const started = new Date();
-    const query = new URL(req.url).search;
-    const lookup = (outcome: string) => `${started.toISOString()} ${query}: ${outcome}`;
-    const index = lookups.push(lookup('no response')) - 1;
-    // Only interested in the response, so if there is an error, leave the entry as "no response".
-    // This can happen in CI when the browser cancels a lookup, which the app itself copes with
-    req.on('after:response', (res) => {
-      lookups[index] = lookup(`${res.statusCode} after ${Date.now() - started.getTime()}ms`);
+    const lookup: LookupType = { started: new Date(), query: new URL(req.url).search };
+    lookups.push(lookup);
+    logLookup(`lookup started ${lookup.query}`);
+    // A lookup the browser cancels (the app's timeout, or a page reload) gets no response here, so
+    // it stays "no response" with the time it had been waiting
+    req.continue((res) => {
+      const elapsed = Date.now() - lookup.started.getTime();
+      lookup.outcome = `${res.statusCode} after ${elapsed}ms, ${describeBody(res.body)}`;
+      logLookup(lookup.outcome);
     });
   });
   cy.on('fail', (error) => {
     const original = error.message;
-    error.message += `\nCalibrator lookups: ${lookups.length ? lookups.join('; ') : 'none'}`;
+    const described = describeLookups();
+    error.message += `\nCalibrator lookups: ${described.length ? described.join('; ') : 'none'}`;
     // Cypress reports the stack, which already starts with the original message
     error.stack = error.stack?.replace(original, error.message);
     throw error;
@@ -50,7 +87,11 @@ describe('SV proposal flow', { retries: 0 }, () => {
     const test = Cypress.currentTest;
     cy.writeFile(
       CALIBRATOR_LOOKUPS_FILE,
-      `${test.title}\n${lookups.map((lookup) => `  ${lookup}\n`).join('') || '  none\n'}`,
+      `${test.title}\n${
+        describeLookups()
+          .map((lookup) => `  ${lookup}\n`)
+          .join('') || '  none\n'
+      }`,
       { flag: 'a+' }
     );
     clearLocalStorage();
