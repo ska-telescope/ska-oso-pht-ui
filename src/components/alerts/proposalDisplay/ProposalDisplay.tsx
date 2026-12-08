@@ -6,27 +6,25 @@ import { presentLatex } from '@utils/present/present';
 import GetPresignedDownloadUrl from '@services/axios/get/getPresignedDownloadUrl/getPresignedDownloadUrl';
 import CancelButton from '../../button/Cancel/Cancel';
 import ConfirmButton from '../../button/Confirm/Confirm';
-import Proposal from '../../../utils/types/proposal';
+import { ProposalType } from '@/models/proposals/proposal';
+import { TELESCOPE_NUMBER } from '@/models/proposals/observations';
 import {
   NOT_SPECIFIED,
   PAGE_CYCLE,
   PAGE_OBSERVATION,
-  PAGE_TITLE_ADD,
   PROPOSAL_TYPE
 } from '../../../utils/constants';
 import DownloadButton from '../../button/Download/Download';
 import Alert from '../../alerts/standardAlert/StandardAlert';
 import DownloadIcon from '../../icon/downloadIcon/downloadIcon';
 import GridMembers from '../../grid/members/GridMembers';
-import skaoIcon from '../../../components/icon/skaoIcon/skaoIcon';
 import GridObservationSummary from '../../../components/grid/observationSummary/GridObservationSummary';
 import emptyCell from '../../../components/fields/emptyCell/emptyCell';
 import useAxiosAuthClient from '@/services/axios/axiosAuthClient/axiosAuthClient';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
-import ObservingType from '@/components/display/observingType/observingType';
 
 interface ProposalDisplayProps {
-  proposal: Proposal | null;
+  proposal: ProposalType | null;
   open: boolean;
   onClose: Function;
   onConfirm?: Function;
@@ -69,7 +67,7 @@ export default function ProposalDisplay({
 
   const downloadPdf = async (fileType: string) => {
     try {
-      const selectedFile = `${proposal?.id}-` + fileType + t('fileType.pdf');
+      const selectedFile = `${proposal?.prslId}-` + fileType + t('fileType.pdf');
       const signedUrl = await GetPresignedDownloadUrl(authClient, selectedFile);
       window.open(signedUrl, '_blank');
     } catch (e) {
@@ -78,13 +76,15 @@ export default function ProposalDisplay({
   };
 
   const proposalType = () => {
-    const proposalType = proposal?.proposalType;
+    const proposalType = proposal?.proposalType?.type;
     const proposalName = !proposalType ? NOT_SPECIFIED : t('proposalType.title.' + proposalType);
     return `${proposalName}`;
   };
 
   const proposalAttributes = () =>
-    (proposal?.proposalSubType ?? []).map((subType) => t('proposalAttribute.title.' + subType));
+    (proposal?.proposalType?.subTypes ?? []).map((subType) =>
+      t('proposalAttribute.title.' + subType)
+    );
 
   const scienceCategory = (): string => {
     const cat = proposal?.scienceCategory;
@@ -94,26 +94,19 @@ export default function ProposalDisplay({
     return t(`${prefix}.${cat}`);
   };
 
-  const isScienceVerification = proposal?.proposalType === PROPOSAL_TYPE.SCIENCE_VERIFICATION;
+  const isScienceVerification = proposal?.proposalType?.type === PROPOSAL_TYPE.SCIENCE_VERIFICATION;
 
-  const observationType = () => {
-    const type = proposal?.observations?.[0]?.type;
-    if (!type) return NOT_SPECIFIED;
-    return <ObservingType type={type} />;
+  const telescope = () => {
+    const telescope = proposal?.observations?.[0]?.telescope;
+    return telescope ? t(`telescopes.name.${TELESCOPE_NUMBER[telescope]}`) : NOT_SPECIFIED;
   };
 
-  const title = (inLabel: string, inValue: string) => {
+  const title = (inValue: string) => {
     return (
       <Box
-        id={'title-box'}
         sx={{
-          pl: 2,
-          pr: 2,
-          width: '100%',
-          maxWidth: '100%',
-          overflowWrap: 'break-word',
-          wordBreak: 'break-word',
-          boxSizing: 'border-box'
+          px: 2,
+          overflowWrap: 'break-word'
         }}
       >
         <Typography
@@ -122,18 +115,13 @@ export default function ProposalDisplay({
           style={{ fontWeight: getFont(BOLD_LABEL) }}
           sx={{ display: 'flex', alignItems: 'baseline', gap: 0.5, width: '100%' }}
         >
-          <Box component="span" sx={{ flexShrink: 0 }}>
-            {inLabel}
-          </Box>
           <Box
             component="span"
             data-testid="proposal-title-latex"
             sx={{
               minWidth: 0,
               flex: '1 1 auto',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap'
+              overflowX: 'auto'
             }}
           >
             {presentLatex(inValue)}
@@ -236,22 +224,6 @@ export default function ProposalDisplay({
           {typeof inValue === 'number' ||
             (typeof inValue === 'string' && element(inValue, optional))}
         </Grid>
-      </Grid>
-    );
-  };
-
-  const entryObject = (inLabel: string, inValue: React.ReactNode) => {
-    return (
-      <Grid
-        container
-        direction="row"
-        sx={{
-          justifyContent: 'space-around',
-          alignItems: 'center'
-        }}
-      >
-        <Grid size={{ xs: 7 }}>{label(inLabel)}</Grid>
-        <Grid size={{ xs: 5 }}>{inValue}</Grid>
       </Grid>
     );
   };
@@ -388,17 +360,14 @@ export default function ProposalDisplay({
           alignItems: 'center'
         }}
       >
-        <Grid size={{ xs: 2 }}>{skaoIcon({ useSymbol: false })}</Grid>
-        <Grid size={{ xs: 6 }}>
-          {title(t('page.' + PAGE_TITLE_ADD + '.title') + '  ', proposal?.title ?? '')}
-        </Grid>
+        <Grid size={{ xs: 8 }}>{title(proposal?.title ?? '')}</Grid>
         <Grid size={{ xs: 4 }}>
           <Grid
             container
             sx={{ flexDirection: 'column', justifyContent: 'space-between', alignItems: 'right' }}
           >
             <Grid>{details(t('page.' + PAGE_CYCLE + '.short'), proposal?.cycle ?? '')}</Grid>
-            <Grid>{details(t('proposalId.label'), proposal?.id ?? '')}</Grid>
+            <Grid>{details(t('proposalId.label'), proposal?.prslId ?? '')}</Grid>
           </Grid>
         </Grid>
       </Grid>
@@ -418,33 +387,31 @@ export default function ProposalDisplay({
   );
 
   const titleContent = () => (
-    <Grid>
-      <Grid
-        container
-        direction="row"
-        sx={{
-          justifyContent: 'space-between',
-          alignItems: 'center'
-        }}
-      >
-        <Grid size={{ xs: 6 }}>{entry(t('proposalType.label'), proposalType())}</Grid>
-        {isScienceVerification && (
-          <Grid size={{ xs: 6 }}>{entryObject(t('observationType.label'), observationType())}</Grid>
-        )}
-        {!isScienceVerification && (
-          <>
-            <Grid size={{ xs: 6 }}>{entry(t('scienceCategory.label'), scienceCategory())}</Grid>
-            <Grid
-              size={{ xs: 6 }}
-              sx={{
-                pt: 2
-              }}
-            >
-              {entry(t('proposalAttribute.plural'), proposalAttributes(), true)}
-            </Grid>
-          </>
-        )}
-      </Grid>
+    <Grid
+      container
+      direction="row"
+      sx={{
+        justifyContent: 'space-between',
+        alignItems: 'center'
+      }}
+    >
+      <Grid size={{ xs: 6 }}>{entry(t('proposalType.label'), proposalType())}</Grid>
+      {isScienceVerification && (
+        <Grid size={{ xs: 6 }}>{entry(t('telescopes.label'), telescope())}</Grid>
+      )}
+      {!isScienceVerification && (
+        <>
+          <Grid size={{ xs: 6 }}>{entry(t('scienceCategory.label'), scienceCategory())}</Grid>
+          <Grid
+            size={{ xs: 6 }}
+            sx={{
+              pt: 2
+            }}
+          >
+            {entry(t('proposalAttribute.plural'), proposalAttributes(), true)}
+          </Grid>
+        </>
+      )}
     </Grid>
   );
 
@@ -453,7 +420,21 @@ export default function ProposalDisplay({
       <Grid>
         <Grid>{label(t('page.' + PAGE_OBSERVATION + '.title'))}</Grid>
       </Grid>
-      <Grid>{proposal && <GridObservationSummary height={GRID_HEIGHT} proposal={proposal} />}</Grid>
+      <Grid
+        sx={
+          isScienceVerification && proposal?.observations.length
+            ? { borderBottom: 1, borderColor: 'divider', mb: 1 }
+            : undefined
+        }
+      >
+        {proposal && (
+          <GridObservationSummary
+            height={GRID_HEIGHT}
+            proposal={proposal}
+            isScienceVerification={isScienceVerification}
+          />
+        )}
+      </Grid>
     </>
   );
 
@@ -525,15 +506,7 @@ export default function ProposalDisplay({
       )}
       {proposal !== null && (
         <DialogContent>
-          <Grid
-            container
-            sx={{
-              flexDirection: 'column',
-              p: 2,
-              alignItems: 'space-evenly',
-              justifyContent: 'space-around'
-            }}
-          >
+          <Box sx={{ p: 2 }}>
             {headerContent()}
             {sectionTitle()}
             {abstractContent()}
@@ -545,7 +518,7 @@ export default function ProposalDisplay({
             {observationsContentGrid()}
             {sectionTitle()}
             {investigatorsContentGrid()}
-          </Grid>
+          </Box>
         </DialogContent>
       )}
       {proposal !== null && <DialogActions sx={{ padding: 5 }}>{pageFooter()}</DialogActions>}

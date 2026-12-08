@@ -1,7 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { StoreProvider } from '@utils/storage/store';
 import TableReviewDecision from './TableReviewDecision';
+import { mockRankedProposalDecision } from './mockRankedProposalDecision';
+import { RECOMMENDATION, RECOMMENDATION_STATUS_IN_PROGRESS } from '@/utils/constants';
+import { PanelDecision } from '@/utils/types/panelDecision';
 
 vi.mock('./tableReviewDecisionHeader/TableReviewDecisionHeader', () => ({
   default: () => (
@@ -13,23 +16,6 @@ vi.mock('./tableReviewDecisionHeader/TableReviewDecisionHeader', () => ({
   )
 }));
 
-vi.mock('./tableReviewDecisionRow/TableReviewDecisionRow', () => ({
-  default: (props: any) => (
-    <tr data-testid={`row-${props.item.id}`}>
-      <td>{props.item.title}</td>
-      <td data-testid={`rank-${props.item.id}`}>{props.item.rank}</td>
-      <td>
-        <button
-          onClick={() => props.toggleRow(props.item.id)}
-          data-testid={`toggle-${props.item.id}`}
-        >
-          Toggle
-        </button>
-      </td>
-    </tr>
-  )
-}));
-
 const mockExclude = vi.fn();
 const mockUpdate = vi.fn();
 
@@ -37,20 +23,21 @@ const wrapper = (component: React.ReactElement) => {
   return render(<StoreProvider>{component}</StoreProvider>);
 };
 
+const rankedProposal = (id: string, title: string, displayRank: number) =>
+  mockRankedProposalDecision({ id, key: id, title, displayRank, decisionRank: displayRank });
+
 describe('TableReviewDecision', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('renders titles and passes props correctly', () => {
-    const mockData = [
-      { id: 1, title: 'Galaxy Formation', reviews: [], decisions: [] },
-      { id: 2, title: 'Black Hole Thermodynamics', reviews: [], decisions: [] }
-    ];
-
+  it('shows a row for each proposal, in the order given, with its rank', () => {
     wrapper(
       <TableReviewDecision
-        data={mockData}
+        data={[
+          rankedProposal('prsl-1', 'Galaxy Formation', 2),
+          rankedProposal('prsl-2', 'Black Hole Thermodynamics', 1)
+        ]}
         excludeFunction={mockExclude}
         updateFunction={mockUpdate}
       />
@@ -58,88 +45,47 @@ describe('TableReviewDecision', () => {
 
     expect(screen.getByText('Galaxy Formation')).toBeInTheDocument();
     expect(screen.getByText('Black Hole Thermodynamics')).toBeInTheDocument();
+    expect(screen.getByTestId('rank-prsl-1').textContent).toBe('2');
+    expect(screen.getByTestId('rank-prsl-2').textContent).toBe('1');
   });
 
-  it('calculates correct ranks including ties and zero scores', () => {
-    const mockData = [
-      {
-        id: 1,
-        title: 'High Score',
-        reviews: [
-          {
-            reviewType: {
-              kind: 'Science Review',
-              excludedFromDecision: false,
-              rank: 5
-            },
-            status: 'Reviewed'
-          }
-        ],
-        decisions: []
-      },
-      {
-        id: 2,
-        title: 'Medium Score',
-        reviews: [
-          {
-            reviewType: {
-              kind: 'Science Review',
-              excludedFromDecision: false,
-              rank: 3
-            },
-            status: 'Reviewed'
-          }
-        ],
-        decisions: []
-      },
-      {
-        id: 3,
-        title: 'Zero Score',
-        reviews: [
-          {
-            reviewType: {
-              kind: 'Science Review',
-              excludedFromDecision: false,
-              rank: 0
-            },
-            status: 'To Do' // excluded from scoring
-          }
-        ],
-        decisions: []
-      },
-      {
-        id: 4,
-        title: 'Tied Score',
-        reviews: [
-          {
-            reviewType: {
-              kind: 'Science Review',
-              excludedFromDecision: false,
-              rank: 5
-            },
-            status: 'Reviewed'
-          }
-        ],
-        decisions: []
-      }
-    ];
-
+  it('does not save anything just by showing the proposals', () => {
     wrapper(
       <TableReviewDecision
-        data={mockData}
+        data={[rankedProposal('prsl-1', 'Galaxy Formation', 1)]}
         excludeFunction={mockExclude}
         updateFunction={mockUpdate}
       />
     );
 
-    // High Score and Tied Score should both be rank 1
-    expect(screen.getByTestId('rank-1').textContent).toBe('1');
-    expect(screen.getByTestId('rank-4').textContent).toBe('1');
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
 
-    // Medium Score should be rank 3
-    expect(screen.getByTestId('rank-2').textContent).toBe('3');
+  it("keeps each proposal's decision being saved to its own row", () => {
+    const withRecommendation = (id: string, title: string) => ({
+      ...rankedProposal(id, title, 1),
+      decisions: {
+        id: `decision-${id}`,
+        proposalId: id,
+        recommendation: RECOMMENDATION[0],
+        status: RECOMMENDATION_STATUS_IN_PROGRESS
+      } as PanelDecision
+    });
+    wrapper(
+      <TableReviewDecision
+        data={[withRecommendation('prsl-1', 'First'), withRecommendation('prsl-2', 'Second')]}
+        excludeFunction={mockExclude}
+        updateFunction={() => new Promise<void>(() => {})}
+      />
+    );
+    const row = (id: string) => within(screen.getByTestId(`row-${id}`));
+    const submit = (id: string) => row(id).getByRole('button', { name: 'decisionSubmit.help' });
 
-    // Zero Score should be rank 4 (lowest)
-    expect(screen.getByTestId('rank-3').textContent).toBe('4');
+    fireEvent.mouseDown(row('prsl-1').getByRole('combobox'));
+    fireEvent.click(screen.getByRole('option', { name: RECOMMENDATION[1] }));
+
+    expect(submit('prsl-1')).toBeDisabled();
+    expect(row('prsl-2').getByRole('combobox')).toHaveTextContent(RECOMMENDATION[0]);
+    expect(submit('prsl-2')).toBeEnabled();
   });
 });

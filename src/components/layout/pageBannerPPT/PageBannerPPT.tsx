@@ -1,5 +1,5 @@
 import React from 'react';
-import { useFormContext } from 'react-hook-form';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { ProposalType } from '@/models/proposals/proposal';
 import { isLoggedIn } from '@ska-telescope/ska-login-page';
 import { useNavigate } from 'react-router';
@@ -16,7 +16,8 @@ import {
   STATUS_ARRAY_PAGES_SV,
   STATUS_OK
 } from '@utils/constants.ts';
-import { Proposal, ProposalBackend } from '@utils/types/proposal.tsx';
+import { ProposalBackend } from '@utils/types/proposal.tsx';
+import type { ApiResult } from '@/services/axios/apiResult/apiResult';
 import PostProposalValidate from '@services/axios/post/postProposalValidate/postProposalValidate';
 import HomeButton from '../../button/Home/Home';
 import SaveButton from '../../button/Save/Save';
@@ -25,7 +26,6 @@ import SubmitButton from '../../button/Submit/Submit';
 import ProposalDisplay from '../../alerts/proposalDisplay/ProposalDisplay';
 import ValidationResults from '../../alerts/validationResults/ValidationResults';
 import PreviousPageButton from '../../button/PreviousPage/PreviousPage';
-import useAxiosAuthClient from '@/services/axios/axiosAuthClient/axiosAuthClient';
 import { useNotify } from '@/utils/notify/useNotify';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
@@ -51,6 +51,7 @@ export default function PageBannerPPT({
   const { isSV } = useOSDAccessors();
   const validateProposal = useValidateProposal();
   const form = useFormContext<ProposalType>();
+  const proposal = useWatch({ control: form.control }) as ProposalType;
   const LG = useMediaQuery(theme.breakpoints.down('lg'), {
     defaultMatches: false,
     noSsr: true
@@ -58,7 +59,7 @@ export default function PageBannerPPT({
   const wrapStatusArray = useMediaQuery(`(max-width:${widthWrapStatusArray})`); // revisit to implement override breakpoint
   const { t } = useScopedTranslation();
   const navigate = useNavigate();
-  const { application, updateAppContent1 } = storageObject.useStore();
+  const { updateAppContent1 } = storageObject.useStore();
   const [openProposalDisplay, setOpenProposalDisplay] = React.useState(false);
   const [openValidationResults, setOpenValidationResults] = React.useState(false);
   const [validationResults, setValidationResults] = React.useState<string[]>([]);
@@ -68,13 +69,10 @@ export default function PageBannerPPT({
     [isSV]
   );
 
-  const { axiosClient: authClient } = useAxiosAuthClient();
   const { saveToOda } = useProposalOda();
   const { notifyError, notifySuccess } = useNotify();
 
   const loggedIn = isLoggedIn();
-
-  const getProposal = () => application.content2 as Proposal;
 
   const isDisableEndpoints = () => {
     const maxTitleWords = Number(phtTranslations.title.maxWord);
@@ -82,9 +80,9 @@ export default function PageBannerPPT({
     if (
       loggedIn &&
       (isNewProposal ||
-        getProposal()?.title?.trim()?.length === 0 ||
-        countWords(getProposal().title ?? '') > maxTitleWords ||
-        countWords(getProposal().abstract ?? '') > maxAbstractWords)
+        proposal.title?.trim()?.length === 0 ||
+        countWords(proposal.title ?? '') > maxTitleWords ||
+        countWords(proposal.abstract ?? '') > maxAbstractWords)
     ) {
       return true;
     } else if (!loggedIn) {
@@ -92,14 +90,13 @@ export default function PageBannerPPT({
     }
   };
 
-  // TODO(T9): Full cleanup needed once everything is migrated to the form
   const validateTheProposal = async (): Promise<boolean> => {
     let result = false;
     setValidationResults([]);
     const results: string[] = [];
 
-    // The form has every observation; the store only the valid ones
     const statuses = validateProposal(form.getValues());
+    // TODO: The page statuses are kept in the store (content1) until they are derived from the form
     updateAppContent1(statuses);
 
     statuses.forEach((status, key) => {
@@ -107,7 +104,7 @@ export default function PageBannerPPT({
         results.push(t('page.' + key + '.pageError'));
       }
     });
-    const response = await PostProposalValidate(authClient, getProposal());
+    const response = await PostProposalValidate(form.getValues());
 
     if (response.valid && !response.error && results.length === 0) {
       notifySuccess(t('validation.success'));
@@ -126,18 +123,18 @@ export default function PageBannerPPT({
     }
   };
 
-  const updateProposalResponse = (response: ProposalBackend | { error: string }) => {
-    if (response && !('error' in response)) {
-      // Not needed as the save is not automatic : notifySuccess(t('saveBtn.success'));
+  const updateProposalResponse = (response: ApiResult<ProposalBackend>, isAutoSave: boolean) => {
+    if (!response.error) {
+      if (!isAutoSave) notifySuccess(t('saveBtn.success'));
     } else {
-      notifyError('error' in response ? response.error : 'An unknown error occurred');
+      notifyError(response.error);
     }
   };
 
-  const updateProposal = async (proposal: Proposal) => {
+  const updateProposal = async (isAutoSave: boolean) => {
     if (!isDisableEndpoints()) {
-      const response = await saveToOda(proposal, PROPOSAL_STATUS.DRAFT);
-      updateProposalResponse(response);
+      const response = await saveToOda(PROPOSAL_STATUS.DRAFT);
+      updateProposalResponse(response, isAutoSave);
     }
   };
 
@@ -147,13 +144,14 @@ export default function PageBannerPPT({
   };
 
   const submitConfirmed = async () => {
-    const response = await saveToOda(application.content2 as Proposal, PROPOSAL_STATUS.SUBMITTED);
-    if (response && !('error' in response)) {
+    const response = await saveToOda(PROPOSAL_STATUS.SUBMITTED);
+    if (!response.error) {
       notifySuccess(t('submitBtn.success'));
       setOpenProposalDisplay(false);
-      navigate(PATH[0]);
+      // The proposal was just saved as submitted, so PHT mustn't save it again as a draft
+      navigate(PATH[0], { state: { skipDraftSave: true } });
     } else {
-      notifyError('error' in response ? response.error : 'An unknown error occurred');
+      notifyError(response.error);
       setOpenProposalDisplay(false);
     }
   };
@@ -184,8 +182,8 @@ export default function PageBannerPPT({
     </Typography>
   );
 
-  const handleSave = () => {
-    void updateProposal(application.content2 as Proposal);
+  const handleSave = (isAutoSave = false) => {
+    void updateProposal(isAutoSave);
   };
 
   const buttonsLeft = () => (
@@ -379,7 +377,7 @@ export default function PageBannerPPT({
 
       {openProposalDisplay && (
         <ProposalDisplay
-          proposal={application.content2 as Proposal}
+          proposal={proposal}
           open={openProposalDisplay}
           onClose={() => setOpenProposalDisplay(false)}
           onConfirm={submitConfirmed}
@@ -390,7 +388,7 @@ export default function PageBannerPPT({
         <ValidationResults
           open={openValidationResults}
           onClose={() => setOpenValidationResults(false)}
-          proposal={application.content2 as Proposal}
+          proposal={proposal}
           results={validationResults}
         />
       )}

@@ -1,30 +1,28 @@
 import { describe, test, it, vi, expect, beforeEach } from 'vitest';
-import { cloneElement, useReducer } from 'react';
+import { cloneElement } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import { StoreProvider } from '@utils/storage/store';
 import DetailsPage from './DetailsPage';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
-import {
-  DEFAULT_CONTINUUM_OBSERVATION_LOW,
-  PAGE_DETAILS,
-  PROPOSAL_TYPE,
-  STATUS_ERROR,
-  STATUS_OK
-} from '@/utils/constants';
+import { PAGE_DETAILS, PROPOSAL_TYPE, STATUS_ERROR, STATUS_OK } from '@/utils/constants';
 import { setObservingMode } from '@/utils/autoLinking/AutoLinking';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { getProposalResolver, ProposalFormAccess, ProposalType } from '@/models/proposals/proposal';
 import phtTranslations from '@/locales/en/pht.json';
-import { getProposalFormValues } from '@/models/proposals/useProposalForm';
-import { ObservationInput, ObservingMode, OBSERVING_MODE } from '@/models/proposals/observations';
+import { getProposalFormDefaults } from '@/models/proposals/useProposalForm';
+import {
+  newSvObservation,
+  ObservationInput,
+  ObservingMode,
+  OBSERVING_MODE
+} from '@/models/proposals/observations';
 
 // ---- Module mocks ----
 
 const mockState = vi.hoisted(() => ({
-  proposal: {} as Record<string, unknown>,
-  updateProposal: vi.fn(),
+  proposal: {} as Partial<ProposalType>,
   updatePageStatus: vi.fn()
 }));
 
@@ -32,11 +30,9 @@ vi.mock('@utils/storage/store', () => ({
   storageObject: {
     useStore: () => ({
       application: {
-        content1: Array(PAGE_DETAILS + 1).fill(STATUS_ERROR),
-        content2: mockState.proposal
+        content1: Array(PAGE_DETAILS + 1).fill(STATUS_ERROR)
       },
       updateAppContent1: mockState.updatePageStatus,
-      updateAppContent2: mockState.updateProposal,
       helpComponent: vi.fn(),
       helpComponentURL: vi.fn()
     })
@@ -57,7 +53,8 @@ vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', async () => {
 });
 
 vi.mock('@/services/axios/axiosAuthClient/axiosAuthClient', () => ({
-  default: () => ({ axiosClient: {} })
+  default: () => ({ axiosClient: {} }),
+  useRefreshAuthToken: () => vi.fn()
 }));
 
 vi.mock('@/utils/autoLinking/AutoLinking', () => ({
@@ -77,15 +74,10 @@ vi.mock('@/services/i18n/useScopedTranslation', () => ({
 
 const wrapper = (component: React.ReactElement) => {
   const FormWrapper = () => {
-    const [, rerender] = useReducer((count: number) => count + 1, 0);
-    mockState.updateProposal.mockImplementation((proposal) => {
-      mockState.proposal = proposal;
-      rerender();
-    });
     const methods = useForm<ProposalType>({
       mode: 'all',
       resolver: getProposalResolver(),
-      defaultValues: getProposalFormValues(mockState.proposal)
+      defaultValues: { ...getProposalFormDefaults(), ...mockState.proposal }
     });
     const formValues = useWatch({ control: methods.control });
     return (
@@ -157,12 +149,12 @@ describe('Abstract helperFunction', () => {
 
 // ---- Helpers ----
 
-const svProposal = (extra: Record<string, unknown> = {}) => ({
-  proposalType: PROPOSAL_TYPE.SCIENCE_VERIFICATION,
+const svProposal = (extra: Partial<ProposalType> = {}): Partial<ProposalType> => ({
+  proposalType: { type: PROPOSAL_TYPE.SCIENCE_VERIFICATION, subTypes: [] },
   scienceCategory: null,
   abstract: '',
   targets: [],
-  observations: [{ ...DEFAULT_CONTINUUM_OBSERVATION_LOW, id: 'obs-1' }],
+  observations: [{ ...newSvObservation(OBSERVING_MODE.CONTINUUM, 15), id: 'obs-1' }],
   ...extra
 });
 
@@ -193,7 +185,6 @@ const setMode = (form: ProposalFormAccess, mode: ObservingMode) =>
 describe('<DetailsPage /> observing mode', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockState.updateProposal.mockClear();
     vi.mocked(setObservingMode).mockImplementation(async (mode, form) => {
       setMode(form, mode);
     });
@@ -201,7 +192,7 @@ describe('<DetailsPage /> observing mode', () => {
 
   it('shows the science category and no observing mode for standard proposals', async () => {
     mockState.proposal = {
-      proposalType: PROPOSAL_TYPE.STANDARD,
+      proposalType: { type: PROPOSAL_TYPE.STANDARD, subTypes: [] },
       scienceCategory: null,
       abstract: ''
     };
@@ -211,9 +202,9 @@ describe('<DetailsPage /> observing mode', () => {
     expect(screen.queryByRole('combobox', { name: OBSERVING_MODE_LABEL })).not.toBeInTheDocument();
   });
 
-  it('stores abstract edits in RHF without writing to the legacy store', async () => {
+  it('stores abstract edits in RHF', async () => {
     mockState.proposal = {
-      proposalType: PROPOSAL_TYPE.STANDARD,
+      proposalType: { type: PROPOSAL_TYPE.STANDARD, subTypes: [] },
       scienceCategory: null,
       abstract: ''
     };
@@ -227,14 +218,11 @@ describe('<DetailsPage /> observing mode', () => {
         'A new scientific summary'
       )
     );
-
-    fireEvent.blur(abstractInput);
-    expect(mockState.updateProposal).not.toHaveBeenCalled();
   });
 
-  it('stores a selected science category in RHF without writing to the legacy store', async () => {
+  it('stores a selected science category in RHF', async () => {
     mockState.proposal = {
-      proposalType: PROPOSAL_TYPE.STANDARD,
+      proposalType: { type: PROPOSAL_TYPE.STANDARD, subTypes: [] },
       scienceCategory: null,
       abstract: ''
     };
@@ -246,12 +234,11 @@ describe('<DetailsPage /> observing mode', () => {
     expect(
       JSON.parse(screen.getByTestId('detailsFormValues').textContent ?? '').scienceCategory
     ).toBe(7);
-    expect(mockState.updateProposal).not.toHaveBeenCalled();
   });
 
-  it('updates the breadcrumb from RHF without writing to the legacy store', async () => {
+  it('updates the breadcrumb from RHF', async () => {
     mockState.proposal = {
-      proposalType: PROPOSAL_TYPE.STANDARD,
+      proposalType: { type: PROPOSAL_TYPE.STANDARD, subTypes: [] },
       scienceCategory: 1,
       abstract: ''
     };
@@ -261,7 +248,6 @@ describe('<DetailsPage /> observing mode', () => {
     await waitFor(() => {
       expect(mockState.updatePageStatus.mock.lastCall?.[0][PAGE_DETAILS]).toBe(STATUS_OK);
     });
-    expect(mockState.updateProposal).not.toHaveBeenCalled();
   });
 
   it('validates the character limit without truncating the abstract', async () => {
@@ -282,7 +268,6 @@ describe('<DetailsPage /> observing mode', () => {
     ).toBeInTheDocument();
     expect(abstractInput).toHaveAttribute('aria-invalid', 'true');
     fireEvent.blur(abstractInput);
-    expect(mockState.updateProposal).not.toHaveBeenCalled();
     fireEvent.change(abstractInput, { target: { value: 'a'.repeat(2300) } });
     await waitFor(() => expect(abstractInput).toHaveAttribute('aria-invalid', 'false'));
   });

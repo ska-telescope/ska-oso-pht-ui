@@ -1,17 +1,23 @@
 import React from 'react';
 import { FormProvider } from 'react-hook-form';
-import { storageObject } from '@utils/storage/store';
-import Proposal from '@utils/types/proposal';
-import { useProposalForm } from '../useProposalForm';
-import { useCopySlicesToStore } from '../useCopySlicesToStore';
+import { getProposalFormDefaults, useProposalForm } from '../useProposalForm';
+import { ObservationOsd } from '../observations';
+import { ProposalType } from '../proposal';
 
 /**
- * The global proposal form seeded from the legacy store, as PHT.tsx provides it. For unit tests
- * that render a page without PHT.
+ * The global proposal form, as PHT.tsx provides it, holding the given values over the defaults
+ * of a new proposal. For unit tests that render a page without PHT.
  */
-export default function TestProposalFormProvider({ children }: { children: React.ReactNode }) {
-  const { application } = storageObject.useStore();
-  const methods = useProposalForm(application.content2 as Proposal);
-  useCopySlicesToStore(methods);
+export default function TestProposalFormProvider({
+  values,
+  osd,
+  children
+}: {
+  values?: Partial<ProposalType>;
+  osd?: ObservationOsd;
+  children: React.ReactNode;
+}) {
+  const [initialValues] = React.useState(() => ({ ...getProposalFormDefaults(), ...values }));
+  const methods = useProposalForm(osd, initialValues);
   return <FormProvider {...methods}>{children}</FormProvider>;
 }
