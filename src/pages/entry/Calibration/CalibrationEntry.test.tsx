@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import TestProposalFormProvider from '@/models/proposals/testing/TestProposalFormProvider';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { useFormContext, UseFormReturn } from 'react-hook-form';
 import { ProposalType } from '@/models/proposals/proposal';
@@ -129,9 +129,8 @@ describe('CalibrationEntry', () => {
   it("shows the linked observation's integration time", () => {
     wrapper(<CalibrationEntry />);
 
-    const integrationTime = screen.getByTestId('integrationTime');
-    expect(within(integrationTime).getByRole('textbox')).toHaveValue('30');
-    expect(integrationTime).toHaveTextContent('min');
+    expect(screen.getByRole('textbox', { name: 'calibrator.integrationTime' })).toHaveValue('30');
+    expect(screen.getByText('min')).toBeInTheDocument();
   });
 
   it('writes the comment to the calibration in the form, keeping its calibrators', () => {

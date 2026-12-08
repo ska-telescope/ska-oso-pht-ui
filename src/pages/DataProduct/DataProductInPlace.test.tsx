@@ -41,7 +41,7 @@ vi.mock('@/utils/helpers', async (importOriginal) => ({
 // Lightweight mocks for child components
 vi.mock('@/components/grid/observation/GridObservation', () => ({
   default: (props: any) => (
-    <div data-testid="GridObservation">
+    <div>
       {props.data.map((obs: any) => (
         <div key={obs.id} onClick={() => props.rowClick({ row: obs })}>
           Observation {obs.id}
@@ -52,7 +52,7 @@ vi.mock('@/components/grid/observation/GridObservation', () => ({
 }));
 vi.mock('@/components/button/Add/Add', () => ({
   default: (props: any) => (
-    <button data-testid={props.testId} onClick={props.action} disabled={props.disabled}>
+    <button onClick={props.action} disabled={props.disabled}>
       {props.title}
     </button>
   )
@@ -164,7 +164,9 @@ describe('DataProductInPlace', () => {
     renderPage();
 
     expect(productType()).toHaveTextContent(IMAGES);
-    expect(screen.getByTestId('field-continuumSensitivityWeighted')).toHaveTextContent('1');
+    expect(
+      screen.getByLabelText('sensitivityCalculatorResults.continuumSensitivityWeighted')
+    ).toHaveTextContent('1');
     expect(form.getValues('dataProducts')).toEqual(dataProducts);
     expect(form.getValues('targetObservation')[0].sensitivity).toEqual(DONE);
   });
@@ -225,8 +227,12 @@ describe('DataProductInPlace', () => {
     expect(
       screen.getByText('sensitivityCalculatorResults.title (Imaging ODP)')
     ).toBeInTheDocument();
-    expect(screen.getByTestId('field-continuumSensitivityWeighted')).toBeInTheDocument();
-    expect(screen.queryByTestId('field-spectralSensitivityWeighted')).not.toBeInTheDocument();
+    expect(
+      screen.getByLabelText('sensitivityCalculatorResults.continuumSensitivityWeighted')
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText('sensitivityCalculatorResults.spectralSensitivityWeighted')
+    ).not.toBeInTheDocument();
   });
 
   describe('when the sensitivity calculator does not apply', () => {
@@ -367,7 +373,9 @@ describe('DataProductInPlace', () => {
     });
     renderPage();
 
-    expect(screen.getByTestId('field-continuumSynthBeamSize')).toHaveTextContent(beamSize);
+    expect(
+      screen.getByLabelText('sensitivityCalculatorResults.continuumSynthBeamSize')
+    ).toHaveTextContent(beamSize);
   });
 
   // A whole number of steps from the backend is shown to the field's decimal places

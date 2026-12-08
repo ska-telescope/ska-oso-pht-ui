@@ -16,7 +16,9 @@ const t = (key: string) => key;
 const show = (dataProduct: DataProductInput) =>
   render(<DataProductDisplay t={t} dataProduct={dataProduct} />);
 
-const value = (testId: string) => screen.getByTestId(testId);
+// A field's row, holding its label and its value, found by its label, e.g. imageSize.label
+const value = (field: string) =>
+  screen.getByText(`${field}.label`).closest<HTMLElement>('.MuiGrid-container');
 
 describe('DataProductDisplay', () => {
   it('shows the fields of a continuum image', () => {
@@ -36,7 +38,7 @@ describe('DataProductDisplay', () => {
     expect(value('imageWeighting')).toHaveTextContent('imageWeighting.2');
     expect(value('robust')).toHaveTextContent('0.5');
     expect(value('polarisations')).toHaveTextContent('polarisations.I, polarisations.XX');
-    expect(screen.queryByTestId('continuumSubtraction')).not.toBeInTheDocument();
+    expect(screen.queryByText('continuumSubtraction.label')).not.toBeInTheDocument();
   });
 
   it('leaves out the robust for a weighting other than briggs', () => {
@@ -46,7 +48,7 @@ describe('DataProductDisplay', () => {
     } as DataProductInput);
 
     expect(value('imageWeighting')).toHaveTextContent('imageWeighting.0');
-    expect(screen.queryByTestId('robust')).not.toBeInTheDocument();
+    expect(screen.queryByText('robust.label')).not.toBeInTheDocument();
   });
 
   it('shows whether a spectral image has continuum subtraction, and no product type', () => {
@@ -56,7 +58,7 @@ describe('DataProductDisplay', () => {
     } as DataProductInput);
 
     expect(value('continuumSubtraction')).toHaveTextContent('yes');
-    expect(screen.queryByTestId('dataProductType')).not.toBeInTheDocument();
+    expect(screen.queryByText('dataProductType.label')).not.toBeInTheDocument();
   });
 
   it('shows the averaging of continuum visibilities, rounded as on the page that edits them', () => {
@@ -69,7 +71,7 @@ describe('DataProductDisplay', () => {
     expect(value('dataProductType')).toHaveTextContent('dataProductType.options.continuum.2');
     expect(value('timeAveraging')).toHaveTextContent('3.397 timeAveraging.0');
     expect(value('frequencyAveraging')).toHaveTextContent('21.70 frequencyAveraging.0');
-    expect(screen.queryByTestId('imageSize')).not.toBeInTheDocument();
+    expect(screen.queryByText('imageSize.label')).not.toBeInTheDocument();
   });
 
   it('shows the fields of a PST detected filterbank', () => {
@@ -110,6 +112,6 @@ describe('DataProductDisplay', () => {
   it('describes a PST timing data product, which has no fields', () => {
     show(newDataProduct(DATA_PRODUCT_KIND.PST_TIMING, 'obs-1'));
 
-    expect(value('pulsarTimingValue')).toHaveTextContent('page.7.group.pstTiming');
+    expect(screen.getByText('page.7.group.pstTiming')).toBeInTheDocument();
   });
 });

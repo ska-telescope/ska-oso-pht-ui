@@ -21,8 +21,11 @@ vi.mock('@/services/i18n/useScopedTranslation', () => ({
 }));
 
 vi.mock('@/components/icon/skaoIcon/skaoIcon', () => ({
-  default: () => <span data-testid="skao-logo" />
+  default: () => <span />
 }));
+
+// The observations grid, found by the label the library gives a grid
+const observationGrid = () => screen.getByLabelText('DataGrid');
 
 const wrapper = (component: React.ReactElement) => {
   return render(
@@ -90,7 +93,7 @@ describe('<ProposalDisplay />', () => {
         onClose={mockActionClose}
       />
     );
-    const grid = screen.getByTestId('investigatorsTableId');
+    const grid = observationGrid();
     const headers = within(grid).getAllByRole('columnheader');
     expect(grid.querySelector('[role="columnheader"][data-field="id"]') !== null).toBe(!isSV);
     expect(grid.parentElement).toHaveStyle({ height: isSV ? 'auto' : '300px' });
@@ -130,9 +133,7 @@ describe('<ProposalDisplay />', () => {
     expect(screen.getByText('Telescope')).toBeInTheDocument();
     expect(screen.getByText(expected)).toBeInTheDocument();
     expect(screen.queryByText('observationType.label')).not.toBeInTheDocument();
-    expect(
-      screen.getByTestId('investigatorsTableId').querySelector('[data-field="type"]')
-    ).toBeInTheDocument();
+    expect(observationGrid().querySelector('[data-field="type"]')).toBeInTheDocument();
   });
 
   test('shows an empty telescope when an SV proposal has no observation', () => {
@@ -148,7 +149,7 @@ describe('<ProposalDisplay />', () => {
     );
     const telescopeEntry = screen.getByText('Telescope').parentElement?.parentElement;
     expect(telescopeEntry).toBeInTheDocument();
-    expect(within(telescopeEntry!).getByTestId('emptyCell')).toBeInTheDocument();
+    expect(within(telescopeEntry!).getByLabelText('empty.cell')).toBeInTheDocument();
   });
 
   test('does not show raw latex syntax in rendered title output', () => {
@@ -175,7 +176,7 @@ describe('<ProposalDisplay />', () => {
     expect(renderedLatex).toBeInTheDocument();
     expect(renderedLatex).not.toHaveTextContent(/\\[a-zA-Z]+/);
 
-    const titleContainer = screen.getByTestId('proposal-title-latex');
+    const titleContainer = document.querySelector('#title > span:last-child');
     expect(titleContainer).not.toHaveStyle({ textOverflow: 'ellipsis' });
     expect(titleContainer).not.toHaveStyle({ whiteSpace: 'nowrap' });
     expect(titleContainer).toHaveStyle({ overflowX: 'auto' });

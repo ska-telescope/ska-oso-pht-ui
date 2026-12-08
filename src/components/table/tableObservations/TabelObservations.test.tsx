@@ -22,7 +22,7 @@ vi.mock('@utils/storage/store', () => ({
 // Stub child components so we can assert they’re called
 vi.mock('./tableObservationsRow/TableObservationsRow', () => ({
   default: ({ observation }: { observation: ObservationInput }) => (
-    <div data-testid="row">Row for {observation.id}</div>
+    <div>Row for {observation.id}</div>
   )
 }));
 
@@ -55,6 +55,6 @@ describe('TableObservations', () => {
 
   it('handles empty data gracefully', () => {
     render(<TableObservations observations={[]} updateFunction={vi.fn()} />);
-    expect(screen.queryByTestId('row')).toBeNull();
+    expect(screen.queryByText(/^Row for/)).toBeNull();
   });
 });

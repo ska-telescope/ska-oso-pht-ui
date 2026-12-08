@@ -297,7 +297,6 @@ export default function GridProposals({
         <div>
           <DataGrid
             maxHeight={finalHeight}
-            testId="dataGridProposals"
             rows={filteredData}
             columns={forReview ? reviewColumns : proposalColumns}
             height={finalHeight}

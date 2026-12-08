@@ -55,7 +55,7 @@ vi.mock('../../components/layout/Shell/Shell', () => ({
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>
 }));
 vi.mock('./ObservationInPlace', () => ({
-  default: () => <div data-testid="observationInPlaceStub" />
+  default: () => <div>ObservationInPlace</div>
 }));
 
 const renderWithProposal = (proposal: Partial<ProposalType>, statuses: number[] = []) => {
@@ -85,8 +85,8 @@ describe('<ObservationPage />', () => {
       observations: [{ ...lowObservation(), id: 'obs-1' }]
     });
 
-    expect(screen.getByTestId('observationInPlaceStub')).toBeInTheDocument();
-    expect(screen.queryByTestId('noObservationsNotification')).not.toBeInTheDocument();
+    expect(screen.getByText('ObservationInPlace')).toBeInTheDocument();
+    expect(screen.queryByText('error.noObservations')).not.toBeInTheDocument();
   });
 
   test('keeps showing an observation being edited while it is invalid', async () => {
@@ -104,7 +104,7 @@ describe('<ObservationPage />', () => {
       ])
     );
 
-    expect(await screen.findByTestId('observationInPlaceStub')).toBeInTheDocument();
+    expect(await screen.findByText('ObservationInPlace')).toBeInTheDocument();
   });
 
   test('marks the Observations page for an observation outside its band', async () => {
@@ -137,7 +137,7 @@ describe('<ObservationPage />', () => {
       observations: []
     });
 
-    expect(screen.queryByTestId('observationInPlaceStub')).not.toBeInTheDocument();
+    expect(screen.queryByText('ObservationInPlace')).not.toBeInTheDocument();
     expect(screen.getByText('error.noObservations')).toBeInTheDocument();
   });
 

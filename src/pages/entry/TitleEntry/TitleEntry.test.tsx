@@ -45,9 +45,9 @@ const wrapper = (
       <StoreProvider>
         <FormProvider {...methods}>
           {component}
-          <output data-testid="formTitle">{methods.watch('title')}</output>
-          <output data-testid="formProposalType">{methods.watch('proposalType.type')}</output>
-          <output data-testid="formSubTypes">
+          <output aria-label="formTitle">{methods.watch('title')}</output>
+          <output aria-label="formProposalType">{methods.watch('proposalType.type')}</output>
+          <output aria-label="formSubTypes">
             {methods.watch('proposalType.subTypes').join(',')}
           </output>
         </FormProvider>
@@ -56,6 +56,9 @@ const wrapper = (
   };
   return render(<FormWrapper />);
 };
+
+// What the page left in the form, shown in the outputs beside it
+const formOutput = (name: string) => screen.getByRole('status', { name, hidden: true });
 
 describe('<TitleEntry />', () => {
   test('renders correctly', () => {
@@ -79,7 +82,7 @@ describe('<TitleEntry />', () => {
     expect(titleInput.tagName).toBe('INPUT');
     fireEvent.change(titleInput, { target: { value: 'Updated title' } });
 
-    expect(screen.getByTestId('formTitle')).toHaveTextContent('Updated title');
+    expect(formOutput('formTitle')).toHaveTextContent('Updated title');
   });
 
   test('puts a selected type in the form', async () => {
@@ -87,11 +90,9 @@ describe('<TitleEntry />', () => {
     fireEvent.click(container.querySelector(`#ProposalType-${PROPOSAL_TYPE.KEY_SCIENCE}`)!);
 
     await waitFor(() =>
-      expect(
-        screen.getByRole('status', { name: 'formProposalType', hidden: true })
-      ).toHaveTextContent(PROPOSAL_TYPE.KEY_SCIENCE)
+      expect(formOutput('formProposalType')).toHaveTextContent(PROPOSAL_TYPE.KEY_SCIENCE)
     );
-    expect(screen.queryByTestId('dialogConfirmationButton')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'confirmBtn.label' })).not.toBeInTheDocument();
   });
 
   test('only changes the form type and clears subtypes after confirmation', async () => {
@@ -99,16 +100,14 @@ describe('<TitleEntry />', () => {
       proposalType: { type: PROPOSAL_TYPE.STANDARD, subTypes: [PROPOSAL_SUBTYPE.JOINT] }
     });
     fireEvent.click(container.querySelector(`#ProposalType-${PROPOSAL_TYPE.KEY_SCIENCE}`)!);
-    expect(screen.getByTestId('formProposalType')).toHaveTextContent(PROPOSAL_TYPE.STANDARD);
-    expect(screen.getByTestId('formSubTypes')).toHaveTextContent(PROPOSAL_SUBTYPE.JOINT);
+    expect(formOutput('formProposalType')).toHaveTextContent(PROPOSAL_TYPE.STANDARD);
+    expect(formOutput('formSubTypes')).toHaveTextContent(PROPOSAL_SUBTYPE.JOINT);
 
     fireEvent.click(screen.getByRole('button', { name: 'confirmBtn.label' }));
     await waitFor(() =>
-      expect(
-        screen.getByRole('status', { name: 'formProposalType', hidden: true })
-      ).toHaveTextContent(PROPOSAL_TYPE.KEY_SCIENCE)
+      expect(formOutput('formProposalType')).toHaveTextContent(PROPOSAL_TYPE.KEY_SCIENCE)
     );
-    expect(screen.getByTestId('formSubTypes')).toBeEmptyDOMElement();
+    expect(formOutput('formSubTypes')).toBeEmptyDOMElement();
   });
 
   test('picks and unpicks a sub-type in the form', () => {
@@ -118,10 +117,10 @@ describe('<TitleEntry />', () => {
     const joint = container.querySelector(`#proposalAttribute-${PROPOSAL_SUBTYPE.JOINT}`)!;
 
     fireEvent.click(joint);
-    expect(screen.getByTestId('formSubTypes')).toHaveTextContent(PROPOSAL_SUBTYPE.JOINT);
+    expect(formOutput('formSubTypes')).toHaveTextContent(PROPOSAL_SUBTYPE.JOINT);
 
     fireEvent.click(joint);
-    expect(screen.getByTestId('formSubTypes')).toBeEmptyDOMElement();
+    expect(formOutput('formSubTypes')).toBeEmptyDOMElement();
   });
 
   test('keeps the selected form type when a change is cancelled', () => {
@@ -131,7 +130,7 @@ describe('<TitleEntry />', () => {
     fireEvent.click(container.querySelector(`#ProposalType-${PROPOSAL_TYPE.KEY_SCIENCE}`)!);
     fireEvent.click(screen.getByRole('button', { name: 'cancelBtn.label' }));
 
-    expect(screen.getByTestId('formProposalType')).toHaveTextContent(PROPOSAL_TYPE.STANDARD);
+    expect(formOutput('formProposalType')).toHaveTextContent(PROPOSAL_TYPE.STANDARD);
   });
 });
 

@@ -43,7 +43,7 @@ vi.mock('../../components/layout/Shell/Shell', () => ({
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>
 }));
 vi.mock('./DataProductInPlace', () => ({
-  default: () => <div data-testid="dataProductInPlaceStub" />
+  default: () => <div>DataProductInPlace</div>
 }));
 
 const renderWithProposal = (
@@ -76,8 +76,8 @@ describe('<DataProductPage />', () => {
       dataProducts: [{ ...newDataProduct(DATA_PRODUCT_KIND.CONTINUUM_IMAGE, 'obs-1'), id: 'sdp-1' }]
     });
 
-    expect(screen.getByTestId('dataProductInPlaceStub')).toBeInTheDocument();
-    expect(screen.queryByTestId('noObservationsNotification')).not.toBeInTheDocument();
+    expect(screen.getByText('DataProductInPlace')).toBeInTheDocument();
+    expect(screen.queryByText('error.noObservations')).not.toBeInTheDocument();
   });
 
   test('shows the same no-observation message for every proposal type', () => {
@@ -87,7 +87,7 @@ describe('<DataProductPage />', () => {
       dataProducts: []
     });
 
-    expect(screen.queryByTestId('dataProductInPlaceStub')).not.toBeInTheDocument();
+    expect(screen.queryByText('DataProductInPlace')).not.toBeInTheDocument();
     expect(screen.getByText('error.noObservations')).toBeInTheDocument();
   });
 

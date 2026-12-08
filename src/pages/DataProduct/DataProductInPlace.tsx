@@ -153,7 +153,7 @@ export default function DataProductInPlace({ observation }: { observation: Obser
       }
     >
       {scUnavailable ? (
-        <Alert testId="alertSensCalResultsId" color={scUnavailable.color}>
+        <Alert color={scUnavailable.color}>
           <Typography sx={{ p: GAP }}>{scUnavailable.message}</Typography>
         </Alert>
       ) : (

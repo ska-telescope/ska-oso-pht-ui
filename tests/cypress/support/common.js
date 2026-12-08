@@ -1,5 +1,4 @@
-import { click, verifyContent, verifyExists, verifyVisible } from './cypress';
-import { loginAsUser } from './auth';
+import { loginAsUser, userMenuButton } from './auth';
 
 // visitWithAuth logs in via a real MSAL session (see auth.js's loginAsUser) and then
 // does its own cy.visit() on top of that restored session - login itself no longer happens here.
@@ -34,65 +33,46 @@ export const mockOSDAPI = () => {
 
 /*----------------------------------------------------------------------*/
 
-// Elements are found the way a user finds them: buttons by their names, fields by their labels
+// Elements are found by their names, fields by their labels
 export const button = (name, options) => cy.findByRole('button', { name, ...options });
 
-export const verify = (testId) => {
-  verifyExists(testId);
-  verifyVisible(testId);
-};
+export const pageConfirmed = (label) => cy.get('#pageTitle').contains(label);
 
-export const clickButton = (testId) => {
-  verify(testId);
-  click(testId);
-};
-export const clickUserMenu = () => clickButton('usernameMenu');
+export const clickUserMenu = () => userMenuButton().should('be.visible').click();
+
 /*----------------------------------------------------------------------*/
 
-export const clickNav = (testId, title) => {
-  click(testId);
+// The user menu's items are named as they are shown, e.g. 'Panel Management'
+export const clickNav = (menuItem, title) => {
+  cy.findByRole('menuitem', { name: menuItem }).click();
   if (title.length) {
-    verifyContent('pageTitle', title);
+    pageConfirmed(title);
   }
 };
 
 /*----------------------------------------------------------------------*/
 
-export const clickSignINBtns = (testId, title) => {
+export const clickSignINBtns = (menuItem, title) => {
   clickUserMenu();
-  clickNav(testId, title);
+  clickNav(menuItem, title);
 };
-export const clickUserMenuOverview = () => clickSignINBtns('menuItemOverview', 'OVERVIEW');
-export const clickUserMenuProposals = () => clickSignINBtns('menuItemProposals', '');
-export const clickUserMenuPanels = () =>
-  clickSignINBtns('menuItemPanelSummary', 'PANEL MANAGEMENT');
+export const clickUserMenuOverview = () => clickSignINBtns('Overview', 'OVERVIEW');
+export const clickUserMenuProposals = () => clickSignINBtns('Submissions', '');
+export const clickUserMenuPanels = () => clickSignINBtns('Panel Management', 'PANEL MANAGEMENT');
 // The reviews page's title depends on the real reviewable list's own cycle data (see
 // ReviewListPage.tsx's reviewListIsSV comment) - it's not a fixed string, so skip the title check
 // there the same way clickUserMenuProposals already does for its own destination page.
-export const clickUserMenuReviews = () => clickSignINBtns('menuItemReviews', '');
-export const clickUserMenuDecisions = () =>
-  clickSignINBtns('menuItemReviewDecisions', 'REVIEW DECISIONS');
+export const clickUserMenuReviews = () => clickSignINBtns('Panel Reviews', '');
+export const clickUserMenuDecisions = () => clickSignINBtns('Review Decisions', 'REVIEW DECISIONS');
 
 /*----------------------------------------------------------------------*/
 
-function verifyUserMenu(testId, shouldExist) {
-  const selector = `[data-testid="${testId}"]`;
-
-  if (shouldExist) {
-    cy.get(selector).should('exist').and('be.visible');
-  } else {
-    cy.get('body').then(($body) => {
-      if ($body.find(selector).length > 0) {
-        cy.get(selector).should('not.be.visible');
-      } else {
-        cy.log(`Menu item "${testId}" not found, as expected`);
-      }
-    });
-  }
+// A closed menu's items are hidden, so they aren't found by role
+function verifyUserMenu(menuItem, shouldExist) {
+  cy.findByRole('menuitem', { name: menuItem }).should(shouldExist ? 'be.visible' : 'not.exist');
 }
-export const verifyUserMenuOverview = (exists) => verifyUserMenu('menuItemOverview', exists);
-export const verifyUserMenuProposals = (exists) => verifyUserMenu('menuItemProposals', exists);
-export const verifyUserMenuPanels = (exists) => verifyUserMenu('menuItemPanelSummary', exists);
-export const verifyUserMenuReviews = (exists) => verifyUserMenu('menuItemReviews', exists);
-export const verifyUserMenuDecisions = (exists) =>
-  verifyUserMenu('menuItemReviewDecisions', exists);
+export const verifyUserMenuOverview = (exists) => verifyUserMenu('Overview', exists);
+export const verifyUserMenuProposals = (exists) => verifyUserMenu('Submissions', exists);
+export const verifyUserMenuPanels = (exists) => verifyUserMenu('Panel Management', exists);
+export const verifyUserMenuReviews = (exists) => verifyUserMenu('Panel Reviews', exists);
+export const verifyUserMenuDecisions = (exists) => verifyUserMenu('Review Decisions', exists);

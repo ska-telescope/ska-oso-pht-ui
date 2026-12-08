@@ -18,12 +18,10 @@ interface DataProductDisplayProps {
 
 export default function DataProductDisplay({ t, dataProduct: dp }: DataProductDisplayProps) {
   // A label with its value, in one of two columns
-  const field = (label: string, value: string, testId: string) => (
+  const field = (label: string, value: string) => (
     <Grid size={{ xs: 12, md: 6 }}>
       <FieldWrapper label={label} labelWidth={LABEL_WIDTH}>
-        <Typography variant="body1" data-testid={testId}>
-          {value}
-        </Typography>
+        <Typography variant="body1">{value}</Typography>
       </FieldWrapper>
     </Grid>
   );
@@ -46,11 +44,7 @@ export default function DataProductDisplay({ t, dataProduct: dp }: DataProductDi
     `${value.toFixed(decimalPlaces)} ${unit}`;
 
   const polarisations = (values: string[]) =>
-    field(
-      t('polarisations.label'),
-      values.map((value) => t('polarisations.' + value)).join(', '),
-      'polarisations'
-    );
+    field(t('polarisations.label'), values.map((value) => t('polarisations.' + value)).join(', '));
 
   const fields = () => {
     switch (dp.kind) {
@@ -64,22 +58,17 @@ export default function DataProductDisplay({ t, dataProduct: dp }: DataProductDi
             {dp.kind === DATA_PRODUCT_KIND.CONTINUUM_IMAGE &&
               field(
                 t('dataProductType.label'),
-                t('dataProductType.options.continuum.' + DP_TYPE_IMAGES),
-                'dataProductType'
+                t('dataProductType.options.continuum.' + DP_TYPE_IMAGES)
               )}
-            {field(t('imageSize.label'), angle('imageSize', dp.imageSize), 'imageSize')}
-            {field(t('pixelSize.label'), angle('pixelSize', dp.pixelSize), 'pixelSize')}
-            {field(t('imageWeighting.label'), t('imageWeighting.' + weighting), 'imageWeighting')}
+            {field(t('imageSize.label'), angle('imageSize', dp.imageSize))}
+            {field(t('pixelSize.label'), angle('pixelSize', dp.pixelSize))}
+            {field(t('imageWeighting.label'), t('imageWeighting.' + weighting))}
             {dp.weighting.type === ImageWeighting.Briggs &&
-              field(t('robust.label'), String(dp.weighting.robust ?? ''), 'robust')}
-            {field(t('taper.label'), withUnit(dp.taper, t('taper.units')), 'taper')}
-            {field(t('channelsOut.label'), String(dp.channelsOut), 'channelsOut')}
+              field(t('robust.label'), String(dp.weighting.robust ?? ''))}
+            {field(t('taper.label'), withUnit(dp.taper, t('taper.units')))}
+            {field(t('channelsOut.label'), String(dp.channelsOut))}
             {dp.kind === DATA_PRODUCT_KIND.SPECTRAL_IMAGE &&
-              field(
-                t('continuumSubtraction.label'),
-                t(dp.continuumSubtraction ? 'yes' : 'no'),
-                'continuumSubtraction'
-              )}
+              field(t('continuumSubtraction.label'), t(dp.continuumSubtraction ? 'yes' : 'no'))}
             {polarisations(dp.polarisations)}
           </>
         );
@@ -89,8 +78,7 @@ export default function DataProductDisplay({ t, dataProduct: dp }: DataProductDi
           <>
             {field(
               t('dataProductType.label'),
-              t('dataProductType.options.continuum.' + DP_TYPE_VISIBLE),
-              'dataProductType'
+              t('dataProductType.options.continuum.' + DP_TYPE_VISIBLE)
             )}
             {field(
               t('timeAveraging.label'),
@@ -98,8 +86,7 @@ export default function DataProductDisplay({ t, dataProduct: dp }: DataProductDi
                 dp.timeAveragingS,
                 STEPPED_FIELD.TIME_AVERAGING_S.decimalPlaces,
                 t('timeAveraging.0')
-              ),
-              'timeAveraging'
+              )
             )}
             {field(
               t('frequencyAveraging.label'),
@@ -107,15 +94,14 @@ export default function DataProductDisplay({ t, dataProduct: dp }: DataProductDi
                 dp.frequencyAveragingKhz,
                 STEPPED_FIELD.FREQUENCY_AVERAGING_KHZ.decimalPlaces,
                 t('frequencyAveraging.0')
-              ),
-              'frequencyAveraging'
+              )
             )}
           </>
         );
       case DATA_PRODUCT_KIND.PST_FLOW_THROUGH:
         return (
           <>
-            {field(t('bitDepth.label'), String(dp.bitDepth), 'bitDepth')}
+            {field(t('bitDepth.label'), String(dp.bitDepth))}
             {polarisations(dp.polarisations)}
           </>
         );
@@ -128,8 +114,7 @@ export default function DataProductDisplay({ t, dataProduct: dp }: DataProductDi
                 dp.outputFrequencyResolutionKhz,
                 STEPPED_FIELD.OUTPUT_FREQUENCY_RESOLUTION_KHZ.decimalPlaces,
                 t('outputFrequencyResolution.units')
-              ),
-              'outputFrequencyResolution'
+              )
             )}
             {field(
               t('outputSamplingInterval.label'),
@@ -137,19 +122,16 @@ export default function DataProductDisplay({ t, dataProduct: dp }: DataProductDi
                 dp.outputSamplingIntervalMs,
                 STEPPED_FIELD.OUTPUT_SAMPLING_INTERVAL_MS.decimalPlaces,
                 t('outputSamplingInterval.units')
-              ),
-              'outputSamplingInterval'
+              )
             )}
-            {field(t('bitDepth.label'), String(dp.bitDepth), 'bitDepth')}
+            {field(t('bitDepth.label'), String(dp.bitDepth))}
             {field(
               t('dispersionMeasure.label'),
-              withUnit(dp.dispersionMeasure, t('dispersionMeasure.units')),
-              'dispersionMeasure'
+              withUnit(dp.dispersionMeasure, t('dispersionMeasure.units'))
             )}
             {field(
               t('rotationMeasure.label'),
-              withUnit(dp.rotationMeasure, t('rotationMeasure.units')),
-              'rotationMeasure'
+              withUnit(dp.rotationMeasure, t('rotationMeasure.units'))
             )}
             {polarisations(dp.polarisations)}
           </>
@@ -157,7 +139,7 @@ export default function DataProductDisplay({ t, dataProduct: dp }: DataProductDi
       case DATA_PRODUCT_KIND.PST_TIMING:
         return (
           <Grid size={12}>
-            <Typography data-testid="pulsarTimingValue">{t('page.7.group.pstTiming')}</Typography>
+            <Typography>{t('page.7.group.pstTiming')}</Typography>
           </Grid>
         );
     }

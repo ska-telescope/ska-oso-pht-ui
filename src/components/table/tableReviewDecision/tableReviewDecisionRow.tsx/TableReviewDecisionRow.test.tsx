@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { StoreProvider } from '@utils/storage/store';
 import { mockRankedProposalDecision, mockScienceReview } from '../mockRankedProposalDecision';
 import { ComponentProps, useState } from 'react';
@@ -85,7 +85,7 @@ describe('TableReviewDecisionRow', () => {
   it('calls toggleRow when expand button is clicked', () => {
     wrapper(<TableReviewDecisionRow {...defaultProps} />);
 
-    fireEvent.click(screen.getByTestId(`expand-button-${mockItem.id}`));
+    fireEvent.click(screen.getByRole('button', { name: /^Expand details for/ }));
     expect(defaultProps.toggleRow).toHaveBeenCalledWith(mockItem.id);
   });
 
@@ -93,7 +93,9 @@ describe('TableReviewDecisionRow', () => {
     wrapper(<TableReviewDecisionRow {...defaultProps} />);
 
     expect(screen.getByText('3.5')).toBeInTheDocument();
-    expect(screen.getByTestId(`rank-${mockItem.id}`).textContent).toBe('2');
+    // The rank is the 8th cell of the row
+    const [row] = screen.getAllByRole('row');
+    expect(within(row).getAllByRole('gridcell')[7].textContent).toBe('2');
   });
 
   it('saves the rank with the decision when it is submitted', () => {

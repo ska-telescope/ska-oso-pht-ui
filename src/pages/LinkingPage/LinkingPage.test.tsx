@@ -204,8 +204,7 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
     vi.mocked(GetCalibratorList).mockResolvedValueOnce(calibratorsForM3 as never);
 
     // Unlinking M2 (the first target) leaves M3 linked, so the calibrators are chosen for M3
-    const [m2TickBox] = await screen.findAllByTestId('linkedTickBox');
-    fireEvent.click(within(m2TickBox).getByRole('checkbox'));
+    fireEvent.click(await targetTickBox());
     await waitFor(() => {
       expect(formProbe.getValues('calibrationStrategy')).toEqual([
         expect.objectContaining({
@@ -248,8 +247,7 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
     vi.mocked(GetCalibratorList).mockImplementationOnce(
       () => new Promise((resolve) => (resolveCalibrators = resolve))
     );
-    const [m2TickBox] = await screen.findAllByTestId('linkedTickBox');
-    fireEvent.click(within(m2TickBox).getByRole('checkbox'));
+    fireEvent.click(await targetTickBox());
     await waitFor(() => expect(formProbe.getValues('targetObservation')).toEqual([secondLink]));
 
     // The notes are edited while the lookup runs
@@ -295,7 +293,7 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
     );
 
     fireEvent.click(
-      within(screen.getByTestId('observationDetails')).getByRole('button', {
+      within(screen.getAllByRole('grid')[0]).getByRole('button', {
         name: 'sensCalc.' + STATUS_ERROR
       })
     );

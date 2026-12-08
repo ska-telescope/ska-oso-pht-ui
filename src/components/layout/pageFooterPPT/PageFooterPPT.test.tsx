@@ -175,8 +175,8 @@ describe('PageFooterPPT', () => {
       cycle: 'CYCLE-1',
       proposalType: { type: PROPOSAL_TYPE.SCIENCE_VERIFICATION, subTypes: [] }
     });
-    await waitFor(() => expect(screen.getByTestId('nextButtonTestId')).toBeEnabled());
-    fireEvent.click(screen.getByTestId('nextButtonTestId'));
+    await waitFor(() => expect(nextButton()).toBeEnabled());
+    fireEvent.click(nextButton());
 
     await waitFor(() => {
       expect(mockCreateInOda).toHaveBeenCalledWith(
@@ -199,8 +199,8 @@ describe('PageFooterPPT', () => {
       wrapper(<PageFooterPPT pageNo={-1} />, newProposal.title, {
         proposalType: { type, subTypes: [] }
       });
-      await waitFor(() => expect(screen.getByTestId('nextButtonTestId')).toBeEnabled());
-      fireEvent.click(screen.getByTestId('nextButtonTestId'));
+      await waitFor(() => expect(nextButton()).toBeEnabled());
+      fireEvent.click(nextButton());
       await waitFor(() => expect(mockCreateInOda).toHaveBeenCalled());
       return mockCreateInOda.mock.calls[0][0] as ProposalType;
     };
@@ -264,16 +264,16 @@ describe('PageFooterPPT', () => {
     wrapper(<PageFooterPPT pageNo={-1} />, mockProposal.title, {
       proposalType: { type: null, subTypes: [] }
     });
-    await waitFor(() => expect(screen.getByTestId('nextButtonTestId')).toBeDisabled());
-    fireEvent.click(screen.getByTestId('nextButtonTestId'));
+    await waitFor(() => expect(nextButton()).toBeDisabled());
+    fireEvent.click(nextButton());
 
     expect(mockCreateInOda).not.toHaveBeenCalled();
   });
 
   it('opens the Team page once the proposal is created', async () => {
     wrapper(<PageFooterPPT pageNo={-1} />, 'Created title', { prslId: 'prsl-created' });
-    await waitFor(() => expect(screen.getByTestId('nextButtonTestId')).toBeEnabled());
-    fireEvent.click(screen.getByTestId('nextButtonTestId'));
+    await waitFor(() => expect(nextButton()).toBeEnabled());
+    fireEvent.click(nextButton());
 
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith(NAV[1]));
     expect(mockCreateInOda).toHaveBeenCalledWith(
@@ -284,8 +284,8 @@ describe('PageFooterPPT', () => {
   it('reports a failed create and stays on the Title page', async () => {
     mockCreateInOda.mockResolvedValue({ error: 'Create failed' });
     wrapper(<PageFooterPPT pageNo={-1} />);
-    await waitFor(() => expect(screen.getByTestId('nextButtonTestId')).toBeEnabled());
-    fireEvent.click(screen.getByTestId('nextButtonTestId'));
+    await waitFor(() => expect(nextButton()).toBeEnabled());
+    fireEvent.click(nextButton());
 
     await waitFor(() => expect(mockNotifyError).toHaveBeenCalledWith('Create failed'));
     expect(mockNavigate).not.toHaveBeenCalled();

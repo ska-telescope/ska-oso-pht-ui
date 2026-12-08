@@ -6,7 +6,12 @@
 // Run it against a deployment whose redirect URIs are registered for the app's Indigo client
 // (the app URL, and <app URL>auth-callback.html):
 //   JS_E2E_TESTS_DIR=tests/cypress/smoke yarn cypress run --config baseUrl=<deployment URL>
-import { INDIGO_IAM_ORIGIN, withTestUserCredentials } from '../support/auth';
+import {
+  INDIGO_IAM_ORIGIN,
+  signInButton,
+  userMenuButton,
+  withTestUserCredentials
+} from '../support/auth';
 
 // Logs in through Indigo's login page and waits until the app shows the user as logged in.
 // Indigo only checks the redirect URI after the user signs in. If it rejects it, the browser
@@ -23,7 +28,7 @@ const loginThroughIndigo = () => {
   });
 
   cy.visit('/?use_indigo=true');
-  cy.get('[data-testid="loginButton"]', { timeout: 15000 }).first().click();
+  signInButton({ timeout: 15000 }).click();
 
   withTestUserCredentials((credentials) => {
     cy.origin(INDIGO_IAM_ORIGIN, { args: credentials }, ({ username, password }) => {
@@ -34,7 +39,7 @@ const loginThroughIndigo = () => {
   });
 
   // Back in the app, logged in as the test user
-  cy.get('[data-testid="usernameMenu"]', { timeout: 30000 }).should('exist');
+  userMenuButton({ timeout: 30000 }).should('exist');
 };
 
 describe('Indigo login', () => {

@@ -64,7 +64,7 @@ describe('<GridObservationSummary />', () => {
 
   test.each([null, proposal([])])('shows an alert when there are no observations', (value) => {
     wrapper(<GridObservationSummary proposal={value} />);
-    expect(screen.getByTestId('noObservationsNotification')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('error.noObservations');
   });
 });
 

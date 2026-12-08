@@ -17,6 +17,12 @@
 
 const INDIGO_IAM_ORIGIN = 'https://iam-1.staging.devx.skao.int';
 export { INDIGO_IAM_ORIGIN };
+
+// The app's controls are found the way a user finds them. The header's login button is named
+// 'Sign In'; the landing page's own one is 'Register / Sign in'. Once logged in, the library's user
+// button is named after the signed-in user, so it's found by its description.
+export const signInButton = (options) => cy.findByRole('button', { name: 'Sign In', ...options });
+export const userMenuButton = (options) => cy.get('[aria-description="User Button"]', options);
 const INDIGO_IAM_AUTHORIZE_URL = `${INDIGO_IAM_ORIGIN}/authorize`;
 const INDIGO_IAM_TOKEN_URL = `${INDIGO_IAM_ORIGIN}/token`;
 
@@ -181,9 +187,9 @@ const interceptIndigo = ({ username, password }) =>
 // the choice in sessionStorage, which cy.session() snapshots.
 const loginThroughApp = () => {
   cy.visit('/?use_indigo=true');
-  cy.get('[data-testid="loginButton"]', { timeout: 15000 }).first().click();
+  signInButton({ timeout: 15000 }).click();
   cy.wait('@indigoToken', { timeout: 20000 });
-  cy.get('[data-testid="usernameMenu"]', { timeout: 15000 }).should('exist');
+  userMenuButton({ timeout: 15000 }).should('exist');
 };
 
 // Log in again if the cached access token expires within this time

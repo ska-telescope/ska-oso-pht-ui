@@ -78,7 +78,6 @@ export default function TableObservationsRow({
     <>
       <TableRow
         key={observation.id}
-        data-testid={`row-${observation.id}`}
         sx={{ '&:hover': { backgroundColor: theme.palette.action.hover } }}
         role="row"
         aria-rowindex={index + 2}
@@ -93,7 +92,6 @@ export default function TableObservationsRow({
                 aria-controls={`observation-details-${observation.id}`}
                 size="small"
                 onClick={() => toggleRow(observation.id)}
-                data-testid={`expand-button-${observation.id}`}
                 sx={{ transition: 'transform 0.2s' }}
               >
                 {expanded ? <ExpandMore /> : <ChevronRight />}

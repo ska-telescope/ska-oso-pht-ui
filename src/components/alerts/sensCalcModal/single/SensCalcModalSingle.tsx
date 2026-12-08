@@ -46,7 +46,7 @@ export default function SensCalcModalSingle({
                 status: t('statusLoading.' + level),
                 error: ''
               })}
-              testId="statusId"
+              ariaDescription=""
               icon
               level={level}
               size={SIZE}

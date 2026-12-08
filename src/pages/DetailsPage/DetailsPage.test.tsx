@@ -72,6 +72,12 @@ vi.mock('@/services/i18n/useScopedTranslation', () => ({
   })
 }));
 
+// What the page left in the form
+const formState = () =>
+  JSON.parse(
+    screen.getByRole('status', { name: 'detailsFormValues', hidden: true }).textContent ?? ''
+  );
+
 const wrapper = (component: React.ReactElement) => {
   const FormWrapper = () => {
     const methods = useForm<ProposalType>({
@@ -85,7 +91,7 @@ const wrapper = (component: React.ReactElement) => {
         <FormProvider {...methods}>
           <ThemeA11yProvider>
             {cloneElement(component)}
-            <output data-testid="detailsFormValues">{JSON.stringify(formValues)}</output>
+            <output aria-label="detailsFormValues">{JSON.stringify(formValues)}</output>
           </ThemeA11yProvider>
         </FormProvider>
       </StoreProvider>
@@ -198,7 +204,7 @@ describe('<DetailsPage /> observing mode', () => {
     };
     await renderPage();
 
-    expect(screen.getByTestId('categoryId')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: /scienceCategory\.label/ })).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: OBSERVING_MODE_LABEL })).not.toBeInTheDocument();
   });
 
@@ -213,11 +219,7 @@ describe('<DetailsPage /> observing mode', () => {
     const abstractInput = screen.getAllByRole('textbox')[0];
     await userEvent.clear(abstractInput);
     await userEvent.type(abstractInput, 'A new scientific summary');
-    await waitFor(() =>
-      expect(JSON.parse(screen.getByTestId('detailsFormValues').textContent ?? '').abstract).toBe(
-        'A new scientific summary'
-      )
-    );
+    await waitFor(() => expect(formState().abstract).toBe('A new scientific summary'));
   });
 
   it('stores a selected science category in RHF', async () => {
@@ -231,9 +233,7 @@ describe('<DetailsPage /> observing mode', () => {
     fireEvent.mouseDown(screen.getByRole('combobox'));
     fireEvent.click(await screen.findByRole('option', { name: 'High Energy Cosmic Particles' }));
 
-    expect(
-      JSON.parse(screen.getByTestId('detailsFormValues').textContent ?? '').scienceCategory
-    ).toBe(7);
+    expect(formState().scienceCategory).toBe(7);
   });
 
   it('updates the breadcrumb from RHF', async () => {
@@ -243,7 +243,7 @@ describe('<DetailsPage /> observing mode', () => {
       abstract: ''
     };
     await renderPage();
-    const input = screen.getByTestId('abstractId');
+    const input = screen.getByRole('textbox', { name: /abstract\.label/ });
     fireEvent.change(input, { target: { value: 'A scientific summary' } });
     await waitFor(() => {
       expect(mockState.updatePageStatus.mock.lastCall?.[0][PAGE_DETAILS]).toBe(STATUS_OK);
@@ -254,15 +254,13 @@ describe('<DetailsPage /> observing mode', () => {
     mockState.proposal = svProposal();
     await renderPage();
 
-    const abstractInput = screen.getByTestId('abstractId');
+    const abstractInput = screen.getByRole('textbox', { name: /abstract\.label/ });
     expect(abstractInput.tagName).toBe('TEXTAREA');
     expect(abstractInput).not.toHaveAttribute('maxlength');
     fireEvent.change(abstractInput, { target: { value: 'a'.repeat(2301) } });
 
     expect(abstractInput).toHaveValue('a'.repeat(2301));
-    expect(JSON.parse(screen.getByTestId('detailsFormValues').textContent ?? '').abstract).toBe(
-      'a'.repeat(2301)
-    );
+    expect(formState().abstract).toBe('a'.repeat(2301));
     expect(
       await screen.findByText('Too big: expected string to have <=2300 characters')
     ).toBeInTheDocument();
@@ -277,7 +275,7 @@ describe('<DetailsPage /> observing mode', () => {
     await renderPage();
 
     const wordLimit = Number(phtTranslations.abstract.maxWord);
-    const abstractInput = screen.getByTestId('abstractId');
+    const abstractInput = screen.getByRole('textbox', { name: /abstract\.label/ });
     fireEvent.change(abstractInput, {
       target: {
         value: Array(wordLimit + 1)
@@ -299,7 +297,7 @@ describe('<DetailsPage /> observing mode', () => {
     mockState.proposal = svProposal();
     await renderPage();
 
-    const abstractInput = screen.getByTestId('abstractId');
+    const abstractInput = screen.getByRole('textbox', { name: /abstract\.label/ });
     fireEvent.blur(abstractInput);
 
     expect(await screen.findByText(requiredError)).toBeInTheDocument();
@@ -319,7 +317,7 @@ describe('<DetailsPage /> observing mode', () => {
     mockState.proposal = svProposal();
     await renderPage();
 
-    fireEvent.change(screen.getByTestId('abstractId'), {
+    fireEvent.change(screen.getByRole('textbox', { name: /abstract\.label/ }), {
       target: { value: 'Updated scientific summary' }
     });
     fireEvent.click(screen.getByRole('button', { name: 'preview latex' }));
@@ -343,7 +341,7 @@ describe('<DetailsPage /> observing mode', () => {
 
     expect(observingModeCombobox()).toHaveTextContent('observationType.continuum');
     // Showing the mode doesn't add an observation to the form
-    const formValues = JSON.parse(screen.getByTestId('detailsFormValues').textContent ?? '');
+    const formValues = formState();
     expect(formValues.observations).toEqual([]);
   });
 
@@ -354,7 +352,7 @@ describe('<DetailsPage /> observing mode', () => {
     await selectObservingMode('observationType.pst');
 
     expect(observingModeCombobox()).toHaveTextContent('observationType.pst');
-    const formValues = JSON.parse(screen.getByTestId('detailsFormValues').textContent ?? '');
+    const formValues = formState();
     expect(formValues.observations).toEqual([
       expect.objectContaining({ observingMode: OBSERVING_MODE.PST })
     ]);
@@ -391,8 +389,6 @@ describe('<DetailsPage /> observing mode', () => {
     });
 
     expect(observingModeCombobox()).toHaveTextContent('observationType.pst');
-    expect(
-      JSON.parse(screen.getByTestId('detailsFormValues').textContent ?? '')
-    ).not.toHaveProperty('observingMode');
+    expect(formState()).not.toHaveProperty('observingMode');
   });
 });

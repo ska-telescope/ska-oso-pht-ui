@@ -280,7 +280,6 @@ export default function TableReviewDecisionRow({
               status: RECOMMENDATION_STATUS_IN_PROGRESS
             })
           }
-          testId={'recommendationDropdown'}
           value={decisions?.recommendation ?? ''}
         />
       </Box>

@@ -57,6 +57,6 @@ describe('TableDataProducts', () => {
 
   it('handles empty data gracefully', () => {
     render(<TableDataProducts data={[]} observations={[]} updateFunction={vi.fn()} />);
-    expect(screen.queryByTestId('row')).toBeNull();
+    expect(screen.queryByText(/^Row for/)).toBeNull();
   });
 });

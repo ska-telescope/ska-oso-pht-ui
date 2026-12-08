@@ -19,6 +19,12 @@ vi.mock('./tableReviewDecisionHeader/TableReviewDecisionHeader', () => ({
 const mockExclude = vi.fn();
 const mockUpdate = vi.fn();
 
+// A proposal's row, found by its title
+const rowOf = (title: string) => screen.getByText(title).closest('tr')!;
+
+// The rank is the 8th cell of the proposal's row
+const rankOf = (title: string) => within(rowOf(title)).getAllByRole('gridcell')[7].textContent;
+
 const wrapper = (component: React.ReactElement) => {
   return render(<StoreProvider>{component}</StoreProvider>);
 };
@@ -45,8 +51,8 @@ describe('TableReviewDecision', () => {
 
     expect(screen.getByText('Galaxy Formation')).toBeInTheDocument();
     expect(screen.getByText('Black Hole Thermodynamics')).toBeInTheDocument();
-    expect(screen.getByTestId('rank-prsl-1').textContent).toBe('2');
-    expect(screen.getByTestId('rank-prsl-2').textContent).toBe('1');
+    expect(rankOf('Galaxy Formation')).toBe('2');
+    expect(rankOf('Black Hole Thermodynamics')).toBe('1');
   });
 
   it('does not save anything just by showing the proposals', () => {
@@ -78,14 +84,15 @@ describe('TableReviewDecision', () => {
         updateFunction={() => new Promise<void>(() => {})}
       />
     );
-    const row = (id: string) => within(screen.getByTestId(`row-${id}`));
-    const submit = (id: string) => row(id).getByRole('button', { name: 'decisionSubmit.help' });
+    const row = (title: string) => within(rowOf(title));
+    const submit = (title: string) =>
+      row(title).getByRole('button', { name: 'decisionSubmit.help' });
 
-    fireEvent.mouseDown(row('prsl-1').getByRole('combobox'));
+    fireEvent.mouseDown(row('First').getByRole('combobox'));
     fireEvent.click(screen.getByRole('option', { name: RECOMMENDATION[1] }));
 
-    expect(submit('prsl-1')).toBeDisabled();
-    expect(row('prsl-2').getByRole('combobox')).toHaveTextContent(RECOMMENDATION[0]);
-    expect(submit('prsl-2')).toBeEnabled();
+    expect(submit('First')).toBeDisabled();
+    expect(row('Second').getByRole('combobox')).toHaveTextContent(RECOMMENDATION[0]);
+    expect(submit('Second')).toBeEnabled();
   });
 });

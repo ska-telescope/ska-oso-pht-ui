@@ -35,6 +35,19 @@ vi.mock('@/services/axios/put/putPanelDecision/putPanelDecision', () => ({
   default: vi.fn(async () => ({}))
 }));
 
+const TITLES: Record<string, string> = {
+  'prsl-high': 'High score',
+  'prsl-low': 'Low score',
+  'prsl-none': 'Not reviewed'
+};
+
+// The proposals' titles, in the order their rows are shown
+const titlesShown = () =>
+  screen.queryAllByText(/^(High score|Low score|Not reviewed)$/).map((title) => title.textContent);
+
+// A proposal's row, found by its title
+const rowOf = (id: string) => screen.getByText(TITLES[id]).closest('tr')!;
+
 const wrapper = (component: React.ReactElement) => {
   return render(<StoreProvider>{component}</StoreProvider>);
 };
@@ -51,18 +64,14 @@ describe('<ReviewDecisionListPage />', () => {
   test('lists the proposals by score, highest first, with unscored ones last', async () => {
     wrapper(<ReviewDecisionListPage />);
 
-    await waitFor(() => expect(screen.getAllByTestId(/^row-/)).toHaveLength(3));
-    expect(screen.getAllByTestId(/^row-/).map((row) => row.dataset.testid)).toEqual([
-      'row-prsl-high',
-      'row-prsl-low',
-      'row-prsl-none'
-    ]);
+    await waitFor(() => expect(titlesShown()).toHaveLength(3));
+    expect(titlesShown()).toEqual(['High score', 'Low score', 'Not reviewed']);
   });
 
   test('keeps the latest decisions when an earlier refresh finishes after a later one', async () => {
     wrapper(<ReviewDecisionListPage />);
-    await waitFor(() => expect(screen.getAllByTestId(/^row-/)).toHaveLength(3));
-    const row = (id: string) => within(screen.getByTestId(`row-${id}`));
+    await waitFor(() => expect(titlesShown()).toHaveLength(3));
+    const row = (id: string) => within(rowOf(id));
     type DecisionListType = Awaited<ReturnType<typeof getPanelDecisionList>>;
     const refreshes: ((decisions: DecisionListType) => void)[] = [];
     const pendingRefresh = () =>
@@ -105,8 +114,8 @@ describe('<ReviewDecisionListPage />', () => {
 
   test('waits for a newer refresh when the refresh for a save is overtaken by it', async () => {
     wrapper(<ReviewDecisionListPage />);
-    await waitFor(() => expect(screen.getAllByTestId(/^row-/)).toHaveLength(3));
-    const row = (id: string) => within(screen.getByTestId(`row-${id}`));
+    await waitFor(() => expect(titlesShown()).toHaveLength(3));
+    const row = (id: string) => within(rowOf(id));
     type DecisionListType = Awaited<ReturnType<typeof getPanelDecisionList>>;
     const refreshes: ((decisions: DecisionListType) => void)[] = [];
     const pendingRefresh = () =>
@@ -139,8 +148,8 @@ describe('<ReviewDecisionListPage />', () => {
 
   test('allows submitting a chosen recommendation only once the decisions are refreshed with it', async () => {
     wrapper(<ReviewDecisionListPage />);
-    await waitFor(() => expect(screen.getAllByTestId(/^row-/)).toHaveLength(3));
-    const row = within(screen.getByTestId('row-prsl-high'));
+    await waitFor(() => expect(titlesShown()).toHaveLength(3));
+    const row = within(rowOf('prsl-high'));
     type DecisionListType = Awaited<ReturnType<typeof getPanelDecisionList>>;
     let finishRefresh: (decisions: DecisionListType) => void = () => {};
     vi.mocked(getPanelDecisionList).mockImplementationOnce(
@@ -167,8 +176,8 @@ describe('<ReviewDecisionListPage />', () => {
 
   test('keeps a saved recommendation, blocking submitting it, until a failed refresh after it is retried', async () => {
     wrapper(<ReviewDecisionListPage />);
-    await waitFor(() => expect(screen.getAllByTestId(/^row-/)).toHaveLength(3));
-    const row = (id: string) => within(screen.getByTestId(`row-${id}`));
+    await waitFor(() => expect(titlesShown()).toHaveLength(3));
+    const row = (id: string) => within(rowOf(id));
     type DecisionListType = Awaited<ReturnType<typeof getPanelDecisionList>>;
     let finishOtherRefresh: (decisions: DecisionListType) => void = () => {};
     vi.mocked(getPanelDecisionList)
@@ -226,8 +235,8 @@ describe('<ReviewDecisionListPage />', () => {
 
   test('retries a failed refresh only a few times, blocking submitting until one succeeds', async () => {
     wrapper(<ReviewDecisionListPage />);
-    await waitFor(() => expect(screen.getAllByTestId(/^row-/)).toHaveLength(3));
-    const row = within(screen.getByTestId('row-prsl-high'));
+    await waitFor(() => expect(titlesShown()).toHaveLength(3));
+    const row = within(rowOf('prsl-high'));
     const submit = () => row.getByRole('button', { name: 'decisionSubmit.help' });
     const refreshesBefore = vi.mocked(getPanelDecisionList).mock.calls.length;
     const failedRefresh = async () => 'refresh failed';
@@ -265,8 +274,8 @@ describe('<ReviewDecisionListPage />', () => {
         ] as PanelDecision[]
     );
     wrapper(<ReviewDecisionListPage />);
-    await waitFor(() => expect(screen.getAllByTestId(/^row-/)).toHaveLength(3));
-    const row = () => within(screen.getByTestId('row-prsl-high'));
+    await waitFor(() => expect(titlesShown()).toHaveLength(3));
+    const row = () => within(rowOf('prsl-high'));
     const submit = () => row().getByRole('button', { name: 'decisionSubmit.help' });
     const search = (term: string) =>
       fireEvent.change(screen.getByRole('textbox'), { target: { value: term } });
@@ -281,7 +290,7 @@ describe('<ReviewDecisionListPage />', () => {
     await waitFor(() => expect(PutPanelDecision).toHaveBeenCalled());
     // The row is removed by a search, and shown again, before the refresh after the save
     search('Low');
-    expect(screen.queryByTestId('row-prsl-high')).not.toBeInTheDocument();
+    expect(screen.queryByText(TITLES['prsl-high'])).not.toBeInTheDocument();
     search('');
 
     expect(row().getByRole('combobox')).toHaveTextContent(RECOMMENDATION[0]);

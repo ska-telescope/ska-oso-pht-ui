@@ -167,7 +167,6 @@ export default function CalibrationEntry({ data }: CalibrationEntryProps) {
   const integrationTimeField = () => {
     return fieldWrapper(
       <TextEntry
-        testId="integrationTime"
         value={observation?.integrationTime.value ?? ''}
         disabled={true}
         label={t('calibrator.integrationTime')}

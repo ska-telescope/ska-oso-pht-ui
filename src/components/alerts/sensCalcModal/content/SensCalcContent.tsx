@@ -76,7 +76,6 @@ export default function SensCalcContent({
           <Typography
             id={`${elementId}-label`}
             aria-labelledby={elementId}
-            data-testid={`field-${elementId}`}
             sx={{ align: 'left', fontWeight: 'bold' }}
             variant="body1"
           >
@@ -88,7 +87,7 @@ export default function SensCalcContent({
   };
 
   const resultsAlert = (message?: string, color?: typeof AlertColorTypes.Error) => (
-    <Alert testId="alertSensCalResultsId" color={color}>
+    <Alert color={color}>
       <Typography sx={{ p: GAP }}>{message}</Typography>
     </Alert>
   );
@@ -152,11 +151,7 @@ export default function SensCalcContent({
       {sensitivity.state === SENSITIVITY_STATE.CALCULATING && (
         <>
           <Spacer size={SPACER_HEIGHT} axis={SPACER_VERTICAL} />
-          <Typography
-            data-testid="sensCalcCalculating"
-            sx={{ textAlign: 'center' }}
-            variant="body1"
-          >
+          <Typography sx={{ textAlign: 'center' }} variant="body1">
             {t('sensitivityCalculatorResults.calculating')}
           </Typography>
         </>

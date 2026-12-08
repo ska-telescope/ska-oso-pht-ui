@@ -111,7 +111,9 @@ describe('<SensCalcModalSingle />', () => {
       />
     );
 
-    expect(screen.getByTestId('field-targetName')).toHaveTextContent('Target A');
+    expect(screen.getByLabelText('sensitivityCalculatorResults.targetName')).toHaveTextContent(
+      'Target A'
+    );
   });
   test('renders correctly ( OK, zoom )', () => {
     wrapper(

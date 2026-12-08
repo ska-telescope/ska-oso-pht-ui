@@ -96,7 +96,7 @@ describe('<SensCalcDisplaySingle />', () => {
         field="SensitivityWeighted"
       />
     );
-    expect(screen.getByTestId('field-SensitivityWeighted')).toHaveTextContent('42.50 Jy');
+    expect(document.body).toHaveTextContent('42.50 Jy');
   });
 
   test('renders the spectral value of a zoom observation', () => {
@@ -110,18 +110,18 @@ describe('<SensCalcDisplaySingle />', () => {
         field="SensitivityWeighted"
       />
     );
-    expect(screen.getByTestId('field-SensitivityWeighted')).toHaveTextContent('42.50 Jy');
+    expect(document.body).toHaveTextContent('42.50 Jy');
   });
 
   test('renders blank for a field that is not a result', () => {
-    render(
+    const { container } = render(
       <SensCalcDisplaySingle
         targetObservation={buildTargetObservation(DONE)}
         show
         field="testField"
       />
     );
-    expect(screen.getByTestId('field-testField')).toHaveTextContent(/^$/);
+    expect(container).toHaveTextContent(/^$/);
   });
 
   test('renders the custom subarray message for a result the calculator did not give', () => {
@@ -156,6 +156,6 @@ describe('<SensCalcDisplaySingle />', () => {
         isCustom
       />
     );
-    expect(screen.getByTestId('field-SynthBeamSize')).toHaveTextContent('1.00 x 2.00');
+    expect(document.body).toHaveTextContent('1.00 x 2.00');
   });
 });

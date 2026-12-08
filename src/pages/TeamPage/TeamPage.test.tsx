@@ -39,7 +39,7 @@ const wrapper = (component: React.ReactElement, investigators: Investigator[] = 
 
 const ProposalPageStatus = () => {
   const { application } = storageObject.useStore();
-  return <output data-testid="proposalPageStatus">{JSON.stringify(application.content1)}</output>;
+  return <output aria-label="proposalPageStatus">{JSON.stringify(application.content1)}</output>;
 };
 
 vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', () => ({
@@ -56,7 +56,9 @@ describe('<TeamPage />', () => {
   test('renders correctly', async () => {
     wrapper(<TeamPage />);
     await waitFor(() => {
-      const status = JSON.parse(screen.getByTestId('proposalPageStatus').textContent ?? '[]');
+      const status = JSON.parse(
+        screen.getByRole('status', { name: 'proposalPageStatus', hidden: true }).textContent ?? '[]'
+      );
       expect(status[PAGE_TEAM]).toBe(STATUS_ERROR);
     });
   });
@@ -67,7 +69,9 @@ describe('<TeamPage />', () => {
 
     expect(screen.getByText(investigator.firstName)).toBeInTheDocument();
     await waitFor(() => {
-      const status = JSON.parse(screen.getByTestId('proposalPageStatus').textContent ?? '[]');
+      const status = JSON.parse(
+        screen.getByRole('status', { name: 'proposalPageStatus', hidden: true }).textContent ?? '[]'
+      );
       expect(status[PAGE_TEAM]).toBe(STATUS_OK);
     });
   });
