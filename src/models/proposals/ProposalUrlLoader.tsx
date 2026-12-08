@@ -5,10 +5,8 @@ import { storageObject } from '@/utils/storage/store';
 import { useProposalOda } from './useProposalOda';
 import { getProposalFormDefaults } from './useProposalForm';
 import { ProposalType } from './proposal';
-import { isNewProposal, unmarkNewProposal } from './newProposalRegistry';
-import useAxiosAuthClient from '@/services/axios/axiosAuthClient/axiosAuthClient';
-import GetProposalAccessForUser from '@/services/axios/get/getProposalAccess/user/getProposalAccessForUser';
-import { accessUpdate } from '@/utils/aaa/aaaUtils';
+import { isNewProposal } from './newProposalRegistry';
+import { GetProposal } from '@/services/axios/get/getProposal/getProposal';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import { useValidateProposal } from '@/utils/validation/validation';
 import { useOSDAPI } from '@/services/axios/use/useOSDAPI/useOSDAPI';
@@ -27,11 +25,10 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
   const { t } = useScopedTranslation();
   const { accounts } = useMsal();
   const accountId = accounts[0]?.localAccountId ?? '';
-  const { updateAppContent1, updateAppContent4 } = storageObject.useStore();
+  const { updateAppContent1 } = storageObject.useStore();
   const validateProposal = useValidateProposal();
   const form = useFormContext<ProposalType>();
   const currentProposalId = useWatch({ control: form.control, name: 'prslId' });
-  const { axiosClient } = useAxiosAuthClient();
   const { loadFromOda } = useProposalOda();
   const [osdError, setOsdError] = React.useState('');
   const { loading: osdLoading } = useOSDAPI(setOsdError, Boolean(accountId));
@@ -40,10 +37,8 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
   const latestRef = React.useRef({
     currentProposalId,
     form,
-    axiosClient,
     loadFromOda,
     updateAppContent1,
-    updateAppContent4,
     validateProposal
   });
   const [loadState, setLoadState] = React.useState<LoadState>({
@@ -56,10 +51,8 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
     latestRef.current = {
       currentProposalId,
       form,
-      axiosClient,
       loadFromOda,
       updateAppContent1,
-      updateAppContent4,
       validateProposal
     };
   });
@@ -69,7 +62,6 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
 
     const clearCurrentProposal = () => {
       latestRef.current.form.reset(getProposalFormDefaults());
-      latestRef.current.updateAppContent4([]);
     };
 
     const load = async () => {
@@ -85,37 +77,26 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
       }
 
       const alreadyLoaded = latestRef.current.currentProposalId === proposalId;
-      if (!alreadyLoaded) clearCurrentProposal();
-      const userAccess = await GetProposalAccessForUser(latestRef.current.axiosClient);
-      if (!active) return;
-      if (typeof userAccess === 'string') {
-        if (!alreadyLoaded) clearCurrentProposal();
-        setLoadState({ proposalId, accountId, status: 'error', message: userAccess });
-        return;
-      }
-
-      const hasRecord = userAccess.some((access) => access.prslId === proposalId);
-      if (hasRecord) unmarkNewProposal(proposalId);
-      let denied = !accessUpdate(userAccess, proposalId);
-      if (alreadyLoaded && !hasRecord) denied = !isNewProposal(proposalId);
-      if (denied) {
-        clearCurrentProposal();
-        setLoadState({
-          proposalId,
-          accountId,
-          status: 'error',
-          message: 'You do not have edit access to this proposal.'
-        });
-        return;
-      }
-
       if (alreadyLoaded) {
-        if (hasRecord) latestRef.current.updateAppContent4(userAccess);
+        if (!isNewProposal(proposalId)) {
+          const result = await GetProposal(proposalId);
+          if (!active) return;
+          if (!result.data || result.data.prsl_id !== proposalId) {
+            clearCurrentProposal();
+            setLoadState({
+              proposalId,
+              accountId,
+              status: 'error',
+              message: result.error ?? 'The proposal could not be loaded.'
+            });
+            return;
+          }
+        }
         setLoadState({ proposalId, accountId, status: 'ready' });
         return;
       }
 
-      latestRef.current.updateAppContent4(userAccess);
+      clearCurrentProposal();
       const loadedProposal = await latestRef.current.loadFromOda(proposalId, () => active);
       if (!active) return;
       const loadedValues = loadedProposal?.data;
