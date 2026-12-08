@@ -1,44 +1,45 @@
 import React from 'react';
 import { useForm } from 'react-hook-form';
-import { getProposalSchema, ProposalType, getProposalResolver } from './proposal';
-type ProposalSeed = Partial<ProposalType> & { id?: string | null };
+import { ProposalType, getProposalResolver } from './proposal';
+import { ObservationOsd } from './observations';
 
-/** The form values of a new proposal: the schema's defaults. */
-export const getProposalFormDefaults = (): ProposalType => getProposalSchema().parse({});
+/** The form values of a new proposal. */
+export const getProposalFormDefaults = (): ProposalType => ({
+  // No proposal is open
+  prslId: '',
+  cycle: '',
+  title: '',
+  proposalType: { type: null, subTypes: [] },
+  abstract: '',
+  scienceCategory: null,
+  investigators: [],
+  targets: [],
+  targetObservation: [],
+  calibrationStrategy: [],
+  sciencePDF: null,
+  technicalPDF: null,
+  dataProducts: [],
+  observations: []
+});
 
 /**
- * Form values for every migrated slice, taken from the proposal or defaulted. The proposal's own
- * values are not checked here: a loaded proposal can hold content the checks reject.
+ * The global proposal form. It starts empty: a proposal is opened by resetting the form (load,
+ * create, clone or a new proposal) and closed by resetting it to getProposalFormDefaults().
+ * Tests may pass initial values.
  */
-export const getProposalFormValues = (proposal?: ProposalSeed): ProposalType => {
-  const defaults = getProposalFormDefaults();
-  return Object.fromEntries(
-    (Object.keys(defaults) as (keyof ProposalType)[]).map((slice) => [
-      slice,
-      proposal?.[slice] ?? defaults[slice]
-    ])
-  ) as ProposalType;
-};
-
-export function useProposalForm(proposal?: ProposalSeed) {
-  const formMethods = useForm<ProposalType>({
+export function useProposalForm(
+  osd: ObservationOsd = {},
+  initialValues: ProposalType = getProposalFormDefaults()
+) {
+  // The OSD loads after the form is created. The form takes the resolver it is given on each
+  // render, so this one is rebuilt when the OSD changes.
+  const resolver = React.useMemo(
+    () => getProposalResolver({ low: osd.low, mid: osd.mid }),
+    [osd.low, osd.mid]
+  );
+  return useForm<ProposalType>({
     mode: 'all',
-    resolver: getProposalResolver(),
-    defaultValues: getProposalFormValues(proposal)
+    resolver,
+    defaultValues: initialValues
   });
-
-  const { reset } = formMethods;
-  const latestProposal = React.useRef(proposal);
-  const proposalId = proposal?.id;
-
-  React.useEffect(() => {
-    latestProposal.current = proposal;
-  });
-
-  // Re-seed migrated fields when loading or switching proposals, not on store synchronization.
-  React.useEffect(() => {
-    reset(getProposalFormValues(latestProposal.current));
-  }, [proposalId, reset]);
-
-  return formMethods;
 }

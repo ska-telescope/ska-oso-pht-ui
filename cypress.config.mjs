@@ -2,6 +2,8 @@ import { defineConfig } from 'cypress';
 import vitePreprocessor from 'cypress-vite';
 import cypressSplit from 'cypress-split';
 
+const e2eTestsDir = process.env.JS_E2E_TESTS_DIR || 'tests/cypress/e2e';
+
 // Headless Chrome/Electron tries to persist GTK theme settings via dconf over D-Bus, which
 // doesn't exist in most CI containers. Forcing an in-memory GSettings backend stops it
 // from trying.
@@ -29,15 +31,20 @@ export default defineConfig({
     //
     experimentalRunAllSpecs: true,
     supportFile: 'tests/cypress/support/e2e.ts',
-    specPattern: ['tests/cypress/e2e/**/*.cy.{js,jsx,ts,tsx}'],
+    specPattern: [`${e2eTestsDir}/**/*.cy.{js,jsx,ts,tsx}`],
     setupNodeEvents(on, config) {
-      on('file:preprocessor', vitePreprocessor());
+      // Mode 'cypress' leaves the app's extra auth-callback.html page out of the build config
+      // (see vite.config.mjs), as each spec has to be bundled as the only input
+      on('file:preprocessor', vitePreprocessor({ mode: 'cypress' }));
 
-      // Lets scripts/cypressParallel.mjs hand each worker a slice of the spec list via the
-      // SPLIT/SPLIT_INDEX env vars instead of the orchestrator computing `--spec` itself. Only
-      // takes effect when those env vars are set, so `cypress open`/a plain `cypress run` are
-      // unaffected.
+      // Runs only this worker's share of the specs: SPLIT/SPLIT_INDEX locally (set by
+      // scripts/cypressParallel.mjs), or GitLab's CI_NODE_TOTAL/CI_NODE_INDEX in parallel CI
+      // jobs. With neither set, every spec runs.
       cypressSplit(on, config);
+
+      // Lets each worker log in as a different test user (see tests/cypress/support/auth.js)
+      config.env.WORKER_INDEX =
+        process.env.SPLIT_INDEX ?? String(Number(process.env.CI_NODE_INDEX ?? 1) - 1);
 
       return config;
     }

@@ -6,13 +6,31 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 UNRELEASED
 ----------
+* Changed: Table Review has been made consistent. Submitting a row now sends the decisionRank. Scores are rounded to one decimal place before ranking, and proposals that previously had different scores can now tie.
+* Changed: e2e test auth moved into the test framework; Indigo token renewal uses a new `auth-callback.html` page (register `<app URL>auth-callback.html` as an Indigo redirect URI)
+* Added: Indigo smoke tests, a REQUEST_TIMEOUT_MS setting (default 20s, 60s for CI e2e deployments), and --clean-db for local e2e runs
+* Changed: CI runs the e2e tests as parallel jobs
+* Added: CI runs the Indigo smoke tests after dev, integration and staging deployments
+* Changed: CI now defaults to Cypress only being included for the e2e test and smoke test jobs which make use of it. For all other jobs the default is that it isn't downloaded.
+* Bugfix: Editing an observation keeps its data product settings, except that a PST mode change resets PST settings and a central frequency change recalculates image and pixel sizes.
 * Refactor: Migrated Description, Targets, Linking and Calibrations to use RHF and Zod validation
-* Bugfix: Only reset DP Parameters if values on the Observation page change.
 * Bugfix: Keep the automatic-save timer running when page renders update its callback
 * Bugfix: The edit target dialog cannot be confirmed while the velocity or redshift is invalid
 * Bugfix: Calibration notes edited while calibrators are being looked up are kept
+* Dependency update: Sensitivity Calculator v12.0.2
+* Library update: SKA GUI Components v4.1.0
 * Changed: Target name resolution error improved and shown in a pop-up
 * Changed: Do not allow duplicate target names when adding multiple targets
+* Bugfix: Page now scrolls to top after proposal selection
+* Changed: ska-oso-services dependency updated to v17.2.2
+* Changed: Improved validation summary output
+* Changed: Notify user of successful save when manually saving a proposal
+
+
+11.1.1
+----------
+* Bugfix: Translation files moved from `public` to `src` to avoid display text caching
+* Bugfix: Page now scrolls to top after proposal selection 
 
 11.1.0
 ----------

@@ -11,7 +11,6 @@ import {
 import { storageObject } from '@utils/storage/store';
 import { Typography, CssBaseline, Tooltip, Paper, Grid } from '@mui/material';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { isLoggedIn } from '@ska-telescope/ska-login-page';
 import {
   FOOTER_HEIGHT_PHT,
   NAV,
@@ -30,7 +29,6 @@ import packageJson from '../../../package.json';
 import AddDataProduct from '../add/AddDataProduct/AddDataProduct';
 import AddProposal from '../add/AddProposal/AddProposal';
 import DataProductPage from '../DataProduct/DataProductPage';
-import SrcDataPage from '../SrcDataPage/SrcDataPage';
 import DetailsPage from '../DetailsPage/DetailsPage';
 import ObservationEntry from '../entry/ObservationEntry/ObservationEntry';
 import ObservationPage from '../ObservationPage/ObservationPage';
@@ -48,9 +46,8 @@ import ReviewEntry from '../entry/ReviewEntry/ReviewEntry';
 import CalibrationPage from '../CalibrationPage/CalibrationPage';
 import LinkingPage from '../LinkingPage/LinkingPage';
 import CalibrationEntry from '../entry/Calibration/CalibrationEntry';
-import Proposal from '@/utils/types/proposal';
 import Notification from '@/utils/types/notification';
-import PutProposal from '@/services/axios/put/putProposal/putProposal';
+import { saveValuesToOda } from '@/models/proposals/useProposalOda';
 import ButtonUserMenu from '@/components/button/UserMenu/UserMenu';
 import Alert from '@/components/alerts/standardAlert/StandardAlert';
 import TimedAlert from '@/components/alerts/timedAlert/TimedAlert';
@@ -60,11 +57,16 @@ import { useHelp } from '@/utils/help/useHelp';
 import { useNotify } from '@/utils/notify/useNotify';
 import { linkTarget } from '@/utils/autoLinking/AutoLinking';
 import useAxiosAuthClient from '@/services/axios/axiosAuthClient/axiosAuthClient';
+import useAxiosInterceptor from '@/services/axios/useAxiosInterceptor/useAxiosInterceptor';
 import { Experimental_CssVarsProvider as CssVarsProvider } from '@mui/material/styles';
 import { useTheme } from '@mui/material/styles';
-import { useProposalForm } from '@/models/proposals/useProposalForm';
-import { FormProvider } from 'react-hook-form';
-import { useCopySlicesToStore } from '@/models/proposals/useCopySlicesToStore';
+import { getProposalFormDefaults, useProposalForm } from '@/models/proposals/useProposalForm';
+import { useProposalDraftStorage } from '@/models/proposals/useProposalDraftStorage';
+import { FormProvider, useWatch } from 'react-hook-form';
+import { SensitivityService } from '@/services/sensitivityCalculator/useSensitivityService';
+
+// The height AppWrapper leaves above the page for its fixed header (its SPACER_HEADER)
+const HEADER_HEIGHT = 70;
 
 const ROUTES = [
   { path: PATH[0], element: <LandingPage /> },
@@ -78,7 +80,6 @@ const ROUTES = [
   { path: NAV[7], element: <DataProductPage /> },
   { path: NAV[8], element: <LinkingPage /> },
   { path: NAV[9], element: <CalibrationPage /> },
-  { path: NAV[10], element: <SrcDataPage /> },
   { path: PATH[1], element: <AddProposal /> },
   { path: PATH[PAGE_OBSERVATION_ENTRY], element: <ObservationEntry /> },
   { path: PATH[3], element: <AddDataProduct /> },
@@ -91,6 +92,11 @@ const ROUTES = [
   { path: PMT[6], element: <ReviewEntry reviewType={REVIEW_TYPE.TECHNICAL} /> },
   { path: PATH[PAGE_CALIBRATION_ENTRY], element: <CalibrationEntry /> }
 ];
+
+// The pages that work on the open proposal: the proposal pages, the new-proposal page and the
+// entry pages for observations, data products and calibration
+const isEditorPath = (path: string) =>
+  NAV.includes(path) || [PATH[1], PATH[2], PATH[3], PATH[4], PATH[5]].includes(path);
 
 interface PHTPropTypes {
   themeMode: string;
@@ -114,20 +120,28 @@ export default function PHT({
   setFlatten
 }: PHTPropTypes) {
   const { t } = useScopedTranslation();
-  const { application, help, helpToggle, updateAppContent2 } = storageObject.useStore();
-  const { autoLink, osdCloses, osdCountdown, osdCycleId, osdCycleDescription, osdOpens } =
-    useOSDAccessors();
+  const { application, help, helpToggle } = storageObject.useStore();
+  const {
+    autoLink,
+    osdCloses,
+    osdCountdown,
+    osdCycleId,
+    osdCycleDescription,
+    osdLOW,
+    osdMID,
+    osdOpens
+  } = useOSDAccessors();
   const navigate = useNavigate();
   const location = useLocation();
   const { axiosClient: authClient } = useAxiosAuthClient();
+  useAxiosInterceptor();
   const { setHelp } = useHelp();
-  const { notifyWarning, notifyError } = useNotify();
+  const { notifyError } = useNotify();
   const theme = useTheme();
   const previousPathRef = React.useRef(location.pathname);
 
   const belowLg = useMediaQuery((theme: any) => theme.breakpoints.down('lg'));
   const REQUIRED_WIDTH = useMediaQuery('(min-width:600px)');
-  const loggedIn = isLoggedIn();
 
   React.useEffect(() => {
     if (location.pathname !== '/') {
@@ -139,14 +153,17 @@ export default function PHT({
     setHelp('helpText.notAvailable');
   }, [navigate]);
 
-  const getProposal = () => application.content2 as Proposal;
-  const setProposal = (proposal: Proposal) => updateAppContent2(proposal);
-
   const autoRepairAttemptedForIdRef = React.useRef<string | undefined>(undefined);
 
-  const formMethods = useProposalForm(getProposal());
-  const { getValues } = formMethods;
-  useCopySlicesToStore(formMethods);
+  const formMethods = useProposalForm({ low: osdLOW, mid: osdMID });
+  useProposalDraftStorage(formMethods);
+  const { getValues, reset } = formMethods;
+  const prslId = useWatch({ control: formMethods.control, name: 'prslId' });
+  // The pages that edit the proposal open in the form, outside which it isn't shown: the
+  // proposal pages and the entry pages for observations, data products and calibration
+  const isEditing =
+    NAV.includes(location.pathname) ||
+    [PATH[2], PATH[3], PATH[4], PATH[5]].includes(location.pathname);
 
   // A target can end up linked with no matching targetObservation entry (e.g. an older
   // proposal affected by a past subarray-mapping bug), leaving the Observation page stuck on
@@ -155,24 +172,24 @@ export default function PHT({
   // first added. autoLink depends on OSD/cycle-policy data that may not have resolved yet when
   // the proposal is fetched, so this does not latch until autoLink actually becomes true.
   React.useEffect(() => {
-    const proposal = getProposal();
     const target = formMethods.getValues('targets')?.[0] as Target | undefined;
     if (
-      !proposal?.id ||
-      autoRepairAttemptedForIdRef.current === proposal.id ||
+      !prslId ||
+      autoRepairAttemptedForIdRef.current === prslId ||
       !autoLink ||
       !target ||
       (formMethods.getValues('targetObservation')?.length ?? 0) > 0
     ) {
       return;
     }
-    autoRepairAttemptedForIdRef.current = proposal.id;
-    linkTarget(target, getProposal, setProposal, formMethods, authClient).then((result) => {
-      if (!result?.success) {
-        notifyWarning(result?.error ?? t('autoLink.error'));
-      }
-    });
-  }, [getProposal(), autoLink]);
+    autoRepairAttemptedForIdRef.current = prslId;
+    void linkTarget(
+      target,
+      formMethods,
+      authClient,
+      osdLOW?.basicCapabilities?.minElevationDeg ?? null
+    );
+  }, [prslId, autoLink]);
 
   React.useEffect(() => {
     const previousPath = previousPathRef.current;
@@ -184,26 +201,30 @@ export default function PHT({
 
     const isProposalPageTransition =
       NAV.includes(previousPath) && (NAV.includes(currentPath) || currentPath === PATH[0]);
-    const proposal = getProposal();
-    const canAutoSave =
-      isProposalPageTransition && loggedIn && proposal?.id != null && proposal.id !== '';
-
-    if (canAutoSave) {
+    // A navigation that has just saved the proposal itself (e.g. after submitting it) asks for no
+    // draft save, which would put a submitted proposal back to draft.
+    // TODO remove along with this effect once the form flow moves to the URL
+    const skipDraftSave =
+      (location.state as { skipDraftSave?: boolean } | null)?.skipDraftSave === true;
+    if (isProposalPageTransition && !skipDraftSave) {
+      const values = getValues();
       void (async () => {
-        const response = await PutProposal(
-          authClient,
-          proposal,
-          PROPOSAL_STATUS.DRAFT,
-          getValues()
-        );
-        if ('error' in response) {
-          notifyError(response.error);
+        const { error } = await saveValuesToOda(values, PROPOSAL_STATUS.DRAFT);
+        if (error) {
+          notifyError(error);
         }
       })();
     }
 
+    // Leaving the editor (for the landing page or PMT) closes the proposal. The values for the
+    // save above are taken first. This runs after the new page's own effects, so the reset can't
+    // be done by that page.
+    if (!isEditorPath(currentPath)) {
+      reset(getProposalFormDefaults());
+    }
+
     previousPathRef.current = currentPath;
-  }, [location.pathname, application.content2, loggedIn, authClient, notifyError, getValues]);
+  }, [location.pathname, location.state, notifyError, getValues, reset]);
 
   const mediaSizeNotSupported = () => (
     <Alert color={AlertColorTypes.Error} text={t('mediaSize.notSupported')} />
@@ -271,7 +292,7 @@ export default function PHT({
   };
 
   const headerCountdown = () => {
-    const opt1 = (!showNotification() && loggedIn && getProposal()?.id?.length) ?? false;
+    const opt1 = !showNotification() && isEditing;
 
     if (!opt1) return null;
     return (
@@ -358,7 +379,7 @@ export default function PHT({
               pt: 1
             }}
           >
-            {loggedIn ? (getProposal()?.id ? `Submission ID: ${getProposal()?.id}` : '') : ''}
+            {isEditing ? `Submission ID: ${prslId}` : ''}
           </Typography>
         }
         headerChildren={headerCountdown()}
@@ -378,12 +399,14 @@ export default function PHT({
               backgroundColor: 'background.default',
               borderRadius: '0px',
               border: '0px solid transparent',
-              minHeight: '100vh'
+              // Down to the bottom of the window, below the header
+              minHeight: `calc(100vh - ${HEADER_HEIGHT}px)`
             }}
           >
             {/* TODO: REMOVE  */}
             {/* Global form provider for proposal form management */}
             <FormProvider {...formMethods}>
+              <SensitivityService />
               {REQUIRED_WIDTH ? (
                 <Routes>
                   {ROUTES.map((ROUTE) => (

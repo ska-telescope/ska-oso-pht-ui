@@ -1,32 +1,38 @@
 import { describe, test, it, vi, expect, beforeEach } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { cloneElement } from 'react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import { StoreProvider } from '@utils/storage/store';
 import DetailsPage from './DetailsPage';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
-import {
-  DEFAULT_CONTINUUM_OBSERVATION_LOW,
-  NOTIFICATION_DELAY_IN_SECONDS,
-  PROPOSAL_TYPE,
-  TYPE_PST
-} from '@/utils/constants';
+import { PAGE_DETAILS, PROPOSAL_TYPE, STATUS_ERROR, STATUS_OK } from '@/utils/constants';
 import { setObservingMode } from '@/utils/autoLinking/AutoLinking';
-import { FormProvider, useForm } from 'react-hook-form';
-import { ProposalType } from '@/models/proposals/proposal';
-import { getProposalFormValues } from '@/models/proposals/useProposalForm';
+import { FormProvider, useForm, useWatch } from 'react-hook-form';
+import { getProposalResolver, ProposalFormAccess, ProposalType } from '@/models/proposals/proposal';
+import phtTranslations from '@/locales/en/pht.json';
+import { getProposalFormDefaults } from '@/models/proposals/useProposalForm';
+import {
+  newSvObservation,
+  ObservationInput,
+  ObservingMode,
+  OBSERVING_MODE
+} from '@/models/proposals/observations';
 
 // ---- Module mocks ----
 
-const mockState = vi.hoisted(() => ({ proposal: {} as Record<string, unknown> }));
-const mockNotifyError = vi.hoisted(() => vi.fn());
-const mockNotifySuccess = vi.hoisted(() => vi.fn());
+const mockState = vi.hoisted(() => ({
+  proposal: {} as Partial<ProposalType>,
+  updatePageStatus: vi.fn()
+}));
 
 vi.mock('@utils/storage/store', () => ({
   storageObject: {
     useStore: () => ({
-      application: { content1: [], content2: mockState.proposal },
-      updateAppContent1: vi.fn(),
-      updateAppContent2: vi.fn(),
+      application: {
+        content1: Array(PAGE_DETAILS + 1).fill(STATUS_ERROR)
+      },
+      updateAppContent1: mockState.updatePageStatus,
       helpComponent: vi.fn(),
       helpComponentURL: vi.fn()
     })
@@ -47,27 +53,40 @@ vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', async () => {
 });
 
 vi.mock('@/services/axios/axiosAuthClient/axiosAuthClient', () => ({
-  default: () => ({ axiosClient: {} })
-}));
-
-vi.mock('@/utils/notify/useNotify', () => ({
-  useNotify: () => ({ notifyError: mockNotifyError, notifySuccess: mockNotifySuccess })
+  default: () => ({ axiosClient: {} }),
+  useRefreshAuthToken: () => vi.fn()
 }));
 
 vi.mock('@/utils/autoLinking/AutoLinking', () => ({
   setObservingMode: vi.fn()
 }));
 
+vi.mock('@/services/i18n/useScopedTranslation', () => ({
+  useScopedTranslation: () => ({
+    t: (key: string) => {
+      if (key === 'abstract.maxChar') return '2300';
+      if (key === 'abstract.maxWord') return '250';
+      if (key === 'abstract.minDisplayRows') return '10';
+      return key;
+    }
+  })
+}));
+
 const wrapper = (component: React.ReactElement) => {
   const FormWrapper = () => {
     const methods = useForm<ProposalType>({
-      // Seeded from the store, as useProposalForm seeds the global form
-      defaultValues: getProposalFormValues(mockState.proposal)
+      mode: 'all',
+      resolver: getProposalResolver(),
+      defaultValues: { ...getProposalFormDefaults(), ...mockState.proposal }
     });
+    const formValues = useWatch({ control: methods.control });
     return (
       <StoreProvider>
         <FormProvider {...methods}>
-          <ThemeA11yProvider>{component}</ThemeA11yProvider>
+          <ThemeA11yProvider>
+            {cloneElement(component)}
+            <output data-testid="detailsFormValues">{JSON.stringify(formValues)}</output>
+          </ThemeA11yProvider>
         </FormProvider>
       </StoreProvider>
     );
@@ -76,35 +95,10 @@ const wrapper = (component: React.ReactElement) => {
 };
 
 describe('<DetailsPage />', () => {
-  test('renders correctly', () => {
-    wrapper(<DetailsPage />);
-  });
-});
-
-describe('setValue function', () => {
-  const MAX_CHAR = 50;
-  const mockSetProposal = vi.fn();
-  const mockGetProposal = vi.fn(() => ({ abstract: '' }));
-
-  const setValue = (e: string) => {
-    mockSetProposal({ ...mockGetProposal(), abstract: e.substring(0, MAX_CHAR) });
-  };
-
-  test('updates proposal when word count is below the maximum', () => {
-    setValue('This is a valid abstract.');
-    expect(mockSetProposal).toHaveBeenCalledWith({ abstract: 'This is a valid abstract.' });
-  });
-
-  test('updates proposal even when word count exceeds the maximum', () => {
-    const overLimitAbstract = 'one two three four five six seven eight nine ten x';
-    setValue(overLimitAbstract);
-    expect(mockSetProposal).toHaveBeenCalledWith({ abstract: overLimitAbstract });
-  });
-
-  test('truncates abstract at MAX_CHAR characters', () => {
-    const longAbstract = 'a'.repeat(60);
-    setValue(longAbstract);
-    expect(mockSetProposal).toHaveBeenCalledWith({ abstract: 'a'.repeat(MAX_CHAR) });
+  test('renders correctly', async () => {
+    await act(async () => {
+      wrapper(<DetailsPage />);
+    });
   });
 });
 
@@ -145,8 +139,8 @@ describe('Abstract helperFunction', () => {
 
   test('appends word limit exceeded message when word count exceeds max', () => {
     countWords.mockReturnValue(11);
-    const { container } = wrapper(
-      helperFunction('This abstract has a word count that exceeds the ten word limit here')
+    const { container } = render(
+      <>{helperFunction('This abstract has a word count that exceeds the ten word limit here')}</>
     );
     expect(container.textContent).toContain('Current: 11, Max: 10');
     expect(container.textContent).toContain('(WORD LIMIT EXCEEDED)');
@@ -155,12 +149,12 @@ describe('Abstract helperFunction', () => {
 
 // ---- Helpers ----
 
-const svProposal = (extra: Record<string, unknown> = {}) => ({
-  proposalType: PROPOSAL_TYPE.SCIENCE_VERIFICATION,
+const svProposal = (extra: Partial<ProposalType> = {}): Partial<ProposalType> => ({
+  proposalType: { type: PROPOSAL_TYPE.SCIENCE_VERIFICATION, subTypes: [] },
   scienceCategory: null,
   abstract: '',
   targets: [],
-  observations: [{ ...DEFAULT_CONTINUUM_OBSERVATION_LOW, id: 'obs-1' }],
+  observations: [{ ...newSvObservation(OBSERVING_MODE.CONTINUUM, 15), id: 'obs-1' }],
   ...extra
 });
 
@@ -170,8 +164,8 @@ const renderPage = async () => {
   });
 };
 
-const observingModeCombobox = () =>
-  screen.getByRole('combobox', { name: /observationType\.label/ });
+const OBSERVING_MODE_LABEL = /^observationType.label/;
+const observingModeCombobox = () => screen.getByRole('combobox', { name: OBSERVING_MODE_LABEL });
 
 const selectObservingMode = async (label: string) => {
   fireEvent.mouseDown(observingModeCombobox());
@@ -180,26 +174,157 @@ const selectObservingMode = async (label: string) => {
   });
 };
 
+// Stands in for setObservingMode, which replaces the observation with one in the new mode
+const setMode = (form: ProposalFormAccess, mode: ObservingMode) =>
+  form.setValue('observations', [
+    { ...form.getValues('observations')[0], observingMode: mode } as ObservationInput
+  ]);
+
 // ---- Tests ----
 
 describe('<DetailsPage /> observing mode', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(setObservingMode).mockResolvedValue({ success: true });
+    vi.mocked(setObservingMode).mockImplementation(async (mode, form) => {
+      setMode(form, mode);
+    });
   });
 
   it('shows the science category and no observing mode for standard proposals', async () => {
     mockState.proposal = {
-      proposalType: PROPOSAL_TYPE.STANDARD,
+      proposalType: { type: PROPOSAL_TYPE.STANDARD, subTypes: [] },
       scienceCategory: null,
       abstract: ''
     };
     await renderPage();
 
-    expect(screen.getByRole('combobox', { name: /scienceCategory\.label/ })).toBeInTheDocument();
+    expect(screen.getByTestId('categoryId')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: OBSERVING_MODE_LABEL })).not.toBeInTheDocument();
+  });
+
+  it('stores abstract edits in RHF', async () => {
+    mockState.proposal = {
+      proposalType: { type: PROPOSAL_TYPE.STANDARD, subTypes: [] },
+      scienceCategory: null,
+      abstract: ''
+    };
+    await renderPage();
+
+    const abstractInput = screen.getAllByRole('textbox')[0];
+    await userEvent.clear(abstractInput);
+    await userEvent.type(abstractInput, 'A new scientific summary');
+    await waitFor(() =>
+      expect(JSON.parse(screen.getByTestId('detailsFormValues').textContent ?? '').abstract).toBe(
+        'A new scientific summary'
+      )
+    );
+  });
+
+  it('stores a selected science category in RHF', async () => {
+    mockState.proposal = {
+      proposalType: { type: PROPOSAL_TYPE.STANDARD, subTypes: [] },
+      scienceCategory: null,
+      abstract: ''
+    };
+    await renderPage();
+
+    fireEvent.mouseDown(screen.getByRole('combobox'));
+    fireEvent.click(await screen.findByRole('option', { name: 'High Energy Cosmic Particles' }));
+
     expect(
-      screen.queryByRole('combobox', { name: /observationType\.label/ })
-    ).not.toBeInTheDocument();
+      JSON.parse(screen.getByTestId('detailsFormValues').textContent ?? '').scienceCategory
+    ).toBe(7);
+  });
+
+  it('updates the breadcrumb from RHF', async () => {
+    mockState.proposal = {
+      proposalType: { type: PROPOSAL_TYPE.STANDARD, subTypes: [] },
+      scienceCategory: 1,
+      abstract: ''
+    };
+    await renderPage();
+    const input = screen.getByTestId('abstractId');
+    fireEvent.change(input, { target: { value: 'A scientific summary' } });
+    await waitFor(() => {
+      expect(mockState.updatePageStatus.mock.lastCall?.[0][PAGE_DETAILS]).toBe(STATUS_OK);
+    });
+  });
+
+  it('validates the character limit without truncating the abstract', async () => {
+    mockState.proposal = svProposal();
+    await renderPage();
+
+    const abstractInput = screen.getByTestId('abstractId');
+    expect(abstractInput.tagName).toBe('TEXTAREA');
+    expect(abstractInput).not.toHaveAttribute('maxlength');
+    fireEvent.change(abstractInput, { target: { value: 'a'.repeat(2301) } });
+
+    expect(abstractInput).toHaveValue('a'.repeat(2301));
+    expect(JSON.parse(screen.getByTestId('detailsFormValues').textContent ?? '').abstract).toBe(
+      'a'.repeat(2301)
+    );
+    expect(
+      await screen.findByText('Too big: expected string to have <=2300 characters')
+    ).toBeInTheDocument();
+    expect(abstractInput).toHaveAttribute('aria-invalid', 'true');
+    fireEvent.blur(abstractInput);
+    fireEvent.change(abstractInput, { target: { value: 'a'.repeat(2300) } });
+    await waitFor(() => expect(abstractInput).toHaveAttribute('aria-invalid', 'false'));
+  });
+
+  it('displays the abstract validation error from the form', async () => {
+    mockState.proposal = svProposal();
+    await renderPage();
+
+    const wordLimit = Number(phtTranslations.abstract.maxWord);
+    const abstractInput = screen.getByTestId('abstractId');
+    fireEvent.change(abstractInput, {
+      target: {
+        value: Array(wordLimit + 1)
+          .fill('a')
+          .join(' ')
+      }
+    });
+
+    expect(
+      await screen.findByText(
+        `${phtTranslations.specialCharacters.numWord} ${wordLimit + 1} / ${wordLimit}`
+      )
+    ).toBeInTheDocument();
+    expect(abstractInput).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('displays a required error on blur and clears it when an abstract is entered', async () => {
+    const requiredError = 'Too small: expected string to have >=1 characters';
+    mockState.proposal = svProposal();
+    await renderPage();
+
+    const abstractInput = screen.getByTestId('abstractId');
+    fireEvent.blur(abstractInput);
+
+    expect(await screen.findByText(requiredError)).toBeInTheDocument();
+    expect(abstractInput).toHaveAttribute('aria-invalid', 'true');
+
+    fireEvent.change(abstractInput, { target: { value: 'A scientific summary' } });
+    await waitFor(() => {
+      expect(screen.queryByText(requiredError)).not.toBeInTheDocument();
+      expect(abstractInput).toHaveAttribute('aria-invalid', 'false');
+    });
+
+    fireEvent.change(abstractInput, { target: { value: '' } });
+    expect(await screen.findByText(requiredError)).toBeInTheDocument();
+  });
+
+  it('previews the current abstract as LaTeX', async () => {
+    mockState.proposal = svProposal();
+    await renderPage();
+
+    fireEvent.change(screen.getByTestId('abstractId'), {
+      target: { value: 'Updated scientific summary' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'preview latex' }));
+
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Updated scientific summary');
   });
 
   it('shows the observing mode of the observation and no science category for SV proposals', async () => {
@@ -217,46 +342,57 @@ describe('<DetailsPage /> observing mode', () => {
     await renderPage();
 
     expect(observingModeCombobox()).toHaveTextContent('observationType.continuum');
+    // Showing the mode doesn't add an observation to the form
+    const formValues = JSON.parse(screen.getByTestId('detailsFormValues').textContent ?? '');
+    expect(formValues.observations).toEqual([]);
   });
 
-  it('sets the observing mode on the observation when changed, without a notification if there is no target', async () => {
+  it('sets the observing mode on the observation when changed', async () => {
     mockState.proposal = svProposal();
     await renderPage();
 
     await selectObservingMode('observationType.pst');
 
+    expect(observingModeCombobox()).toHaveTextContent('observationType.pst');
+    const formValues = JSON.parse(screen.getByTestId('detailsFormValues').textContent ?? '');
+    expect(formValues.observations).toEqual([
+      expect.objectContaining({ observingMode: OBSERVING_MODE.PST })
+    ]);
+    expect(formValues).not.toHaveProperty('observingMode');
     expect(setObservingMode).toHaveBeenCalledWith(
-      TYPE_PST,
-      expect.any(Function),
-      expect.any(Function),
+      OBSERVING_MODE.PST,
       expect.objectContaining({ getValues: expect.any(Function) }),
       {},
+      null,
       42
     );
-    expect(mockNotifySuccess).not.toHaveBeenCalled();
-    expect(mockNotifyError).not.toHaveBeenCalled();
   });
 
-  it('notifies of the auto-link success when changed with a target', async () => {
-    mockState.proposal = svProposal({ targets: [{ id: 1, name: 'M2' }] });
-    await renderPage();
-
-    await selectObservingMode('observationType.pst');
-
-    expect(mockNotifySuccess).toHaveBeenCalledWith(
-      'autoLink.success',
-      NOTIFICATION_DELAY_IN_SECONDS
+  it('only updates the selected mode after the observation update succeeds', async () => {
+    let completeUpdate!: () => void;
+    vi.mocked(setObservingMode).mockImplementation(
+      (mode, form) =>
+        new Promise((resolve) => {
+          completeUpdate = () => {
+            setMode(form, mode);
+            resolve();
+          };
+        })
     );
-  });
-
-  it('notifies of the error when setting the observing mode fails', async () => {
-    vi.mocked(setObservingMode).mockResolvedValue({ success: false, error: 'bad' });
-    mockState.proposal = svProposal({ targets: [{ id: 1, name: 'M2' }] });
+    mockState.proposal = svProposal();
     await renderPage();
 
     await selectObservingMode('observationType.pst');
 
-    expect(mockNotifyError).toHaveBeenCalledWith('bad', NOTIFICATION_DELAY_IN_SECONDS);
-    expect(mockNotifySuccess).not.toHaveBeenCalled();
+    expect(observingModeCombobox()).toHaveTextContent('observationType.continuum');
+
+    await act(async () => {
+      completeUpdate();
+    });
+
+    expect(observingModeCombobox()).toHaveTextContent('observationType.pst');
+    expect(
+      JSON.parse(screen.getByTestId('detailsFormValues').textContent ?? '')
+    ).not.toHaveProperty('observingMode');
   });
 });

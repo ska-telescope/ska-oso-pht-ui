@@ -21,7 +21,7 @@ const keepForm = (form: UseFormReturn<ProposalType>) => {
 
 const tree = (component: React.ReactElement | null) => (
   <StoreProvider>
-    <TestProposalFormProvider>
+    <TestProposalFormProvider values={mockProposal}>
       <FormProbe onForm={keepForm} />
       <ThemeA11yProvider>{component}</ThemeA11yProvider>
     </TestProposalFormProvider>
@@ -35,8 +35,7 @@ const wrapper = (component: React.ReactElement) => render(tree(component));
 const clickIcon = (toolTip: 'editTarget.toolTip' | 'deleteTarget.toolTip', index: number) =>
   fireEvent.click(screen.getAllByRole('button', { name: toolTip })[index]);
 
-// Mock proposal data
-const mockProposal = {
+const mockProposal: Pick<ProposalType, 'targets' | 'targetObservation' | 'calibrationStrategy'> = {
   targets: [
     {
       id: '1',
@@ -48,21 +47,20 @@ const mockProposal = {
       redshift: '0.01',
       velType: 'velocity'
     }
-  ],
-  targetObservation: [{ targetId: '1' }],
-  calibrationStrategy: [] as unknown[]
+  ] as unknown as ProposalType['targets'],
+  targetObservation: [{ targetId: '1' }] as ProposalType['targetObservation'],
+  calibrationStrategy: []
 };
 
 vi.mock('@utils/storage/store', () => ({
   storageObject: {
     useStore: () => ({
-      application: { content2: mockProposal },
+      application: {},
       help: {
         component: 'This is help text'
       },
       helpComponent: vi.fn(),
-      helpComponentURL: vi.fn(),
-      updateAppContent2: vi.fn()
+      helpComponentURL: vi.fn()
     })
   },
   StoreProvider: ({ children }: any) => <>{children}</>

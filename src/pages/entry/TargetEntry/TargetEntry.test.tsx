@@ -11,7 +11,7 @@ import { useFormContext, UseFormReturn } from 'react-hook-form';
 import { ProposalType } from '@/models/proposals/proposal';
 import { linkTarget } from '@/utils/autoLinking/AutoLinking';
 import GetCoordinates from '@services/axios/get/getCoordinates/getCoordinates';
-import phtTranslations from '../../../../public/locales/en/pht.json';
+import phtTranslations from '@/locales/en/pht.json';
 
 // Exposes the global form, which holds the entry and the targets
 let formProbe: UseFormReturn<ProposalType>;
@@ -23,10 +23,10 @@ const keepForm = (form: UseFormReturn<ProposalType>) => {
   formProbe = form;
 };
 
-const wrapper = (component: React.ReactElement) => {
+const wrapper = (component: React.ReactElement, values?: Partial<ProposalType>) => {
   return render(
     <StoreProvider>
-      <TestProposalFormProvider>
+      <TestProposalFormProvider values={values}>
         <FormProbe onForm={keepForm} />
         <ThemeA11yProvider>{component}</ThemeA11yProvider>
       </TestProposalFormProvider>
@@ -34,7 +34,6 @@ const wrapper = (component: React.ReactElement) => {
   );
 };
 
-const mockStore = vi.hoisted(() => ({ targets: [] as unknown[] }));
 const mockOSD = vi.hoisted(() => ({ autoLink: true }));
 
 vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', () => ({
@@ -65,16 +64,7 @@ vi.mock('@/utils/notify/useNotify', () => ({
 vi.mock('@utils/storage/store', () => ({
   storageObject: {
     useStore: () => ({
-      application: {
-        content2: {
-          targets: mockStore.targets,
-          observations: [],
-          dataProductSDP: [],
-          targetObservation: [],
-          calibrationStrategy: []
-        }
-      },
-      updateAppContent2: vi.fn(),
+      application: {},
       updateAppContent5: vi.fn(),
       helpComponent: vi.fn(),
       helpComponentURL: vi.fn()
@@ -101,16 +91,13 @@ describe('<TargetEntry />', () => {
 });
 
 describe('<TargetEntry /> target limit', () => {
-  afterEach(() => {
-    mockStore.targets = [];
-  });
-
   it('disables adding a target once the cycle policy maxTargets is reached', async () => {
-    mockStore.targets = [{ id: 1, name: 'Existing target' }];
     const user = userEvent.setup();
 
     await act(async () => {
-      wrapper(<TargetEntry />);
+      wrapper(<TargetEntry />, {
+        targets: [{ id: 1, name: 'Existing target' }] as unknown as ProposalType['targets']
+      });
     });
 
     await user.type(nameInput(), 'My Target');
@@ -124,6 +111,15 @@ describe('<TargetEntry /> target limit', () => {
 });
 
 describe('<TargetEntry /> coordinate system', () => {
+  it('does not require the fields of an entry that is still empty', async () => {
+    await act(async () => {
+      wrapper(<TargetEntry />);
+    });
+
+    expect(raInput()).not.toBeRequired();
+    expect(decInput()).not.toBeRequired();
+  });
+
   it("shows the chosen coordinate system's inputs", async () => {
     const user = userEvent.setup();
     await act(async () => {
@@ -202,47 +198,10 @@ describe('<TargetEntry /> name validation', () => {
   }, 15000);
 });
 
-describe('<TargetEntry /> form preservation on auto-linking error', { timeout: 10000 }, () => {
+describe('<TargetEntry /> resolving and clearing', { timeout: 10000 }, () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
-
-  it('retains field values when the sensitivity calculator returns an error', async () => {
-    const mockedAutoLinking = vi.mocked(linkTarget);
-
-    mockedAutoLinking.mockResolvedValue({
-      success: false,
-      error: 'Declination not supported by sensitivity calculator'
-    } as never);
-
-    const user = userEvent.setup();
-
-    await act(async () => {
-      wrapper(<TargetEntry />);
-    });
-
-    const nameField = nameInput();
-    const raField = raInput();
-    const decField = decInput();
-
-    await user.type(nameField, 'My Target');
-    await user.type(raField, '12:34:56');
-    await user.type(decField, '45:00:00');
-
-    await waitFor(() => {
-      expect(addButton()).not.toBeDisabled();
-    });
-
-    await user.click(addButton());
-
-    await waitFor(() => {
-      expect(mockedAutoLinking).toHaveBeenCalled();
-    });
-
-    expect(nameField).toHaveValue('My Target');
-    expect(raField).toHaveValue('12:34:56');
-    expect(decField).toHaveValue('45:00:00');
-  }, 15000);
 
   it('shows a loading state and disables editing and clearing while coordinates are resolving', async () => {
     const mockedGetCoordinates = vi.mocked(GetCoordinates);
@@ -350,7 +309,7 @@ describe('<TargetEntry /> form preservation on auto-linking error', { timeout: 1
 describe('<TargetEntry /> auto-linking route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(linkTarget).mockResolvedValue({ success: true });
+    vi.mocked(linkTarget).mockResolvedValue();
   });
 
   afterEach(() => {
@@ -380,6 +339,9 @@ describe('<TargetEntry /> auto-linking route', () => {
 
     await waitFor(() => {
       expect(linkTarget).toHaveBeenCalledTimes(1);
+    });
+    await waitFor(() => {
+      expect(nameInput()).toHaveValue('');
     });
   }, 15000);
 

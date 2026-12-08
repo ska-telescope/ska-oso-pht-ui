@@ -66,6 +66,7 @@ describe('Save Button', () => {
 
     expect(initialAction).not.toHaveBeenCalled();
     expect(latestAction).toHaveBeenCalledOnce();
+    expect(latestAction).toHaveBeenCalledWith(true);
   });
 });
 

@@ -1,11 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { FileUploadStatus } from '@ska-telescope/ska-gui-components';
 import TechnicalPage from './TechnicalPage';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
 import { FormProvider, useForm } from 'react-hook-form';
 import { ProposalType } from '@/models/proposals/proposal';
-import { getProposalFormValues } from '@/models/proposals/useProposalForm';
+import { getProposalFormDefaults } from '@/models/proposals/useProposalForm';
 
 // Mock login
 vi.mock('@ska-telescope/ska-login-page', () => ({
@@ -24,23 +23,22 @@ vi.mock('@/utils/notify/useNotify', () => ({
 
 // Mock axios client
 vi.mock('@/services/axios/axiosAuthClient/axiosAuthClient', () => ({
-  default: () => ({ axiosClient: {}, refreshAuthToken: vi.fn() })
+  default: () => ({ axiosClient: {}, refreshAuthToken: vi.fn() }),
+  useRefreshAuthToken: () => vi.fn()
 }));
 
-const mockProposal = {
-  id: '123',
-  technicalPDF: { documentId: 'technical-doc-123', isUploadedPdf: true },
-  technicalLoadStatus: FileUploadStatus.INITIAL
+// Mock storage
+const mockProposal: Partial<ProposalType> = {
+  prslId: '123',
+  technicalPDF: { documentId: 'technical-doc-123', isUploadedPdf: true }
 };
 const mockStore = {
   application: {
-    content1: [0, 0, 0, 0],
-    content2: mockProposal
+    content1: [0, 0, 0, 0]
   },
   helpComponent: vi.fn(),
   helpComponentURL: vi.fn(),
-  updateAppContent1: vi.fn(),
-  updateAppContent2: vi.fn()
+  updateAppContent1: vi.fn()
 };
 
 vi.mock('@/utils/aaa/aaaUtils', async (importOriginal) => {
@@ -82,11 +80,7 @@ vi.mock('@services/axios/delete/deletePDF/deletePDF.tsx', () => ({
 const wrapper = (component: React.ReactElement) => {
   const FormWrapper = () => {
     const methods = useForm<ProposalType>({
-      defaultValues: getProposalFormValues({
-        title: '',
-        proposalType: null,
-        ...(mockStore.application.content2 as any)
-      })
+      defaultValues: { ...getProposalFormDefaults(), ...mockProposal }
     });
     return (
       <FormProvider {...methods}>

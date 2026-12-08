@@ -1,71 +1,37 @@
-// DataProduct.test.tsx
 import TestProposalFormProvider from '@/models/proposals/testing/TestProposalFormProvider';
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useFormContext, UseFormReturn } from 'react-hook-form';
+import { ProposalType } from '@/models/proposals/proposal';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
-import { DataProductSDPNew } from '@/utils/types/dataProduct';
-import { SensCalcResults } from '@/utils/types/sensCalcResults';
+import { DATA_PRODUCT_KIND, DataProductInput } from '@/models/proposals/dataProducts';
 import {
-  IW_BRIGGS,
-  TYPE_CONTINUUM,
-  TYPE_CONTINUUM_SPECTRAL,
-  TYPE_ZOOM
-} from '@/utils/constants.ts';
+  newSvObservation,
+  OBSERVING_MODE,
+  ObservationInput,
+  ObservingMode
+} from '@/models/proposals/observations';
+import { PstMode } from '@/generated/models';
 import DataProduct from './DataProduct';
-
-const { mockFetchSensCalcPatches } = vi.hoisted(() => ({
-  mockFetchSensCalcPatches: vi.fn(async () => [])
-}));
-
-const wrapper = (component: React.ReactElement) => {
-  return render(<TestProposalFormProvider>{component}</TestProposalFormProvider>);
-};
 
 // --- Mocks ---
 vi.mock('@/utils/help/useHelp', () => ({ useHelp: () => ({ setHelp: vi.fn() }) }));
-let mockOsdCyclePolicy = { maxObservations: 5, maxDataProducts: 2 };
+const mockOsdCyclePolicy = { maxObservations: 5, maxDataProducts: 2 };
 vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', () => ({
   useOSDAccessors: () => ({ osdCyclePolicy: mockOsdCyclePolicy })
 }));
 
-let mockStoreReturn: any = {
-  application: { content2: { observations: [], dataProductSDP: [] } },
-  updateAppContent2: vi.fn()
-};
-vi.mock('@utils/storage/store', () => ({
-  storageObject: { useStore: () => mockStoreReturn }
-}));
-vi.mock('@/utils/update/sensCalc/updateSensCalc', () => ({
-  default: mockFetchSensCalcPatches,
-  applySensCalcPatches: (existing: any[] = []) => existing
-}));
-
-vi.mock('@/utils/helpers', () => ({
+let mockId = 0;
+vi.mock('@/utils/helpers', async (importOriginal) => ({
+  ...(await importOriginal()),
   generateId: () => 'SDP000001',
+  generateDataProductId: () => `new-dp-${++mockId}`,
   convertFrequencyToDisplayUnits: (value: number, unit: string) => ({ value, unit }),
   getSpectralResolutionHz: () => 1000000,
   frequencyConversion: (value: number) => value
 }));
 
 // Lightweight mocks for child components
-vi.mock('@/components/fields/bitDepth/bitDepth', () => ({
-  default: ({ value, options }: { value: number; options?: Array<{ value: number }> }) => (
-    <div
-      data-value={String(value)}
-      data-options={JSON.stringify((options ?? []).map((option) => option.value))}
-    >
-      BitDepthField
-    </div>
-  )
-}));
-vi.mock('@/components/fields/dataProductType/dataProductType', () => ({
-  default: (props: any) => (
-    <div data-value={String(props.value)}>
-      {/* 2 = DP_TYPE_VISIBLE */}
-      <button onClick={() => props.setValue(2)}>selectVisibilities</button>
-    </div>
-  )
-}));
 vi.mock('@/components/grid/observation/GridObservation', () => ({
   default: (props: any) => (
     <div role="grid">
@@ -85,560 +51,97 @@ vi.mock('@/components/button/Add/Add', () => ({
   )
 }));
 
-describe('DataProduct component', () => {
-  const theme = createTheme();
-  const existingDataProduct = {
-    id: 'DP1',
-    observationId: 'OBS1',
-    data: { dataProductType: 1 }
-  } as DataProductSDPNew;
+const theme = createTheme();
 
-  const renderExistingDataProduct = (
-    sensitivityResults?: SensCalcResults,
-    observationType: string = TYPE_CONTINUUM
-  ) => {
-    mockOsdCyclePolicy = { maxObservations: 1, maxDataProducts: 1 };
-    mockStoreReturn = {
-      application: {
-        content2: {
-          observations: [
-            {
-              id: 'OBS1',
-              type: observationType,
-              centralFrequency: 1,
-              centralFrequencyUnits: 'Hz',
-              supplied: { value: 1 },
-              continuumBandwidth: 1,
-              continuumBandwidthUnits: 2,
-              bandwidth: 1
-            }
-          ],
-          dataProductSDP: [existingDataProduct],
-          targetObservation: sensitivityResults
-            ? [
-                {
-                  observationId: 'OBS1',
-                  dataProductsSDPId: 'DP1',
-                  targetId: 'T1',
-                  sensitivityResults
-                }
-              ]
-            : []
-        }
-      },
-      updateAppContent2: vi.fn()
-    };
-    wrapper(
-      <ThemeProvider theme={theme}>
-        <DataProduct data={existingDataProduct} />
-      </ThemeProvider>
-    );
-  };
+// The images or visibilities choice of a continuum observation
+const productType = () => screen.getByRole('combobox', { name: 'dataProductType.label' });
+const IMAGES = 'dataProductType.options.continuum.1';
 
-  beforeEach(() => {
-    mockFetchSensCalcPatches.mockClear();
-    mockOsdCyclePolicy = { maxObservations: 5, maxDataProducts: 2 };
-    mockStoreReturn = {
-      application: { content2: { observations: [], dataProductSDP: [] } },
-      updateAppContent2: vi.fn()
-    };
-  });
+const observation = (
+  observingMode: ObservingMode,
+  id = 'OBS1',
+  pstMode?: PstMode
+): ObservationInput => ({
+  ...newSvObservation(observingMode, null, undefined, pstMode),
+  id
+});
 
-  it('renders key input fields', () => {
-    wrapper(
+let openedProposal: Partial<ProposalType>;
+const openProposal = (proposal: {
+  observations: ObservationInput[];
+  dataProducts: DataProductInput[];
+}) => {
+  openedProposal = { prslId: 'prp-1', ...proposal };
+};
+
+let form: UseFormReturn<ProposalType>;
+const FormProbe = ({ onForm }: { onForm: (form: UseFormReturn<ProposalType>) => void }) => {
+  onForm(useFormContext<ProposalType>());
+  return null;
+};
+const keepForm = (probed: UseFormReturn<ProposalType>) => {
+  form = probed;
+};
+
+const renderPage = () =>
+  render(
+    <TestProposalFormProvider values={openedProposal}>
+      <FormProbe onForm={keepForm} />
       <ThemeProvider theme={theme}>
         <DataProduct />
       </ThemeProvider>
-    );
+    </TestProposalFormProvider>
+  );
+
+beforeEach(() => {
+  mockId = 0;
+  openProposal({ observations: [], dataProducts: [] });
+});
+
+describe('DataProduct entry', () => {
+  it('shows nothing until the proposal has an observation', () => {
+    renderPage();
+
+    expect(screen.queryByTestId('GridObservation')).not.toBeInTheDocument();
   });
 
-  it('hides continuum sensitivity results when only one output channel is selected', () => {
-    mockOsdCyclePolicy = { maxObservations: 1, maxDataProducts: 1 };
-    const singleChannelDataProduct = {
-      ...existingDataProduct,
-      data: { ...existingDataProduct.data, channelsOut: 1 }
-    } as DataProductSDPNew;
-    const sensitivityResults = {
-      section1: [{ field: 'continuumSensitivityWeighted', value: '1', units: 'Jy' }],
-      section2: [{ field: 'spectralSensitivityWeighted', value: '2', units: 'Jy' }],
-      statusGUI: 0
-    } as SensCalcResults;
+  const observations = [
+    observation(OBSERVING_MODE.CONTINUUM),
+    observation(OBSERVING_MODE.PST, 'OBS2', PstMode.DetectedFilterbank)
+  ];
 
-    mockStoreReturn = {
-      application: {
-        content2: {
-          observations: [
-            {
-              id: 'OBS1',
-              type: TYPE_CONTINUUM,
-              centralFrequency: 1,
-              centralFrequencyUnits: 'Hz',
-              supplied: { value: 1 },
-              continuumBandwidth: 1,
-              continuumBandwidthUnits: 2
-            }
-          ],
-          dataProductSDP: [singleChannelDataProduct],
-          targetObservation: [
-            {
-              observationId: 'OBS1',
-              dataProductsSDPId: 'DP1',
-              targetId: 'T1',
-              sensitivityResults
-            }
-          ]
-        }
-      },
-      updateAppContent2: vi.fn()
-    };
+  it("starts a new data product with the first observation's defaults", () => {
+    openProposal({ observations, dataProducts: [] });
+    renderPage();
 
-    wrapper(
-      <ThemeProvider theme={theme}>
-        <DataProduct data={singleChannelDataProduct} />
-      </ThemeProvider>
-    );
-
-    expect(
-      screen.getByText('sensitivityCalculatorResults.title (Imaging ODP)')
-    ).toBeInTheDocument();
-    expect(
-      screen.getByLabelText('sensitivityCalculatorResults.continuumSensitivityWeighted')
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByLabelText('sensitivityCalculatorResults.spectralSensitivityWeighted')
-    ).not.toBeInTheDocument();
+    expect(productType()).toHaveTextContent(IMAGES);
   });
 
-  it('updates taper value when user types', () => {
-    wrapper(
-      <ThemeProvider theme={theme}>
-        <DataProduct />
-      </ThemeProvider>
-    );
-  });
-
-  it('updates image size units via DropDown', () => {
-    wrapper(
-      <ThemeProvider theme={theme}>
-        <DataProduct />
-      </ThemeProvider>
-    );
-  });
-
-  it('renders GridObservation when observations exist', () => {
-    mockStoreReturn = {
-      application: { content2: { observations: [{ id: 'OBS1' }], dataProductSDP: [] } },
-      updateAppContent2: vi.fn()
-    };
-    wrapper(
-      <ThemeProvider theme={theme}>
-        <DataProduct />
-      </ThemeProvider>
-    );
-    expect(screen.getByRole('grid')).toBeInTheDocument();
-    expect(screen.getByText(/Observation OBS1/)).toBeInTheDocument();
-  });
-
-  it('renders AddButton in footer and is disabled initially', () => {
-    wrapper(
-      <ThemeProvider theme={theme}>
-        <DataProduct />
-      </ThemeProvider>
-    );
-    const addButton = screen.getByRole('button', { name: /^(add|update)Btn\.label$/ });
-    expect(addButton).toBeInTheDocument();
-    expect(addButton).toHaveAttribute('disabled');
-  });
-
-  it('uses the correct bit-depth options and default for PST flow-through mode', () => {
-    mockStoreReturn = {
-      application: {
-        content2: {
-          observations: [{ id: 'OBS1', type: 'pst', pstMode: 0, observingBand: 'low' }],
-          dataProductSDP: []
-        }
-      },
-      updateAppContent2: vi.fn()
-    };
-
-    wrapper(
-      <ThemeProvider theme={theme}>
-        <DataProduct />
-      </ThemeProvider>
-    );
-
-    const bitDepthField = screen.getByText('BitDepthField');
-    expect(bitDepthField).toHaveAttribute('data-options', '[1,2,4,8,16]');
-    expect(bitDepthField).toHaveAttribute('data-value', '8');
-  });
-
-  it('uses the correct bit-depth options and default for PST detected-filterbank mode', () => {
-    mockStoreReturn = {
-      application: {
-        content2: {
-          observations: [{ id: 'OBS1', type: 'pst', pstMode: 1, observingBand: 'low' }],
-          dataProductSDP: []
-        }
-      },
-      updateAppContent2: vi.fn()
-    };
-
-    wrapper(
-      <ThemeProvider theme={theme}>
-        <DataProduct />
-      </ThemeProvider>
-    );
-
-    const bitDepthField = screen.getByText('BitDepthField');
-    expect(bitDepthField).toHaveAttribute('data-options', '[1,2,4,8]');
-    expect(bitDepthField).toHaveAttribute('data-value', '8');
-  });
-
-  it('does not persist a data product when no real observation has been selected', () => {
-    mockOsdCyclePolicy = { maxObservations: 5, maxDataProducts: 1 };
-    mockStoreReturn = {
-      application: {
-        content2: {
-          observations: [],
-          dataProductSDP: []
-        }
-      },
-      updateAppContent2: vi.fn()
-    };
-
-    wrapper(
-      <ThemeProvider theme={theme}>
-        <DataProduct />
-      </ThemeProvider>
-    );
-
-    expect(mockStoreReturn.updateAppContent2).not.toHaveBeenCalled();
-  });
-
-  it('uses persisted sensitivity results without recalculating when the edit page loads', () => {
-    renderExistingDataProduct({
-      statusGUI: 0,
-      section1: [{ field: 'continuumSensitivityWeighted', value: '1', units: 'Jy' }]
-    });
-
-    expect(mockStoreReturn.updateAppContent2).not.toHaveBeenCalled();
-    expect(mockFetchSensCalcPatches).not.toHaveBeenCalled();
-    expect(
-      screen.getByLabelText('sensitivityCalculatorResults.continuumSensitivityWeighted')
-    ).toHaveTextContent('1');
-  });
-
-  it('immediately calculates missing sensitivity results when the edit page loads', () => {
-    renderExistingDataProduct({
-      statusGUI: 3,
-      error: ''
-    });
-
-    expect(mockFetchSensCalcPatches).toHaveBeenCalledWith(
-      expect.objectContaining({
-        observations: expect.any(Array),
-        dataProductSDP: expect.any(Array),
-        targetObservation: expect.any(Array)
-      }),
-      expect.objectContaining({ id: 'OBS1' }),
-      expect.objectContaining({ id: 'DP1' })
-    );
-  });
-
-  it('persists a data product when a valid observation is explicitly selected', async () => {
-    mockOsdCyclePolicy = { maxObservations: 5, maxDataProducts: 1 };
-    const updateAppContent2 = vi.fn((proposal: any) => {
-      mockStoreReturn.application.content2 = proposal;
-    });
-    mockStoreReturn = {
-      application: {
-        content2: {
-          observations: [
-            {
-              id: 'OBS1',
-              type: 'continuum',
-              centralFrequency: 1,
-              centralFrequencyUnits: 'Hz'
-            },
-            {
-              id: 'OBS2',
-              type: 'continuum',
-              centralFrequency: 2,
-              centralFrequencyUnits: 'Hz'
-            }
-          ],
-          dataProductSDP: []
-        }
-      },
-      updateAppContent2
-    };
-
-    wrapper(
-      <ThemeProvider theme={theme}>
-        <DataProduct />
-      </ThemeProvider>
-    );
+  it('starts again with the defaults of another observation when the user picks it', async () => {
+    openProposal({ observations, dataProducts: [] });
+    renderPage();
 
     fireEvent.click(screen.getByText(/Observation OBS2/));
 
-    await waitFor(() => {
-      expect(mockStoreReturn.application.content2.dataProductSDP?.at(-1)?.observationId).toBe(
-        'OBS2'
-      );
-    });
+    expect(await screen.findByText('page.7.descContent.pstDetectedFilterbank')).toBeInTheDocument();
   });
 
-  it.each([TYPE_CONTINUUM, TYPE_ZOOM, TYPE_CONTINUUM_SPECTRAL])(
-    'shows the robust field by default for a %s data product with no saved weighting',
-    (observationType) => {
-      renderExistingDataProduct(undefined, observationType);
+  it('adds the data product to the proposal only when the user adds it', async () => {
+    openProposal({ observations, dataProducts: [] });
+    renderPage();
+    const add = screen.getByTestId('addDataProductButtonEntry');
+    await waitFor(() => expect(add).toBeEnabled());
+    expect(form.getValues('dataProducts')).toEqual([]);
 
-      expect(screen.getByLabelText('robust.label')).toBeInTheDocument();
-    }
-  );
+    fireEvent.click(add);
 
-  it('falls back to the PST observation for the description when no observation is selected', () => {
-    mockStoreReturn = {
-      application: {
-        content2: {
-          observations: [{ id: 'OBS1', type: 'pst' }],
-          dataProductSDP: []
-        }
-      },
-      updateAppContent2: vi.fn()
-    };
-
-    wrapper(
-      <ThemeProvider theme={theme}>
-        <DataProduct />
-      </ThemeProvider>
+    await waitFor(() =>
+      expect(form.getValues('dataProducts')).toEqual([
+        expect.objectContaining({
+          observationId: 'OBS1',
+          kind: DATA_PRODUCT_KIND.CONTINUUM_IMAGE
+        })
+      ])
     );
-
-    expect(screen.getByText('page.7.descContent.pst.0')).toBeInTheDocument();
-  });
-
-  it('uses the detected-filterbank PST description when the observation has that mode', () => {
-    mockStoreReturn = {
-      application: {
-        content2: {
-          observations: [{ id: 'OBS1', type: 'pst', pstMode: 1 }],
-          dataProductSDP: []
-        }
-      },
-      updateAppContent2: vi.fn()
-    };
-
-    wrapper(
-      <ThemeProvider theme={theme}>
-        <DataProduct />
-      </ThemeProvider>
-    );
-
-    expect(screen.getByText('page.7.descContent.pst.1')).toBeInTheDocument();
-  });
-
-  it('treats Briggs robust=2 as non-Gaussian sensitivity output', async () => {
-    mockOsdCyclePolicy = { maxObservations: 1, maxDataProducts: 1 };
-    mockStoreReturn = {
-      application: {
-        content2: {
-          observations: [
-            {
-              id: 'OBS1',
-              type: 'continuum',
-              observingBand: 'low',
-              centralFrequency: 1,
-              centralFrequencyUnits: 'Hz',
-              supplied: { value: 1 },
-              continuumBandwidth: 1,
-              continuumBandwidthUnits: 2,
-              bandwidth: 1
-            }
-          ],
-          dataProductSDP: [
-            {
-              id: 'DP1',
-              observationId: 'OBS1',
-              data: {
-                dataProductType: 1,
-                weighting: IW_BRIGGS,
-                robust: 2,
-                polarisations: ['I']
-              }
-            }
-          ],
-          targetObservation: [
-            {
-              observationId: 'OBS1',
-              dataProductsSDPId: 'DP1',
-              targetId: 'T1',
-              sensitivityResults: {
-                title: 'Target 1',
-                statusGUI: 0,
-                error: '',
-                section1: [
-                  {
-                    field: 'continuumSynthBeamSize',
-                    value: '0',
-                    units: 'arcsec2'
-                  },
-                  {
-                    field: 'continuumSensitivityWeighted',
-                    value: '7.18',
-                    units: 'Jy/beam'
-                  }
-                ],
-                section2: [],
-                section3: []
-              }
-            }
-          ]
-        }
-      },
-      updateAppContent2: vi.fn()
-    };
-
-    wrapper(
-      <ThemeProvider theme={theme}>
-        <DataProduct data={mockStoreReturn.application.content2.dataProductSDP[0] as any} />
-      </ThemeProvider>
-    );
-
-    await waitFor(() => {
-      expect(
-        screen.getByLabelText('sensitivityCalculatorResults.continuumSynthBeamSize')
-      ).toHaveTextContent('sensitivityCalculatorResults.nonGaussian');
-      expect(
-        screen.getByLabelText('sensitivityCalculatorResults.continuumSensitivityWeighted')
-      ).toHaveTextContent('7.18');
-    });
-  });
-
-  it('keeps uniform weighting out of the non-Gaussian sensitivity path', async () => {
-    mockOsdCyclePolicy = { maxObservations: 1, maxDataProducts: 1 };
-    mockStoreReturn = {
-      application: {
-        content2: {
-          observations: [
-            {
-              id: 'OBS1',
-              type: 'continuum',
-              observingBand: 'low',
-              centralFrequency: 1,
-              centralFrequencyUnits: 'Hz',
-              supplied: { value: 1 },
-              continuumBandwidth: 1,
-              continuumBandwidthUnits: 2,
-              bandwidth: 1
-            }
-          ],
-          dataProductSDP: [
-            {
-              id: 'DP1',
-              observationId: 'OBS1',
-              data: {
-                dataProductType: 1,
-                weighting: 1,
-                robust: 2,
-                polarisations: ['I']
-              }
-            }
-          ],
-          targetObservation: [
-            {
-              observationId: 'OBS1',
-              dataProductsSDPId: 'DP1',
-              targetId: 'T1',
-              sensitivityResults: {
-                title: 'Target 1',
-                statusGUI: 0,
-                error: '',
-                section1: [
-                  {
-                    field: 'continuumSynthBeamSize',
-                    value: '0',
-                    units: 'arcsec2'
-                  },
-                  {
-                    field: 'continuumSensitivityWeighted',
-                    value: '7.18',
-                    units: 'Jy/beam'
-                  }
-                ],
-                section2: [],
-                section3: []
-              }
-            }
-          ]
-        }
-      },
-      updateAppContent2: vi.fn()
-    };
-
-    wrapper(
-      <ThemeProvider theme={theme}>
-        <DataProduct data={mockStoreReturn.application.content2.dataProductSDP[0] as any} />
-      </ThemeProvider>
-    );
-
-    await waitFor(() => {
-      expect(
-        screen.getByLabelText('sensitivityCalculatorResults.continuumSynthBeamSize')
-      ).not.toHaveTextContent('sensitivityCalculatorResults.nonGaussian');
-      expect(
-        screen.getByLabelText('sensitivityCalculatorResults.continuumSynthBeamSize')
-      ).toHaveTextContent('0');
-    });
-  });
-
-  it('loads and saves legacy string bit depths in edit mode', async () => {
-    mockOsdCyclePolicy = { maxObservations: 5, maxDataProducts: 1 };
-    const updateAppContent2 = vi.fn((proposal: any) => {
-      mockStoreReturn.application.content2 = proposal;
-    });
-    mockStoreReturn = {
-      application: {
-        content2: {
-          observations: [{ id: 'OBS1', type: 'pst', pstMode: 1, observingBand: 'low' }],
-          dataProductSDP: []
-        }
-      },
-      updateAppContent2
-    };
-
-    const legacyBitDepth = '8';
-    const legacyData = {
-      id: 'DP-LEGACY-8',
-      observationId: 'OBS1',
-      data: {
-        dataProductType: 1,
-        bitDepth: legacyBitDepth,
-        polarisations: ['I'],
-        outputFrequencyResolution: 1,
-        outputSamplingInterval: 1,
-        dispersionMeasure: 1,
-        rotationMeasure: 1
-      }
-    };
-
-    wrapper(
-      <ThemeProvider theme={theme}>
-        <DataProduct data={legacyData as any} />
-      </ThemeProvider>
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText('BitDepthField')).toHaveAttribute(
-        'data-value',
-        String(Number(legacyBitDepth))
-      );
-    });
-
-    await waitFor(() => {
-      expect(updateAppContent2).toHaveBeenCalled();
-      const savedProposal = updateAppContent2.mock.calls.at(-1)[0];
-      const savedDataProduct = savedProposal.dataProductSDP.at(-1);
-      expect(savedDataProduct.data.bitDepth).toBe(Number(legacyBitDepth));
-    });
   });
 });

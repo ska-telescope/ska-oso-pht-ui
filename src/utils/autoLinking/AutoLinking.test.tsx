@@ -1,676 +1,200 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
-  DEFAULT_CONTINUUM_OBSERVATION_LOW,
-  DEFAULT_PST_OBSERVATION_LOW,
-  DEFAULT_ZOOM_OBSERVATION_LOW,
-  DP_TYPE_VISIBLE,
-  IW_BRIGGS,
-  REFERENCE_COORDINATE_TYPE_SSO,
-  STATUS_ERROR,
-  STATUS_OK,
-  TYPE_CONTINUUM,
-  TYPE_CONTINUUM_SPECTRAL,
-  TYPE_PST,
-  TYPE_ZOOM
+  CHANNELS_OUT_DEFAULT,
+  IMAGE_SIZE_DEFAULT,
+  PIXEL_SIZE_DEFAULT,
+  PROPOSAL_TYPE,
+  ROBUST_DEFAULT,
+  SENSITIVITY_STATE,
+  SET_CONTINUUM_SUBSTRACTION_DEFAULT,
+  TAPER_DEFAULT
 } from '../constants';
 import * as helpers from '../helpers';
-import Proposal from '../types/proposal';
-import type { ProposalFormAccess } from '@/models/proposals/proposal';
-import { SDPImageContinuumData, SDPSpectralData } from '../types/dataProduct';
-import { getDefaultObservationLowAA2 } from '../helpers';
-import Observation from '../types/observation';
+import type { ProposalFormAccess, ProposalType } from '@/models/proposals/proposal';
+import {
+  DATA_PRODUCT_KIND,
+  DataProductInput,
+  STEPPED_FIELD,
+  steppedFromPdm
+} from '@/models/proposals/dataProducts';
+import {
+  newSvObservation,
+  ObservationInput,
+  OBSERVING_MODE
+} from '@/models/proposals/observations';
+import { Calibrator } from '../types/calibrationStrategy';
+import { PstMode } from '@/generated/models';
 import {
   linkTarget,
   newDataProductsForMode,
-  newObservationForMode,
-  regenerateForMode,
-  setObservingMode
+  setObservingMode,
+  withSvDefaults
 } from './AutoLinking';
-import {
-  CONTINUUM_IMAGE_DATA_PRODUCT,
-  PST_TIMING_DATA_PRODUCT,
-  SPECTRAL_DATA_PRODUCT
-} from './mockSDP';
+import { getProposalFormDefaults } from '@/models/proposals/useProposalForm';
 import { mockTarget } from './mockTarget';
-import { mockCalibration } from './mockCalibration';
-import getSensCalc from '@services/axios/get/getSensitivityCalculator/sensitivityCalculator/getSensitivityCalculatorAPIData.ts';
 
-const validMockSensCal = {
-  id: 1,
-  title: 'Mock Target',
-  statusGUI: STATUS_OK,
-  section1: [{ field: 'continuumSensitivityWeighted', value: '130.33', units: 'uJy / beam' }]
+// The calibrator lookup goes to the backend. The tests hold it open where it matters.
+const mockLookupCalibrators = vi.hoisted(() =>
+  vi.fn(async (): Promise<Calibrator[] | null> => null)
+);
+vi.mock('@/models/proposals/calibrationOperations', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/models/proposals/calibrationOperations')>()),
+  lookupCalibrators: mockLookupCalibrators
+}));
+
+const MIN_ELEVATION = 15;
+
+// The default data products, as the mocked id generator names them
+const imageFields = {
+  imageSize: { value: IMAGE_SIZE_DEFAULT, unit: 'deg' },
+  pixelSize: { value: PIXEL_SIZE_DEFAULT, unit: 'arcsec' },
+  weighting: { type: 'briggs', robust: ROBUST_DEFAULT },
+  taper: TAPER_DEFAULT,
+  polarisations: ['I'],
+  channelsOut: CHANNELS_OUT_DEFAULT
+} as const;
+
+const CONTINUUM_IMAGE_DATA_PRODUCT: DataProductInput = {
+  id: 'SDP-0000000',
+  observationId: 'obs-123',
+  kind: DATA_PRODUCT_KIND.CONTINUUM_IMAGE,
+  ...imageFields,
+  polarisations: ['I']
 };
 
-// The tests keep one proposal object as the store; this form reads and writes its slices on that
-// same object, so each test can check every slice in one place
-const formOver = (get: () => Partial<Proposal>, set: (proposal: Partial<Proposal>) => void) =>
-  ({
-    getValues: (name?: keyof Proposal) => (name ? get()[name] : get()),
-    setValue: (name: keyof Proposal, value: unknown) => set({ ...get(), [name]: value })
-  }) as unknown as ProposalFormAccess;
+const SPECTRAL_DATA_PRODUCT: DataProductInput = {
+  id: 'SDP-0000000',
+  observationId: 'obs-123',
+  kind: DATA_PRODUCT_KIND.SPECTRAL_IMAGE,
+  ...imageFields,
+  polarisations: ['I'],
+  continuumSubtraction: SET_CONTINUUM_SUBSTRACTION_DEFAULT
+};
 
-const mockAuthAxiosClient = {
-  put: vi.fn(),
-  get: vi.fn(),
-  post: vi.fn(),
-  delete: vi.fn(),
-  interceptors: {
-    request: { clear: vi.fn(), eject: vi.fn(), use: vi.fn() },
-    response: { clear: vi.fn(), eject: vi.fn(), use: vi.fn() }
-  }
-} as any;
+// A new link has partial results: the sensitivity service calculates them
+const PARTIAL_RESULTS = { state: SENSITIVITY_STATE.CALCULATING };
 
-describe('AutoLinking, newObservationForMode', () => {
-  test('creates continuum observation', () => {
-    vi.spyOn(helpers, 'generateObsSetId').mockReturnValue('obs-0000000');
-    expect(newObservationForMode(TYPE_CONTINUUM)).deep.equal(DEFAULT_CONTINUUM_OBSERVATION_LOW);
-  });
-  test('creates zoom observation', () => {
-    vi.spyOn(helpers, 'generateObsSetId').mockReturnValue('obs-0000000');
-    expect(newObservationForMode(TYPE_ZOOM)).deep.equal(DEFAULT_ZOOM_OBSERVATION_LOW);
-  });
-  test('creates pst observation', () => {
-    vi.spyOn(helpers, 'generateObsSetId').mockReturnValue('obs-0000000');
-    expect(newObservationForMode(TYPE_PST)).deep.equal(DEFAULT_PST_OBSERVATION_LOW);
-  });
-  test('observationOut zoom overrides the static zoomChannels placeholder with the real cap', () => {
-    vi.spyOn(helpers, 'generateObsSetId').mockReturnValue('obs-0000000');
-    const result = newObservationForMode(TYPE_ZOOM, 4000);
-    expect(result.zoomChannels).toBe(4000);
-    expect(result).toEqual({ ...DEFAULT_ZOOM_OBSERVATION_LOW, zoomChannels: 4000 });
-  });
-  test('observationOut zoom keeps the static placeholder when no cap is provided', () => {
-    vi.spyOn(helpers, 'generateObsSetId').mockReturnValue('obs-0000000');
-    expect(newObservationForMode(TYPE_ZOOM)).deep.equal(DEFAULT_ZOOM_OBSERVATION_LOW);
-  });
-  test('observationOut continuum ignores maxZoomChannels (not a zoom observation)', () => {
-    vi.spyOn(helpers, 'generateObsSetId').mockReturnValue('obs-0000000');
-    expect(newObservationForMode(TYPE_CONTINUUM, 4000)).deep.equal(
-      DEFAULT_CONTINUUM_OBSERVATION_LOW
-    );
-  });
+const observation = (
+  observingMode: ObservationInput['observingMode'],
+  id: string
+): ObservationInput => ({ ...newSvObservation(observingMode, MIN_ELEVATION), id });
+
+// A form over plain values, so each test can check every slice in one place
+const formOver = (initial: Partial<ProposalType>) => {
+  const values = { ...getProposalFormDefaults(), ...initial };
+  const form = {
+    getValues: (name?: keyof ProposalType) => (name ? values[name] : values),
+    setValue: (name: keyof ProposalType, value: never) => {
+      values[name] = value;
+    }
+  } as unknown as ProposalFormAccess;
+  return { form, values };
+};
+
+const mockAuthAxiosClient = {} as never;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockLookupCalibrators.mockImplementation(async () => null);
 });
 
-describe('AutoLinking, newDataProductsForMode', () => {
-  test('SDP default continuum', () => {
-    vi.spyOn(helpers, 'generateDataProductId')
-      .mockReturnValueOnce('SDP-0000000')
-      .mockReturnValueOnce('SDP-0000001');
-    const obs: Observation = {
-      ...getDefaultObservationLowAA2(TYPE_CONTINUUM),
-      id: 'obs-123'
-    };
-    const sdps = newDataProductsForMode(obs);
-    expect(sdps).toHaveLength(2);
-    // The main data product is selected; the hidden visibilities one is not
-    expect(sdps[0]).to.deep.equal({ ...CONTINUUM_IMAGE_DATA_PRODUCT, selected: true });
-    expect(sdps[1].observationId).toBe('obs-123');
-    expect(sdps[1].data?.dataProductType).toBe(DP_TYPE_VISIBLE);
-    expect(sdps[1].selected).toBeUndefined();
-  });
-
-  test('SDP default spectral', () => {
-    vi.spyOn(helpers, 'generateDataProductId')
-      .mockReturnValueOnce('SDP-0000000')
-      .mockReturnValueOnce('SDP-0000001');
-    const obs: Observation = {
-      ...getDefaultObservationLowAA2(TYPE_ZOOM),
-      id: 'obs-123'
-    };
-    const sdps = newDataProductsForMode(obs);
-    expect(sdps).toHaveLength(2);
-    // The main data product is selected; the hidden visibilities one is not
-    expect(sdps[0]).to.deep.equal({ ...SPECTRAL_DATA_PRODUCT, selected: true });
-    expect(sdps[1].observationId).toBe('obs-123');
-    expect(sdps[1].data?.dataProductType).toBe(DP_TYPE_VISIBLE);
-    expect(sdps[1].selected).toBeUndefined();
-  });
-
-  test('SDP default PST', () => {
-    vi.spyOn(helpers, 'generateDataProductId').mockReturnValue('SDP-0000000');
-    const obs: Observation = {
-      ...getDefaultObservationLowAA2(TYPE_PST),
-      id: 'obs-123'
-    };
-    const sdps = newDataProductsForMode(obs);
-    expect(sdps).toHaveLength(1);
-    expect(sdps[0]).to.deep.equal({ ...PST_TIMING_DATA_PRODUCT, selected: true });
-  });
-
-  // Continuum and spectral weighting is already covered by the deep-equal fixture tests above;
-  // continuum + spectral has no fixture of its own.
-  test('defaults the continuum + spectral imaging data product to Briggs weighting with robust 0', () => {
-    const obs: Observation = {
-      ...getDefaultObservationLowAA2(TYPE_CONTINUUM_SPECTRAL),
-      id: 'obs-123',
-      type: TYPE_CONTINUUM_SPECTRAL
-    };
-    const data = newDataProductsForMode(obs)[0].data as SDPImageContinuumData;
-    expect(data.weighting).toBe(IW_BRIGGS);
-    expect(data.robust).toBe(0);
-  });
-});
-
-vi.mock(
-  '@services/axios/get/getSensitivityCalculator/sensitivityCalculator/getSensitivityCalculatorAPIData',
-  () => ({
-    default: vi.fn()
-  })
-);
-
-describe('regenerateForMode()', () => {
-  let proposal: Partial<Proposal>;
-  let getProposal: ReturnType<typeof vi.fn>;
-  let setProposal: ReturnType<typeof vi.fn>;
-  let form: ProposalFormAccess;
-
+describe('newDataProductsForMode', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    vi.spyOn(helpers, 'generateCalibrationId').mockReturnValue('mock-0000000');
-    vi.spyOn(helpers, 'generateDataProductId').mockReturnValue('mock-0000000');
-    vi.spyOn(helpers, 'generateObsSetId').mockReturnValue('mock-0000000');
+    vi.spyOn(helpers, 'generateDataProductId')
+      .mockReturnValueOnce('SDP-0000000')
+      .mockReturnValueOnce('SDP-0000001');
+  });
 
-    // Start with an existing set of entities so we can assert replacement
-    proposal = {
-      targets: [mockTarget],
-      observations: [{ ...DEFAULT_CONTINUUM_OBSERVATION_LOW, id: 'existing-obs' }],
-      dataProductSDP: [
-        { ...CONTINUUM_IMAGE_DATA_PRODUCT, id: 'existing-sdp', observationId: 'existing-obs' }
-      ],
-      targetObservation: [
-        {
-          targetId: mockTarget.id,
-          observationId: 'existing-obs',
-          dataProductsSDPId: 'existing-sdp',
-          sensitivityResults: { stub: true } as any
-        }
-      ],
-      calibrationStrategy: [
-        { ...mockCalibration, id: 'existing-cal', observationIdRef: 'existing-obs' }
-      ]
-    };
-
-    getProposal = vi.fn(() => proposal);
-    setProposal = vi.fn((p: Proposal) => {
-      proposal = p; // update the proposal "store"
-    });
-    form = formOver(
-      () => proposal,
-      (p) => {
-        proposal = p;
+  it('gives a continuum observation an image and a hidden visibilities data product', () => {
+    expect(newDataProductsForMode(observation(OBSERVING_MODE.CONTINUUM, 'obs-123'))).toEqual([
+      CONTINUUM_IMAGE_DATA_PRODUCT,
+      {
+        id: 'SDP-0000001',
+        observationId: 'obs-123',
+        kind: DATA_PRODUCT_KIND.CONTINUUM_VISIBILITIES,
+        timeAveragingS: steppedFromPdm(4, STEPPED_FIELD.TIME_AVERAGING_S),
+        frequencyAveragingKhz: steppedFromPdm(4, STEPPED_FIELD.FREQUENCY_AVERAGING_KHZ)
       }
-    );
+    ]);
   });
 
-  it('returns success and updates proposal when getSensCalc succeeds', async () => {
-    vi.mocked(getSensCalc as any).mockResolvedValue(validMockSensCal);
+  it("gives a spectral line observation a spectral image with the observation's channels", () => {
+    const spectral = observation(OBSERVING_MODE.SPECTRAL, 'obs-123');
 
-    const result = await regenerateForMode(
-      mockTarget,
-      getProposal,
-      setProposal,
-      form,
-      mockAuthAxiosClient,
-      TYPE_CONTINUUM
-    );
+    const dataProducts = newDataProductsForMode(spectral);
 
-    expect(result).toEqual({ success: true });
-    expect(setProposal).toHaveBeenCalledTimes(1);
-
-    // Verify proposal was updated
-    expect(proposal.observations).toHaveLength(1);
-    expect(proposal.observations?.[0].id).toBe('mock-0000000'); // replaced the existing observation
-
-    expect(proposal.targets).toHaveLength(1);
-    expect(proposal.targets?.[0]).toEqual(mockTarget);
-
-    expect(proposal.dataProductSDP).toHaveLength(2);
-    expect(proposal.dataProductSDP?.[0].observationId).toBe('mock-0000000');
-
-    expect(proposal.calibrationStrategy).toHaveLength(1);
-
-    expect(proposal.targetObservation).toHaveLength(1);
-    expect(proposal.targetObservation?.[0].observationId).toBe('mock-0000000');
-    expect(proposal.targetObservation?.[0].dataProductsSDPId).toBe(proposal.dataProductSDP?.[0].id);
-    expect(proposal.targetObservation?.[0].sensitivityResults).toEqual(validMockSensCal);
-  });
-
-  it('updates existing observations, calibrations, sdps, targets so that there is always only 1 of each', async () => {
-    vi.mocked(getSensCalc as any).mockResolvedValue(validMockSensCal);
-
-    const result = await regenerateForMode(
-      mockTarget,
-      getProposal,
-      setProposal,
-      form,
-      mockAuthAxiosClient,
-      TYPE_CONTINUUM
-    );
-
-    expect(result).toEqual({ success: true });
-    expect(setProposal).toHaveBeenCalledTimes(1);
-
-    expect(proposal.targets).toHaveLength(1);
-    expect(proposal.observations).toHaveLength(1);
-    expect(proposal.dataProductSDP).toHaveLength(2);
-    expect(proposal.calibrationStrategy).toHaveLength(1);
-
-    expect(proposal.observations?.[0].id).not.toBe('existing-obs');
-    expect(proposal.dataProductSDP?.[0].id).not.toBe('existing-sdp');
-    expect(proposal.calibrationStrategy?.[0].id).not.toBe('existing-cal');
-  });
-
-  it('replaces existing entities with a PST observation and PST-specific SDP', async () => {
-    // SensCalc returns a valid result so targetObservation is created
-    const mockSensCal = {
-      id: 1,
-      title: 'Mock Target',
-      statusGUI: STATUS_OK,
-      section1: [{ field: 'continuumSensitivityWeighted', value: '123', units: 'uJy / beam' }]
-    };
-    vi.mocked(getSensCalc as any).mockResolvedValue(mockSensCal);
-
-    // Request PST; initial proposal (from beforeEach) contains an existing continuum set
-    const result = await regenerateForMode(
-      mockTarget,
-      getProposal,
-      setProposal,
-      form,
-      mockAuthAxiosClient,
-      TYPE_PST
-    );
-
-    expect(result).toEqual({ success: true });
-    expect(setProposal).toHaveBeenCalledTimes(1);
-
-    expect(proposal.targets).toHaveLength(1);
-    expect(proposal.observations).toHaveLength(1);
-    expect(proposal.dataProductSDP).toHaveLength(1);
-    expect(proposal.calibrationStrategy).toHaveLength(1);
-    expect(proposal.targetObservation).toHaveLength(1);
-
-    expect(proposal.observations?.[0].id).not.toBe('existing-obs');
-    expect(proposal.dataProductSDP?.[0].id).not.toBe('existing-sdp');
-    expect(proposal.calibrationStrategy?.[0].id).not.toBe('existing-cal');
-
-    const obs = proposal.observations?.[0];
-    expect(obs?.type).toBe(TYPE_PST);
-
-    const sdp = proposal.dataProductSDP?.[0];
-    expect(sdp?.observationId).toBe(obs?.id);
-
-    const link = proposal.targetObservation?.[0];
-    expect(link?.observationId).toBe(obs?.id);
-    expect(link?.dataProductsSDPId).toBe(sdp?.id);
-    expect(link?.sensitivityResults).toEqual(mockSensCal);
-
-    // The science category is left untouched
-    expect(proposal.scienceCategory).toBeUndefined();
-  });
-
-  it('replaces existing entities with a Spectral (Zoom) observation and default SDP', async () => {
-    // SensCalc returns a valid result so targetObservation is created
-    const mockSensCal = {
-      id: 1,
-      title: 'Mock Target',
-      statusGUI: STATUS_OK,
-      section1: [{ field: 'continuumSensitivityWeighted', value: '45', units: 'uJy / beam' }]
-    };
-    vi.mocked(getSensCalc as any).mockResolvedValue(mockSensCal);
-
-    // Request Spectral (Zoom); initial proposal (from beforeEach) contains an existing continuum set
-    const result = await regenerateForMode(
-      mockTarget,
-      getProposal,
-      setProposal,
-      form,
-      mockAuthAxiosClient,
-      TYPE_ZOOM
-    );
-
-    expect(result).toEqual({ success: true });
-    expect(setProposal).toHaveBeenCalledTimes(1);
-
-    expect(proposal.targets).toHaveLength(1);
-    expect(proposal.observations).toHaveLength(1);
-    expect(proposal.dataProductSDP).toHaveLength(2);
-    expect(proposal.calibrationStrategy).toHaveLength(1);
-    expect(proposal.targetObservation).toHaveLength(1);
-
-    expect(proposal.observations?.[0].id).not.toBe('existing-obs');
-    expect(proposal.dataProductSDP?.[0].id).not.toBe('existing-sdp');
-    expect(proposal.calibrationStrategy?.[0].id).not.toBe('existing-cal');
-
-    const obs = proposal.observations?.[0];
-    expect(obs?.type).toBe(TYPE_ZOOM);
-
-    const sdp = proposal.dataProductSDP?.[0];
-    expect(sdp?.observationId).toBe(obs?.id);
-
-    expect((sdp?.data as SDPSpectralData)?.polarisations).toEqual(
-      (SPECTRAL_DATA_PRODUCT.data as SDPSpectralData).polarisations
-    );
-
-    const link = proposal.targetObservation?.[0];
-    expect(link?.observationId).toBe(obs?.id);
-    expect(link?.dataProductsSDPId).toBe(sdp?.id);
-    expect(link?.sensitivityResults).toEqual(mockSensCal);
-
-    // The science category is left untouched
-    expect(proposal.scienceCategory).toBeUndefined();
-  });
-
-  it('replaces an initial PST observation with a Continuum observation and default SDP', async () => {
-    // Override the initial proposal to start with PST entities
-    proposal = {
-      targets: [mockTarget],
-      observations: [{ ...DEFAULT_PST_OBSERVATION_LOW, id: 'existing-pst-obs' }],
-      dataProductSDP: [
-        {
-          ...PST_TIMING_DATA_PRODUCT,
-          id: 'existing-pst-sdp',
-          observationId: 'existing-pst-obs',
-          data: {
-            ...PST_TIMING_DATA_PRODUCT.data,
-            polarisations: ['XX']
-          } as SDPImageContinuumData
-        }
-      ],
-      targetObservation: [
-        {
-          targetId: mockTarget.id,
-          observationId: 'existing-pst-obs',
-          dataProductsSDPId: 'existing-pst-sdp',
-          sensitivityResults: { stub: true } as any
-        }
-      ],
-      calibrationStrategy: [
-        { ...mockCalibration, id: 'existing-pst-cal', observationIdRef: 'existing-pst-obs' }
-      ]
-    };
-
-    vi.mocked(getSensCalc as any).mockResolvedValue(validMockSensCal);
-
-    // Request Continuum to replace PST
-    const result = await regenerateForMode(
-      mockTarget,
-      getProposal,
-      setProposal,
-      form,
-      mockAuthAxiosClient,
-      TYPE_CONTINUUM
-    );
-
-    expect(result).toEqual({ success: true });
-    expect(setProposal).toHaveBeenCalledTimes(1);
-
-    expect(proposal.targets).toHaveLength(1);
-    expect(proposal.observations).toHaveLength(1);
-    expect(proposal.dataProductSDP).toHaveLength(2);
-    expect(proposal.calibrationStrategy).toHaveLength(1);
-    expect(proposal.targetObservation).toHaveLength(1);
-
-    expect(proposal.observations?.[0].id).not.toBe('existing-pst-obs');
-    expect(proposal.dataProductSDP?.[0].id).not.toBe('existing-pst-sdp');
-    expect(proposal.calibrationStrategy?.[0].id).not.toBe('existing-pst-cal');
-
-    const obs = proposal.observations?.[0];
-    expect(obs?.type).toBe(TYPE_CONTINUUM);
-
-    const sdp = proposal.dataProductSDP?.[0];
-    expect(sdp?.observationId).toBe(obs?.id);
-    expect((sdp?.data as SDPImageContinuumData)?.polarisations).toEqual(
-      (CONTINUUM_IMAGE_DATA_PRODUCT?.data as SDPImageContinuumData)?.polarisations
-    );
-
-    const link = proposal.targetObservation?.[0];
-    expect(link?.observationId).toBe(obs?.id);
-    expect(link?.dataProductsSDPId).toBe(sdp?.id);
-    expect(link?.sensitivityResults).toEqual(validMockSensCal);
-
-    // The science category is left untouched
-    expect(proposal.scienceCategory).toBeUndefined();
-  });
-
-  it('returns error when getSensCalc returns an object with error', async () => {
-    vi.mocked(getSensCalc as any).mockResolvedValue({
-      id: 1,
-      title: 'Sensitivity Calculator API error',
-      statusGUI: STATUS_ERROR,
-      error: 'Boom!'
+    expect(dataProducts[0]).toEqual({ ...SPECTRAL_DATA_PRODUCT, channelsOut: 1000 });
+    expect(dataProducts[1]).toMatchObject({
+      observationId: 'obs-123',
+      kind: DATA_PRODUCT_KIND.CONTINUUM_VISIBILITIES,
+      frequencyAveragingKhz: steppedFromPdm(1, STEPPED_FIELD.FREQUENCY_AVERAGING_KHZ)
     });
-
-    const result = await regenerateForMode(
-      mockTarget,
-      getProposal,
-      setProposal,
-      form,
-      mockAuthAxiosClient,
-      TYPE_CONTINUUM
-    );
-
-    expect(result).to.deep.equal({ success: false, error: 'Boom!' });
-    expect(setProposal).not.toHaveBeenCalled();
-
-    // proposal should remain unchanged
-    expect(proposal.observations).toHaveLength(1);
-    expect(proposal.observations?.[0].id).toBe('existing-obs');
   });
 
-  it('keeps the existing observation type when no observing mode is passed', async () => {
-    proposal = {
-      ...proposal,
-      observations: [{ ...DEFAULT_PST_OBSERVATION_LOW, id: 'existing-pst-obs' }]
-    };
-    vi.mocked(getSensCalc as any).mockResolvedValue(validMockSensCal);
-
-    const result = await regenerateForMode(
-      mockTarget,
-      getProposal,
-      setProposal,
-      form,
-      mockAuthAxiosClient
-    );
-
-    expect(result).toEqual({ success: true });
-    expect(proposal.observations?.[0].type).toBe(TYPE_PST);
+  it('gives a PST observation one data product for its PST mode', () => {
+    expect(newDataProductsForMode(observation(OBSERVING_MODE.PST, 'obs-123'))).toEqual([
+      { id: 'SDP-0000000', observationId: 'obs-123', kind: DATA_PRODUCT_KIND.PST_TIMING }
+    ]);
   });
 
-  it('handles missing properties in getProposal gracefully', async () => {
-    // Override proposal to an empty object to simulate missing fields
-    proposal = {} as unknown as Proposal;
-
-    vi.mocked(getSensCalc as any).mockResolvedValue(validMockSensCal);
-
-    const result = await regenerateForMode(
-      mockTarget,
-      getProposal,
-      setProposal,
-      form,
-      mockAuthAxiosClient,
-      TYPE_CONTINUUM
-    );
-
-    expect(result).toEqual({ success: true });
-    expect(setProposal).toHaveBeenCalledTimes(1);
-
-    // The function should populate the required arrays even if they were missing
-    expect(proposal.targets).toHaveLength(1);
-    expect(proposal.observations).toHaveLength(1);
-    expect(proposal.dataProductSDP).toHaveLength(2);
-    expect(proposal.calibrationStrategy).toHaveLength(1);
-    expect(proposal.targetObservation).toHaveLength(1);
-  });
-
-  it('creates a link for an SSO target even without sensitivity results', async () => {
-    const ssoTarget = { ...mockTarget, kind: REFERENCE_COORDINATE_TYPE_SSO.value };
-    // SSO targets skip the sensitivity calculator call — getSensCalc resolves undefined
-    vi.mocked(getSensCalc as any).mockResolvedValue(undefined);
-
-    const result = await regenerateForMode(
-      ssoTarget,
-      getProposal,
-      setProposal,
-      form,
-      mockAuthAxiosClient,
-      TYPE_CONTINUUM
-    );
-
-    expect(result).toEqual({ success: true });
-    expect(setProposal).toHaveBeenCalledTimes(1);
-
-    // the link is still created — that's the whole point of SSO support
-    expect(proposal.targets).toHaveLength(1);
-    expect(proposal.observations).toHaveLength(1);
-    expect(proposal.dataProductSDP).toHaveLength(2);
-    expect(proposal.calibrationStrategy).toHaveLength(1);
-    expect(proposal.targetObservation).toHaveLength(1);
-
-    // ...but with no sensitivity result attached
-    expect(proposal.targetObservation?.[0].sensitivityResults).toBeUndefined(); // ← verify: may be null
+  it('defaults the continuum and spectral line image to Briggs weighting with robust 0', () => {
+    expect(
+      newDataProductsForMode(observation(OBSERVING_MODE.CONTINUUM_SPECTRAL, 'obs-123'))[0]
+    ).toMatchObject({
+      kind: DATA_PRODUCT_KIND.CONTINUUM_SPECTRAL_IMAGE,
+      weighting: { type: 'briggs', robust: 0 }
+    });
   });
 });
 
 describe('setObservingMode()', () => {
-  let proposal: Partial<Proposal>;
-  let getProposal: ReturnType<typeof vi.fn>;
-  let setProposal: ReturnType<typeof vi.fn>;
-  let form: ProposalFormAccess;
+  const existing = observation(OBSERVING_MODE.CONTINUUM, 'existing-obs');
 
   beforeEach(() => {
-    vi.clearAllMocks();
-    vi.spyOn(helpers, 'generateCalibrationId').mockReturnValue('mock-0000000');
-    vi.spyOn(helpers, 'generateDataProductId').mockReturnValue('mock-0000000');
-    vi.spyOn(helpers, 'generateObsSetId').mockReturnValue('mock-0000000');
-    vi.mocked(getSensCalc as any).mockResolvedValue(validMockSensCal);
-
-    proposal = {
-      abstract: 'An abstract',
-      targets: [],
-      observations: [{ ...DEFAULT_CONTINUUM_OBSERVATION_LOW, id: 'existing-obs' }],
-      dataProductSDP: [
-        { ...CONTINUUM_IMAGE_DATA_PRODUCT, id: 'existing-sdp', observationId: 'existing-obs' }
-      ],
-      targetObservation: [],
-      calibrationStrategy: []
-    };
-
-    getProposal = vi.fn(() => proposal);
-    setProposal = vi.fn((p: Proposal) => {
-      proposal = p;
-    });
-    form = formOver(
-      () => proposal,
-      (p) => {
-        proposal = p;
-      }
-    );
-  });
-
-  it('replaces only the observation and data products when there is no target', async () => {
-    const result = await setObservingMode(
-      TYPE_PST,
-      getProposal,
-      setProposal,
-      form,
-      mockAuthAxiosClient
-    );
-
-    expect(result).toEqual({ success: true });
-    expect(setProposal).toHaveBeenCalledTimes(1);
-    expect(getSensCalc).not.toHaveBeenCalled();
-
-    expect(proposal.observations).toHaveLength(1);
-    expect(proposal.observations?.[0].type).toBe(TYPE_PST);
-    expect(proposal.observations?.[0].id).toBe('mock-0000000');
-    expect(proposal.dataProductSDP).toHaveLength(1);
-    expect(proposal.dataProductSDP?.[0].observationId).toBe('mock-0000000');
-
-    // Results and calibration need a target, so nothing is created for them
-    expect(proposal.targetObservation).toEqual([]);
-    expect(proposal.calibrationStrategy).toEqual([]);
-    expect(proposal.abstract).toBe('An abstract');
-  });
-
-  it('applies the zoom channel cap to a spectral observation when there is no target', async () => {
-    await setObservingMode(TYPE_ZOOM, getProposal, setProposal, form, mockAuthAxiosClient, 1234);
-
-    expect(proposal.observations?.[0].type).toBe(TYPE_ZOOM);
-    expect(proposal.observations?.[0].zoomChannels).toBe(1234);
-  });
-
-  it('regenerates everything when there is a target', async () => {
-    proposal = { ...proposal, targets: [mockTarget] };
-
-    const result = await setObservingMode(
-      TYPE_ZOOM,
-      getProposal,
-      setProposal,
-      form,
-      mockAuthAxiosClient
-    );
-
-    expect(result).toEqual({ success: true });
-    expect(getSensCalc).toHaveBeenCalledTimes(1);
-    expect(proposal.observations).toHaveLength(1);
-    expect(proposal.observations?.[0].type).toBe(TYPE_ZOOM);
-    expect(proposal.targetObservation).toHaveLength(1);
-    expect(proposal.targetObservation?.[0].targetId).toBe(mockTarget.id);
-    expect(proposal.calibrationStrategy).toHaveLength(1);
-    expect(proposal.abstract).toBe('An abstract');
-  });
-
-  it('returns the regeneration error when there is a target', async () => {
-    proposal = { ...proposal, targets: [mockTarget] };
-    vi.mocked(getSensCalc as any).mockResolvedValue({ statusGUI: STATUS_ERROR, error: 'bad' });
-
-    const result = await setObservingMode(
-      TYPE_ZOOM,
-      getProposal,
-      setProposal,
-      form,
-      mockAuthAxiosClient
-    );
-
-    expect(result).toEqual({ success: false, error: 'bad' });
-    expect(setProposal).not.toHaveBeenCalled();
-  });
-});
-
-describe('linkTarget()', () => {
-  let proposal: Partial<Proposal>;
-  let getProposal: ReturnType<typeof vi.fn>;
-  let setProposal: ReturnType<typeof vi.fn>;
-  let form: ProposalFormAccess;
-
-  const editedObservation: Observation = {
-    ...DEFAULT_ZOOM_OBSERVATION_LOW,
-    id: 'existing-obs',
-    type: TYPE_ZOOM,
-    centralFrequency: 123
-  };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
     vi.spyOn(helpers, 'generateCalibrationId').mockReturnValue('mock-cal');
     vi.spyOn(helpers, 'generateDataProductId').mockReturnValue('mock-sdp');
     vi.spyOn(helpers, 'generateObsSetId').mockReturnValue('mock-obs');
-    vi.mocked(getSensCalc as any).mockResolvedValue(validMockSensCal);
+  });
 
-    proposal = {
+  it('replaces only the observation and data products when there is no target', async () => {
+    const { form, values } = formOver({
       abstract: 'An abstract',
-      targets: [],
-      observations: [editedObservation],
-      dataProductSDP: [
-        { ...SPECTRAL_DATA_PRODUCT, id: 'existing-sdp', observationId: 'existing-obs' },
-        {
-          id: 'existing-hidden-sdp',
-          observationId: 'existing-obs',
-          data: { dataProductType: DP_TYPE_VISIBLE }
-        } as any
-      ],
-      targetObservation: [],
+      observations: [existing],
+      dataProducts: [{ ...CONTINUUM_IMAGE_DATA_PRODUCT, observationId: 'existing-obs' }]
+    });
+
+    await setObservingMode(OBSERVING_MODE.PST, form, mockAuthAxiosClient, MIN_ELEVATION);
+
+    expect(values.observations).toEqual([
+      expect.objectContaining({
+        id: 'mock-obs',
+        observingMode: OBSERVING_MODE.PST,
+        minElevation: MIN_ELEVATION
+      })
+    ]);
+    expect(values.dataProducts).toEqual([
+      expect.objectContaining({ observationId: 'mock-obs', kind: DATA_PRODUCT_KIND.PST_TIMING })
+    ]);
+    // The link and calibration need a target, so nothing is created for them
+    expect(values.targetObservation).toEqual([]);
+    expect(values.calibrationStrategy).toEqual([]);
+    expect(values.abstract).toBe('An abstract');
+  });
+
+  it('gives a spectral line observation all the zoom channels of the subarray', async () => {
+    const { form, values } = formOver({ observations: [existing] });
+
+    await setObservingMode(OBSERVING_MODE.SPECTRAL, form, mockAuthAxiosClient, null, 1234);
+
+    expect(values.observations).toEqual([
+      expect.objectContaining({ observingMode: OBSERVING_MODE.SPECTRAL, zoomChannels: 1234 })
+    ]);
+  });
+
+  it('links the target to the new observation and its main data product', async () => {
+    const { form, values } = formOver({
+      targets: [mockTarget],
+      observations: [existing],
       calibrationStrategy: [
         {
           observatoryDefined: true,
@@ -680,131 +204,427 @@ describe('linkTarget()', () => {
           notes: 'Existing notes'
         }
       ]
-    };
-
-    getProposal = vi.fn(() => proposal);
-    setProposal = vi.fn((p: Proposal) => {
-      proposal = p;
     });
-    form = formOver(
-      () => proposal,
-      (p) => {
-        proposal = p;
+
+    await setObservingMode(OBSERVING_MODE.SPECTRAL, form, mockAuthAxiosClient, MIN_ELEVATION);
+
+    expect(values.targets).toEqual([mockTarget]);
+    expect(values.targetObservation).toEqual([
+      {
+        targetId: mockTarget.id,
+        observationId: 'mock-obs',
+        dataProductsSDPId: 'mock-sdp',
+        sensitivity: PARTIAL_RESULTS
       }
-    );
+    ]);
+    expect(values.calibrationStrategy).toEqual([
+      {
+        observatoryDefined: true,
+        id: 'mock-cal',
+        observationIdRef: 'mock-obs',
+        calibrators: null,
+        notes: 'Existing notes'
+      }
+    ]);
+  });
+
+  describe('while the calibrator lookup runs', () => {
+    const calibrators = [{ id: 'cal-1' }] as unknown as Calibrator[];
+    let finishLookup: () => void;
+
+    beforeEach(() => {
+      mockLookupCalibrators.mockImplementationOnce(
+        () => new Promise((resolve) => (finishLookup = () => resolve(calibrators)))
+      );
+    });
+
+    it('has already written the observation, data products, link and calibration', async () => {
+      const { form, values } = formOver({ targets: [mockTarget], observations: [existing] });
+
+      const changing = setObservingMode(OBSERVING_MODE.PST, form, mockAuthAxiosClient, null);
+
+      expect(values.observations).toEqual([expect.objectContaining({ id: 'mock-obs' })]);
+      expect(values.dataProducts).toEqual([expect.objectContaining({ observationId: 'mock-obs' })]);
+      expect(values.targetObservation).toEqual([
+        expect.objectContaining({ observationId: 'mock-obs' })
+      ]);
+      expect(values.calibrationStrategy).toEqual([
+        expect.objectContaining({ observationIdRef: 'mock-obs', calibrators: null })
+      ]);
+      finishLookup();
+      await changing;
+    });
+
+    it('adds the calibrators when it returns, keeping notes edited meanwhile', async () => {
+      const { form, values } = formOver({ targets: [mockTarget], observations: [existing] });
+
+      const changing = setObservingMode(OBSERVING_MODE.PST, form, mockAuthAxiosClient, null);
+      form.setValue('calibrationStrategy', [
+        { ...values.calibrationStrategy[0], notes: 'Edited notes' }
+      ]);
+      finishLookup();
+      await changing;
+
+      expect(values.calibrationStrategy).toEqual([
+        expect.objectContaining({ id: 'mock-cal', calibrators, notes: 'Edited notes' })
+      ]);
+    });
+
+    it("doesn't add them when another mode change has replaced the calibration", async () => {
+      const { form, values } = formOver({ targets: [mockTarget], observations: [existing] });
+
+      const first = setObservingMode(OBSERVING_MODE.PST, form, mockAuthAxiosClient, null);
+      vi.spyOn(helpers, 'generateCalibrationId').mockReturnValue('newer-cal');
+      await setObservingMode(OBSERVING_MODE.CONTINUUM, form, mockAuthAxiosClient, null);
+      finishLookup();
+      await first;
+
+      expect(values.calibrationStrategy).toEqual([
+        expect.objectContaining({ id: 'newer-cal', calibrators: null })
+      ]);
+    });
+  });
+});
+
+describe('linkTarget()', () => {
+  const existing: ObservationInput = {
+    ...observation(OBSERVING_MODE.SPECTRAL, 'existing-obs'),
+    centralFrequency: { value: 123, unit: 'MHz' }
+  };
+  const existingDataProducts: DataProductInput[] = [
+    { ...SPECTRAL_DATA_PRODUCT, id: 'existing-sdp', observationId: 'existing-obs' },
+    {
+      id: 'existing-hidden-sdp',
+      observationId: 'existing-obs',
+      kind: DATA_PRODUCT_KIND.CONTINUUM_VISIBILITIES,
+      timeAveragingS: steppedFromPdm(4, STEPPED_FIELD.TIME_AVERAGING_S),
+      frequencyAveragingKhz: steppedFromPdm(1, STEPPED_FIELD.FREQUENCY_AVERAGING_KHZ)
+    }
+  ];
+
+  beforeEach(() => {
+    vi.spyOn(helpers, 'generateCalibrationId').mockReturnValue('mock-cal');
+    vi.spyOn(helpers, 'generateDataProductId').mockReturnValue('mock-sdp');
+    vi.spyOn(helpers, 'generateObsSetId').mockReturnValue('mock-obs');
   });
 
   it('keeps the existing observation and data products and links the target to them', async () => {
-    const result = await linkTarget(
-      mockTarget,
-      getProposal,
-      setProposal,
-      form,
-      mockAuthAxiosClient
-    );
+    const { form, values } = formOver({
+      abstract: 'An abstract',
+      observations: [existing],
+      dataProducts: existingDataProducts
+    });
 
-    expect(result).toEqual({ success: true });
-    expect(setProposal).toHaveBeenCalledTimes(1);
+    await linkTarget(mockTarget, form, mockAuthAxiosClient, MIN_ELEVATION);
 
-    expect(proposal.observations).toEqual([editedObservation]);
-    expect(proposal.dataProductSDP?.map((dp) => dp.id)).toEqual([
-      'existing-sdp',
-      'existing-hidden-sdp'
-    ]);
-    expect(proposal.targets).toEqual([mockTarget]);
-    expect(proposal.abstract).toBe('An abstract');
-
-    expect(getSensCalc).toHaveBeenCalledWith(
-      editedObservation,
-      mockTarget,
-      proposal.dataProductSDP?.[0]
-    );
-    expect(proposal.targetObservation).toEqual([
+    expect(values.observations).toEqual([existing]);
+    expect(values.dataProducts).toEqual(existingDataProducts);
+    expect(values.targets).toEqual([mockTarget]);
+    expect(values.abstract).toBe('An abstract');
+    expect(values.targetObservation).toEqual([
       {
         targetId: mockTarget.id,
         observationId: 'existing-obs',
         dataProductsSDPId: 'existing-sdp',
-        sensitivityResults: validMockSensCal
+        sensitivity: PARTIAL_RESULTS
       }
     ]);
   });
 
-  it('links the selected data product rather than the first one', async () => {
-    proposal = {
-      ...proposal,
-      dataProductSDP: [
-        { ...SPECTRAL_DATA_PRODUCT, id: 'existing-sdp', observationId: 'existing-obs' },
-        {
-          id: 'existing-hidden-sdp',
-          observationId: 'existing-obs',
-          selected: true,
-          data: { dataProductType: DP_TYPE_VISIBLE }
-        } as any
+  it("links the observation's main data product, not another observation's", async () => {
+    const { form, values } = formOver({
+      observations: [existing],
+      dataProducts: [
+        { ...CONTINUUM_IMAGE_DATA_PRODUCT, id: 'other-sdp', observationId: 'other-obs' },
+        ...existingDataProducts
       ]
-    };
+    });
 
-    await linkTarget(mockTarget, getProposal, setProposal, form, mockAuthAxiosClient);
+    await linkTarget(mockTarget, form, mockAuthAxiosClient, MIN_ELEVATION);
 
-    expect(getSensCalc).toHaveBeenCalledWith(
-      editedObservation,
-      mockTarget,
-      expect.objectContaining({ id: 'existing-hidden-sdp' })
-    );
-    expect(proposal.targetObservation?.[0].dataProductsSDPId).toBe('existing-hidden-sdp');
+    expect(values.targetObservation[0].dataProductsSDPId).toBe('existing-sdp');
   });
 
-  it('creates a calibration strategy for the existing observation, keeping existing notes', async () => {
-    await linkTarget(mockTarget, getProposal, setProposal, form, mockAuthAxiosClient);
+  it('creates a calibration for the existing observation, keeping the notes', async () => {
+    const { form, values } = formOver({
+      observations: [existing],
+      dataProducts: existingDataProducts,
+      calibrationStrategy: [
+        {
+          observatoryDefined: true,
+          id: 'existing-cal',
+          observationIdRef: 'existing-obs',
+          calibrators: null,
+          notes: 'Existing notes'
+        }
+      ]
+    });
 
-    expect(proposal.calibrationStrategy).toHaveLength(1);
-    expect(proposal.calibrationStrategy?.[0].observationIdRef).toBe('existing-obs');
-    expect(proposal.calibrationStrategy?.[0].notes).toBe('Existing notes');
+    await linkTarget(mockTarget, form, mockAuthAxiosClient, MIN_ELEVATION);
+
+    expect(values.calibrationStrategy).toEqual([
+      expect.objectContaining({ observationIdRef: 'existing-obs', notes: 'Existing notes' })
+    ]);
   });
 
-  it('creates a default continuum observation and data products when there is no observation', async () => {
-    proposal = { ...proposal, observations: [], dataProductSDP: [] };
+  it('creates a default continuum observation and data products when there is none', async () => {
+    const { form, values } = formOver({});
 
-    const result = await linkTarget(
-      mockTarget,
-      getProposal,
-      setProposal,
-      form,
-      mockAuthAxiosClient
-    );
+    await linkTarget(mockTarget, form, mockAuthAxiosClient, MIN_ELEVATION);
 
-    expect(result).toEqual({ success: true });
-    expect(proposal.observations).toHaveLength(1);
-    expect(proposal.observations?.[0].id).toBe('mock-obs');
-    expect(proposal.observations?.[0].type).toBe(TYPE_CONTINUUM);
+    expect(values.observations).toEqual([
+      expect.objectContaining({
+        id: 'mock-obs',
+        observingMode: OBSERVING_MODE.CONTINUUM,
+        minElevation: MIN_ELEVATION
+      })
+    ]);
     // Continuum has an images data product plus a hidden visibilities one
-    expect(proposal.dataProductSDP).toHaveLength(2);
-    proposal.dataProductSDP?.forEach((dp) => expect(dp.observationId).toBe('mock-obs'));
-    expect(proposal.targetObservation?.[0].observationId).toBe('mock-obs');
+    expect(values.dataProducts).toHaveLength(2);
+    values.dataProducts.forEach((dp) => expect(dp.observationId).toBe('mock-obs'));
+    expect(values.targetObservation[0].observationId).toBe('mock-obs');
   });
 
   it('creates default data products when the observation has none', async () => {
-    proposal = { ...proposal, dataProductSDP: [] };
+    const { form, values } = formOver({ observations: [existing] });
 
-    await linkTarget(mockTarget, getProposal, setProposal, form, mockAuthAxiosClient);
+    await linkTarget(mockTarget, form, mockAuthAxiosClient, MIN_ELEVATION);
 
-    expect(proposal.observations).toEqual([editedObservation]);
-    expect(proposal.dataProductSDP?.length).toBeGreaterThan(0);
-    proposal.dataProductSDP?.forEach((dp) => expect(dp.observationId).toBe('existing-obs'));
-    expect(proposal.targetObservation?.[0].dataProductsSDPId).toBe('mock-sdp');
+    expect(values.observations).toEqual([existing]);
+    expect(values.dataProducts.length).toBeGreaterThan(0);
+    values.dataProducts.forEach((dp) => expect(dp.observationId).toBe('existing-obs'));
+    expect(values.targetObservation[0].dataProductsSDPId).toBe('mock-sdp');
+  });
+});
+
+describe('withSvDefaults()', () => {
+  const target = { ...mockTarget, id: 'target-1' } as never;
+  const continuumImage: DataProductInput = {
+    ...CONTINUUM_IMAGE_DATA_PRODUCT,
+    id: 'SDP-image',
+    observationId: 'obs-1'
+  };
+  const visibilities: DataProductInput = {
+    id: 'SDP-visibilities',
+    observationId: 'obs-1',
+    kind: DATA_PRODUCT_KIND.CONTINUUM_VISIBILITIES,
+    timeAveragingS: steppedFromPdm(4, STEPPED_FIELD.TIME_AVERAGING_S),
+    frequencyAveragingKhz: steppedFromPdm(4, STEPPED_FIELD.FREQUENCY_AVERAGING_KHZ)
+  };
+  const calibration = {
+    observatoryDefined: true,
+    id: 'cal-1',
+    observationIdRef: 'obs-1',
+    calibrators: null,
+    notes: 'Kept notes'
+  };
+  const link = {
+    targetId: 'target-1',
+    observationId: 'obs-1',
+    dataProductsSDPId: 'SDP-image',
+    sensitivity: { state: SENSITIVITY_STATE.DONE }
+  } as ProposalType['targetObservation'][number];
+  // An SV proposal as the app sets it up: nothing to add
+  const svValues: ProposalType = {
+    ...getProposalFormDefaults(),
+    proposalType: { type: PROPOSAL_TYPE.SCIENCE_VERIFICATION, subTypes: [] },
+    targets: [target],
+    observations: [observation(OBSERVING_MODE.CONTINUUM, 'obs-1')],
+    dataProducts: [continuumImage, visibilities],
+    targetObservation: [link],
+    calibrationStrategy: [calibration]
+  };
+
+  beforeEach(() => {
+    vi.spyOn(helpers, 'generateDataProductId')
+      .mockReturnValueOnce('SDP-0000000')
+      .mockReturnValueOnce('SDP-0000001');
+    vi.spyOn(helpers, 'generateObsSetId').mockReturnValue('obs-new');
   });
 
-  it('returns the sensitivity calculator error and leaves the proposal unchanged', async () => {
-    vi.mocked(getSensCalc as any).mockResolvedValue({ statusGUI: STATUS_ERROR, error: 'bad' });
+  it.each([
+    ['all it needs', {}],
+    ['no target', { targets: [], targetObservation: [] }],
+    [
+      'another proposal type',
+      { proposalType: { type: PROPOSAL_TYPE.STANDARD, subTypes: [] }, observations: [] }
+    ]
+  ])('leaves a proposal with %s as it is', (_, change) => {
+    const values = { ...svValues, ...change } as ProposalType;
 
-    const result = await linkTarget(
-      mockTarget,
-      getProposal,
-      setProposal,
-      form,
-      mockAuthAxiosClient
+    expect(withSvDefaults(values, MIN_ELEVATION)).toBe(values);
+  });
+
+  it('gives an observation without data products its defaults, with no link without a target', () => {
+    const values = withSvDefaults(
+      { ...svValues, targets: [], targetObservation: [], dataProducts: [] },
+      MIN_ELEVATION
     );
 
-    expect(result).toEqual({ success: false, error: 'bad' });
-    expect(setProposal).not.toHaveBeenCalled();
+    expect(values.observations).toEqual(svValues.observations);
+    expect(values.dataProducts).toEqual([
+      expect.objectContaining({
+        id: 'SDP-0000000',
+        observationId: 'obs-1',
+        kind: DATA_PRODUCT_KIND.CONTINUUM_IMAGE
+      }),
+      expect.objectContaining({
+        id: 'SDP-0000001',
+        observationId: 'obs-1',
+        kind: DATA_PRODUCT_KIND.CONTINUUM_VISIBILITIES
+      })
+    ]);
+    expect(values.targetObservation).toEqual([]);
+  });
+
+  // The main data product was invalid at the last save, so it and its link were left out
+  it('replaces a leftover companion with the default data products and links them', () => {
+    const values = withSvDefaults(
+      { ...svValues, dataProducts: [visibilities], targetObservation: [] },
+      MIN_ELEVATION
+    );
+
+    expect(values.dataProducts.map((dp) => dp.id)).toEqual(['SDP-0000000', 'SDP-0000001']);
+    expect(values.targetObservation).toEqual([
+      {
+        targetId: 'target-1',
+        observationId: 'obs-1',
+        dataProductsSDPId: 'SDP-0000000',
+        sensitivity: PARTIAL_RESULTS
+      }
+    ]);
+    expect(values.calibrationStrategy).toBe(svValues.calibrationStrategy);
+  });
+
+  it('gives a PST observation its one default data product', () => {
+    const values = withSvDefaults(
+      {
+        ...svValues,
+        observations: [observation(OBSERVING_MODE.PST, 'obs-1')],
+        dataProducts: [],
+        targetObservation: []
+      },
+      MIN_ELEVATION
+    );
+
+    expect(values.dataProducts).toHaveLength(1);
+    expect(values.targetObservation[0].dataProductsSDPId).toBe(values.dataProducts[0].id);
+  });
+
+  it('links a target to the existing main data product', () => {
+    const values = withSvDefaults({ ...svValues, targetObservation: [] }, MIN_ELEVATION);
+
+    expect(values.dataProducts).toBe(svValues.dataProducts);
+    expect(values.targetObservation).toEqual([
+      {
+        targetId: 'target-1',
+        observationId: 'obs-1',
+        dataProductsSDPId: 'SDP-image',
+        sensitivity: PARTIAL_RESULTS
+      }
+    ]);
+  });
+
+  it('gives a proposal with nothing the default continuum observation and its data products', () => {
+    const values = withSvDefaults(
+      {
+        ...svValues,
+        targets: [],
+        observations: [],
+        dataProducts: [],
+        targetObservation: [],
+        calibrationStrategy: []
+      },
+      MIN_ELEVATION
+    );
+
+    expect(values.observations).toEqual([
+      expect.objectContaining({
+        id: 'obs-new',
+        observingMode: OBSERVING_MODE.CONTINUUM,
+        minElevation: MIN_ELEVATION
+      })
+    ]);
+    expect(values.dataProducts.map((dp) => dp.observationId)).toEqual(['obs-new', 'obs-new']);
+  });
+
+  // The observation was invalid at the last save, so only it was left out
+  describe('without the observation its data products were kept for', () => {
+    const spectralImage: DataProductInput = {
+      ...SPECTRAL_DATA_PRODUCT,
+      id: 'SDP-spectral',
+      observationId: 'obs-1',
+      channelsOut: 2000
+    };
+
+    it('gives back the default observation for their mode, with the ID they refer to', () => {
+      const values = withSvDefaults(
+        {
+          ...svValues,
+          observations: [],
+          dataProducts: [spectralImage, visibilities],
+          targetObservation: []
+        },
+        MIN_ELEVATION
+      );
+
+      expect(values.observations).toEqual([
+        expect.objectContaining({
+          id: 'obs-1',
+          observingMode: OBSERVING_MODE.SPECTRAL,
+          minElevation: MIN_ELEVATION,
+          // A spectral image's channels out are the observation's zoom channels
+          zoomChannels: 2000
+        })
+      ]);
+      expect(values.dataProducts).toEqual([spectralImage, visibilities]);
+      expect(values.calibrationStrategy).toEqual([calibration]);
+    });
+
+    // Its results were for the old observation
+    it('links the target again', () => {
+      const values = withSvDefaults({ ...svValues, observations: [] }, MIN_ELEVATION);
+
+      expect(values.targetObservation).toEqual([
+        {
+          targetId: 'target-1',
+          observationId: 'obs-1',
+          dataProductsSDPId: 'SDP-image',
+          sensitivity: PARTIAL_RESULTS
+        }
+      ]);
+    });
+
+    it.each([
+      [DATA_PRODUCT_KIND.PST_FLOW_THROUGH, PstMode.FlowThrough],
+      [DATA_PRODUCT_KIND.PST_DETECTED_FILTERBANK, PstMode.DetectedFilterbank],
+      [DATA_PRODUCT_KIND.PST_TIMING, PstMode.PulsarTiming]
+    ])('gives a %s data product a PST observation in its mode', (kind, pstMode) => {
+      const values = withSvDefaults(
+        {
+          ...svValues,
+          observations: [],
+          dataProducts: [{ id: 'SDP-pst', observationId: 'obs-1', kind } as DataProductInput],
+          targetObservation: []
+        },
+        MIN_ELEVATION
+      );
+
+      expect(values.observations).toEqual([
+        expect.objectContaining({ id: 'obs-1', observingMode: OBSERVING_MODE.PST, pstMode })
+      ]);
+    });
+
+    it('gives the ID the calibration refers to when no data product was kept', () => {
+      const values = withSvDefaults(
+        { ...svValues, observations: [], dataProducts: [], targetObservation: [] },
+        MIN_ELEVATION
+      );
+
+      expect(values.observations).toEqual([
+        expect.objectContaining({ id: 'obs-1', observingMode: OBSERVING_MODE.CONTINUUM })
+      ]);
+      expect(values.dataProducts.map((dp) => dp.observationId)).toEqual(['obs-1', 'obs-1']);
+    });
   });
 });

@@ -18,132 +18,120 @@ import {
   TickBox
 } from '@ska-telescope/ska-gui-components';
 import { getColors } from '@ska-telescope/ska-gui-components';
-import { isLoggedIn } from '@ska-telescope/ska-login-page';
 import SensCalcDisplaySingle from '../../components/alerts/sensCalcDisplay/single/SensCalcDisplaySingle';
-import Observation from '../../utils/types/observation';
 import { getSubmitPageStatuses } from '@/models/proposals/submit';
+import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import {
   SA_CUSTOM,
   PAGE_CALIBRATION,
   PAGE_LINKING,
   REFERENCE_COORDINATE_TYPE_ICRS,
+  SENSITIVITY_STATE,
   STATUS_ERROR,
   STATUS_INITIAL,
   STATUS_OK,
-  STATUS_PARTIAL,
-  SUPPLIED_TYPE_INTEGRATION,
-  NOTIFICATION_DELAY_IN_SECONDS
+  STATUS_PARTIAL
 } from '../../utils/constants';
 import Target from '../../utils/types/target';
 import TargetObservation from '../../utils/types/targetObservation';
-import DeleteObservationConfirmation from '../../components/alerts/deleteObservationConfirmation/deleteObservationConfirmation';
-import SensCalcModalMultiple from '../../components/alerts/sensCalcModal/multiple/SensCalcModalMultiple';
+import SensCalcModalMultiple, {
+  SensCalcRow
+} from '../../components/alerts/sensCalcModal/multiple/SensCalcModalMultiple';
 import StatusIconDisplay from '../../components/icon/status/statusIcon';
-import { Proposal } from '../../utils/types/proposal';
 import Shell from '../../components/layout/Shell/Shell';
 import Alert from '../../components/alerts/standardAlert/StandardAlert';
-import { useNotify } from '@/utils/notify/useNotify';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import TriStateCheckbox from '@/components/fields/triStateCheckbox/TriStateCheckbox';
-import { isNonGaussianBeamWeighting } from '@/utils/helpersSensCalc';
-import { SensCalcResults } from '@/utils/types/sensCalcResults';
 import { CalibrationStrategy } from '@/utils/types/calibrationStrategy';
-import { DataProductSDPNew } from '@/utils/types/dataProduct';
+import { DataProductInput } from '@/models/proposals/dataProducts';
 import ObservingBand from '@/components/display/observingBand/observingBand';
 import ObservingType from '@/components/display/observingType/observingType';
-import getSensCalc from '@services/axios/get/getSensitivityCalculator/sensitivityCalculator/getSensitivityCalculatorAPIData.ts';
+import { OBSERVING_MODE_TRANSLATION_KEY, TELESCOPE_NUMBER } from '@/models/proposals/observations';
 
-export const isNonGaussianSensitivityCase = ({
-  subarray,
-  weighting,
-  robust
-}: {
-  subarray?: string;
-  weighting?: number | string | null;
-  robust?: number | string | null;
-}) => {
-  return subarray !== SA_CUSTOM && isNonGaussianBeamWeighting(weighting, robust);
-};
+const PAGE = PAGE_LINKING;
 
 export default function LinkingPage() {
   const DATA_GRID_TARGET = '60vh';
   const DATA_GRID_OBSERVATION = '60vh';
-  const PAGE = PAGE_LINKING;
   const GAP = 5;
 
   const { t } = useScopedTranslation();
 
   const { axiosClient: authAxiosClient } = useAxiosAuthClient();
-  const { application, updateAppContent1, updateAppContent2 } = storageObject.useStore();
-  const [validateToggle, setValidateToggle] = React.useState(false);
-  const [currRec, setCurrRec] = React.useState<any | null>(null);
-  const [openDeleteDialog, setOpenDeleteDialog] = React.useState(false);
+  const { osdLOW, osdMID } = useOSDAccessors();
+  const { application, updateAppContent1 } = storageObject.useStore();
+  const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [openMultipleDialog, setOpenMultipleDialog] = React.useState(false);
-  const [elementsO, setElementsO] = React.useState<ReturnType<typeof popElementO>[]>([]);
-  const [elementsT, setElementsT] = React.useState<ElementT[] | null>(null);
   const [checkState, setCheckState] = React.useState<'checked' | 'unchecked' | 'indeterminate'>(
     'indeterminate'
   );
-  const loggedIn = isLoggedIn();
 
   const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
 
-  const getProposal = () => application.content2 as Proposal;
-  const setProposal = (proposal: Proposal) => updateAppContent2(proposal);
-
-  // The form owns the targets, links and calibration; watching them re-renders the page on change
+  // The form owns the observations, data products, targets, links and calibration; watching them
+  // re-renders the page on change
   const form = useFormContext<ProposalType>();
-  const watchedSlices = useWatch({
+  const observations = useWatch({ control: form.control, name: 'observations' });
+  const dataProducts = useWatch({ control: form.control, name: 'dataProducts' });
+  useWatch({
     control: form.control,
     name: ['targets', 'targetObservation', 'calibrationStrategy']
   });
+
+  const observationOf = (dataProduct: DataProductInput) =>
+    observations.find((obs) => obs.id === dataProduct.observationId);
+  const rows = dataProducts.filter((dataProduct) => observationOf(dataProduct));
+  const selectedDataProduct = rows.find((dataProduct) => dataProduct.id === selectedId);
+  const selectedObservation = selectedDataProduct && observationOf(selectedDataProduct);
   const getTargets = () => getFormTargets(form);
   const getLinks = () => getFormLinks(form);
   const getCalibration = () => getFormCalibration(form);
 
-  const { notifyError } = useNotify();
-
-  const getProposalState = () => application.content1 as number[];
-  const setTheProposalState = (value: number, valueCalibration: number) => {
-    const temp: number[] = [];
-    for (let i = 0; i < getProposalState().length; i++) {
-      // validate linking page & calibration page
-      temp.push(
-        PAGE === i ? value : PAGE_CALIBRATION === i ? valueCalibration : getProposalState()[i]
-      );
+  // Write submit status checks into the status store (to be deleted in future refactor)
+  const { linking, calibration } = getSubmitPageStatuses(form.getValues(), {
+    low: osdLOW,
+    mid: osdMID
+  });
+  React.useEffect(() => {
+    const statuses = application.content1 as number[];
+    if (
+      !statuses ||
+      statuses.length <= PAGE ||
+      (statuses[PAGE] === linking && statuses[PAGE_CALIBRATION] === calibration)
+    ) {
+      return;
     }
-    updateAppContent1(temp);
-  };
+    updateAppContent1(
+      statuses.map((value, i) =>
+        i === PAGE ? linking : i === PAGE_CALIBRATION ? calibration : value
+      )
+    );
+  }, [linking, calibration, application.content1, updateAppContent1]);
 
-  const isIntegrationTime = (ob: { supplied: { type: number } }) =>
-    ob?.supplied?.type === SUPPLIED_TYPE_INTEGRATION;
-
-  const getLevel = (obs: any) => {
+  const getLevel = (dataProductId: string) => {
     let result = STATUS_INITIAL;
-    filteredByDataProduct(obs.id)?.forEach((rec) => {
-      if (typeof rec !== 'undefined') {
-        switch (rec.statusGUI) {
-          case STATUS_ERROR:
-            result = STATUS_ERROR;
-            return;
-          case STATUS_PARTIAL:
-            result = result !== STATUS_ERROR ? STATUS_PARTIAL : STATUS_ERROR;
-            return;
-          default:
-            if (result !== STATUS_PARTIAL && result !== STATUS_ERROR) {
-              result = STATUS_OK;
-            }
-        }
+    filteredByDataProduct(dataProductId).forEach(({ sensitivity }) => {
+      switch (sensitivity.state) {
+        case SENSITIVITY_STATE.FAILED:
+          result = STATUS_ERROR;
+          return;
+        case SENSITIVITY_STATE.CALCULATING:
+          result = result !== STATUS_ERROR ? STATUS_PARTIAL : STATUS_ERROR;
+          return;
+        default:
+          if (result !== STATUS_PARTIAL && result !== STATUS_ERROR) {
+            result = STATUS_OK;
+          }
       }
     });
     return result;
   };
 
-  const getError = (obs: Observation) => {
+  const getError = (dataProductId: string) => {
     let result = '';
-    filteredByDataProduct(obs.id)?.forEach((rec) => {
-      if (typeof rec !== 'undefined' && rec.statusGUI === STATUS_ERROR) {
-        result = rec.error ?? '';
+    filteredByDataProduct(dataProductId).forEach(({ sensitivity }) => {
+      if (sensitivity.state === SENSITIVITY_STATE.FAILED) {
+        result = sensitivity.error;
       }
     });
     return result;
@@ -168,37 +156,6 @@ export default function LinkingPage() {
     );
   };
 
-  const updateTargetObservationStorage = async (
-    target: Target,
-    observationId: string,
-    dataProductsSDPId: string,
-    results?: SensCalcResults
-  ) => {
-    const temp = {
-      observationId: observationId,
-      dataProductsSDPId: dataProductsSDPId,
-      targetId: target.id,
-      sensitivityResults: results
-    };
-
-    const calibration = await buildCalibrationStrategy(authAxiosClient, {
-      observationId,
-      observation: getProposal().observations?.find((o) => o.id === observationId),
-      target,
-      notes: calibrationNotesFor(getCalibration(), observationId)
-    });
-
-    // The calibrator lookup takes time, so the links and strategies are read after it to keep any
-    // made meanwhile; only this observation's strategy is replaced
-    const otherLinks = getLinks().filter(
-      (e) => !(e.targetId === target.id && e.observationId === observationId)
-    );
-    setTargetObservationAndCalibrationStorage(
-      [...otherLinks, temp],
-      withCalibrationFor(getCalibration(), calibration)
-    );
-  };
-
   /** A target still linked to the observation, if any. */
   const linkedTargetFor = (observationId: string) =>
     getTargets().find((target) =>
@@ -208,13 +165,13 @@ export default function LinkingPage() {
   // The observation's calibration goes with its last link; other observations keep theirs. While
   // another target is still linked, the calibrators are looked up again for it, as they may have
   // been chosen for the target just unlinked.
-  const deleteObservationTargetAndCalibration = async (row: any) => {
-    const observationId = currRec?.id2;
+  const deleteObservationTargetAndCalibration = async (target: Target) => {
+    const observationId = selectedDataProduct?.observationId;
     if (!observationId) return;
     form.setValue(
       'targetObservation',
       getLinks().filter(
-        (link) => !(link.observationId === observationId && link.targetId === row.id)
+        (link) => !(link.observationId === observationId && link.targetId === target.id)
       )
     );
 
@@ -227,9 +184,10 @@ export default function LinkingPage() {
       return;
     }
 
+    const observation = form.getValues('observations').find((o) => o.id === observationId);
+    if (!observation) return;
     const calibration = await buildCalibrationStrategy(authAxiosClient, {
-      observationId,
-      observation: getProposal().observations?.find((o) => o.id === observationId),
+      observation,
       target: remainingTarget,
       notes: calibrationNotesFor(getCalibration(), observationId)
     });
@@ -237,19 +195,6 @@ export default function LinkingPage() {
     if (linkedTargetFor(observationId)) {
       form.setValue('calibrationStrategy', withCalibrationFor(getCalibration(), calibration));
     }
-  };
-
-  const popElementO = (dp: DataProductSDPNew, obs: Observation) => {
-    return {
-      id: dp.id,
-      id2: obs.id,
-      rec: obs,
-      telescope: obs.telescope,
-      subarray: obs.subarray,
-      type: obs.type,
-      dp: dp,
-      status: 0
-    };
   };
 
   /* This type is required for the DataGrid showing the Targets */
@@ -271,68 +216,23 @@ export default function LinkingPage() {
     };
   };
 
-  // TODO(BTN-3595): Move these sensitivity requests (getSensCalcData and checkPartials) onto the
-  //  shared sensitivity service. They have no protection against stale responses today. The
-  //  calibration they write already comes from buildCalibrationStrategy (BTN-3593).
-  const getSensCalcData = async (
-    observation: Observation,
-    target: Target,
-    dataProductSDP: DataProductSDPNew
-  ) => {
-    const response = await getSensCalc(observation, target, dataProductSDP);
-    if (response?.error) {
-      const errMsg = response.error;
-      notifyError(errMsg, NOTIFICATION_DELAY_IN_SECONDS);
-    }
-
-    await updateTargetObservationStorage(target, observation.id, dataProductSDP.id, response);
-  };
-
-  const closeDeleteDialog = () => {
-    setOpenDeleteDialog(false);
-  };
-
-  const deleteConfirmed = () => {
-    const obs1 = getProposal().observations?.filter((e) => e.id !== currRec?.id2) ?? [];
-    const obs3 =
-      getProposal().groupObservations?.filter((e) => e.observationId !== currRec?.id2) ?? [];
-    form.setValue(
-      'targetObservation',
-      getLinks().filter((e) => e.observationId !== currRec?.id2)
-    );
-    setProposal({
-      ...getProposal(),
-      observations: obs1,
-      groupObservations: obs3
-    });
-    setElementsO(elementsO.filter((e) => e.id !== currRec?.id));
-    setCurrRec(null);
-    closeDeleteDialog();
-  };
-
   const addObservationTargetAndCalibration = async (target: Target) => {
-    if (!currRec) return;
+    if (!selectedDataProduct || !selectedObservation) return;
+    const observation = selectedObservation;
     const targetObs: TargetObservation = {
-      observationId: currRec.id2,
+      observationId: observation.id,
       targetId: target.id,
-      dataProductsSDPId: currRec.id ?? '',
-      sensitivityResults: {
-        statusGUI: STATUS_PARTIAL,
-        error: ''
-      }
+      dataProductsSDPId: selectedDataProduct.id,
+      sensitivity: { state: SENSITIVITY_STATE.CALCULATING }
     };
 
-    const calibration = await buildCalibrationStrategy(authAxiosClient, {
-      observationId: currRec.id2,
-      observation: getProposal().observations?.find((o) => o.id === currRec.id2),
-      target
-    });
+    const calibration = await buildCalibrationStrategy(authAxiosClient, { observation, target });
     addTargetObservationAndCalibrationStorage(targetObs, calibration);
   };
 
   const isTargetSelected = (targetId: string) =>
     (getLinks() ?? []).filter(
-      (entry) => entry.dataProductsSDPId === currRec?.id && entry.targetId === targetId
+      (entry) => entry.dataProductsSDPId === selectedId && entry.targetId === targetId
     ).length > 0;
 
   const targetSelectedToggle = async (el: ElementT) => {
@@ -343,82 +243,16 @@ export default function LinkingPage() {
     }
   };
 
-  // The partial link whose request is running. The effect below runs again when the form changes
-  // and again when that change is copied into the store, so skip a link that is already requested.
-  const pendingPartial = React.useRef<string | null>(null);
+  const targetRows = getTargets().map((rec) => popElementT(rec));
 
-  const checkPartials = async () => {
-    const proposal = getProposal();
-    const results = getLinks().find((p) => p.sensitivityResults?.statusGUI === STATUS_PARTIAL);
-    if (!results) return;
-    const key = `${results.targetId}|${results.observationId}|${results.dataProductsSDPId}`;
-    if (pendingPartial.current === key) return;
-    const target = getTargets().find((e) => e.id === results.targetId);
-    const observation = proposal.observations?.find((e) => e.id === results.observationId);
-    const dataProductSDP = proposal.dataProductSDP?.find((d) => d.id === results.dataProductsSDPId);
-    if (observation && target && dataProductSDP) {
-      pendingPartial.current = key;
-      try {
-        await getSensCalcData(observation, target, dataProductSDP);
-      } finally {
-        pendingPartial.current = null;
-      }
-    }
-  };
+  const hasTargets = () => targetRows.length > 0;
 
-  React.useEffect(() => {
-    const proposal = getProposal();
-    setValidateToggle(!validateToggle);
-    setElementsO(
-      (
-        proposal.dataProductSDP?.map((rec) => {
-          const obs = proposal.observations?.find((o) => o.id === rec.observationId);
-          return obs ? popElementO(rec, obs) : null;
-        }) ?? []
-      ).filter((item): item is ReturnType<typeof popElementO> => item !== null)
-    );
-    setElementsT(getTargets().map((rec) => popElementT(rec)));
-  }, []);
-
-  React.useEffect(() => {
-    setValidateToggle(!validateToggle);
-    checkPartials();
-  }, [getProposal(), ...watchedSlices]);
-
-  React.useEffect(() => {
-    const statuses = getSubmitPageStatuses(form.getValues());
-    setTheProposalState(statuses.linking, statuses.calibration);
-  }, [validateToggle]);
-
-  // NOTE : We used to have Groups in the list, so keep this until we are sure we don't need it.
-  // const observationGroupIds = (id: string) => {
-  //   if (
-  //     getProposal()?.groupObservations &&
-  //     getProposal()?.groupObservations?.some(e => e.observationId === id)
-  //   ) {
-  //     const group: GroupObservation[] =
-  //       getProposal().groupObservations?.filter(e => e.observationId === id) ?? [];
-  //     return group[0]?.groupId;
-  //   }
-  //   return '';
-  // };
-
-  const hasTargets = () => (elementsT?.length ?? 0) > 0;
-
-  const hasObservations = () => elementsO?.length > 0;
+  const hasObservations = () => rows.length > 0;
 
   const getTargetObservationForTargetGrid = (targetId: string): TargetObservation | undefined =>
-    getLinks()?.find((p) => p.observationId === currRec?.id2 && p.targetId === targetId);
+    getLinks()?.find((p) => p.dataProductsSDPId === selectedId && p.targetId === targetId);
 
-  const isCustom = () => currRec?.subarray === SA_CUSTOM || currRec?.rec?.subarray === SA_CUSTOM;
-  const isNatural = () => {
-    const selectedDp = currRec?.dp ?? elementsO.find((e) => e.id2 === currRec?.id2)?.dp;
-    return isNonGaussianSensitivityCase({
-      subarray: currRec?.subarray ?? currRec?.rec?.subarray,
-      weighting: selectedDp?.data?.weighting,
-      robust: selectedDp?.data?.robust
-    });
-  };
+  const isCustom = () => selectedObservation?.subarray === SA_CUSTOM;
 
   const getSensCalcSingle = (id: string, field: string) => {
     return (
@@ -427,7 +261,6 @@ export default function LinkingPage() {
         show={isTargetSelected(id)}
         field={field}
         isCustom={isCustom()}
-        isNatural={isNatural()}
       />
     );
   };
@@ -435,15 +268,15 @@ export default function LinkingPage() {
   const extendedColumnsObservations = [
     ...[
       {
-        field: 'id2',
+        field: 'observationId',
         headerName: t('observations.id'),
         flex: 0.75,
         minWidth: 150,
         disableClickEventBubbling: true,
-        renderCell: (e: { row: { id2: string } }) => {
+        renderCell: (e: { row: DataProductInput }) => {
           return (
             <Typography variant="body2" sx={{ whiteSpace: 'nowrap', pt: 1 }}>
-              {e.row.id2}
+              {e.row.observationId}
             </Typography>
           );
         }
@@ -454,7 +287,7 @@ export default function LinkingPage() {
         flex: 0.75,
         minWidth: 150,
         disableClickEventBubbling: true,
-        renderCell: (e: { row: { id: string } }) => {
+        renderCell: (e: { row: DataProductInput }) => {
           return (
             <Typography variant="body2" sx={{ whiteSpace: 'nowrap', pt: 1 }}>
               {e.row.id}
@@ -478,11 +311,15 @@ export default function LinkingPage() {
         headerName: t('observingBand.label'),
         flex: 1,
         disableClickEventBubbling: true,
-        renderCell: (e: {
-          row: { telescope: number; rec: { observingBand: string | number } };
-        }) => {
+        renderCell: (e: { row: DataProductInput }) => {
+          const observation = observationOf(e.row);
           return (
-            <ObservingBand telescope={e.row.telescope} band={String(e.row.rec.observingBand)} />
+            observation && (
+              <ObservingBand
+                telescope={TELESCOPE_NUMBER[observation.telescope]}
+                band={observation.observingBand ?? undefined}
+              />
+            )
           );
         }
       },
@@ -491,10 +328,12 @@ export default function LinkingPage() {
         headerName: t('subArrayConfiguration.short'),
         flex: 1,
         disableClickEventBubbling: true,
-        renderCell: (e: { row: { telescope: number; subarray: string } }) => {
+        renderCell: (e: { row: DataProductInput }) => {
+          const observation = observationOf(e.row);
+          if (!observation) return null;
           const colorsTelescope = getColors({
             type: 'telescope',
-            colors: String(e.row.telescope),
+            colors: String(TELESCOPE_NUMBER[observation.telescope]),
             content: 'both',
             asArray: true,
             paletteIndex: Number(localStorage.getItem('skao_accessibility_mode'))
@@ -516,19 +355,25 @@ export default function LinkingPage() {
                   p: 1
                 }}
               >
-                {t('telescopes.' + e.row.telescope)} {t('subArrayConfiguration.' + e.row.subarray)}
+                {t('telescopes.' + observation.telescope)}{' '}
+                {t('subArrayConfiguration.' + observation.subarray)}
               </Typography>
             </Box>
           );
         }
       },
       {
-        field: 'type',
+        field: 'observingMode',
         headerName: t('observationType.short'),
         flex: 1,
         disableClickEventBubbling: true,
-        renderCell: (e: { row: { type: number } }) => {
-          return <ObservingType type={String(e.row.type)} />;
+        renderCell: (e: { row: DataProductInput }) => {
+          const observation = observationOf(e.row);
+          return (
+            observation && (
+              <ObservingType type={OBSERVING_MODE_TRANSLATION_KEY[observation.observingMode]} />
+            )
+          );
         }
       },
       {
@@ -537,22 +382,15 @@ export default function LinkingPage() {
         sortable: false,
         width: 100,
         disableClickEventBubbling: true,
-        renderCell: (e: { row: any }) => {
-          const rec = elementsO.find((p) => p.id === e.row.id);
+        renderCell: (e: { row: DataProductInput }) => {
+          const level = getLevel(e.row.id);
           return (
-            <>
-              {
-                <StatusIconDisplay
-                  ariaDescription=" "
-                  ariaTitle={t('sensCalc.' + getLevel(rec))}
-                  level={getLevel(rec)}
-                  onClick={() =>
-                    getLevel(rec) === STATUS_INITIAL ? null : setOpenMultipleDialog(true)
-                  }
-                  toolTip={t('sensCalc.' + getLevel(rec))}
-                />
-              }
-            </>
+            <StatusIconDisplay
+              ariaTitle={t('sensCalc.' + level)}
+              level={level}
+              onClick={() => (level === STATUS_INITIAL ? null : setOpenMultipleDialog(true))}
+              toolTip={t('sensCalc.' + level)}
+            />
           );
         }
       }
@@ -574,7 +412,11 @@ export default function LinkingPage() {
               margin: 0
             }}
           >
-            {currRec ? <TriStateCheckbox state={checkState} setState={setCheckState} /> : <></>}
+            {selectedDataProduct ? (
+              <TriStateCheckbox state={checkState} setState={setCheckState} />
+            ) : (
+              <></>
+            )}
           </Box>
         ),
         disableClickEventBubbling: true,
@@ -582,7 +424,7 @@ export default function LinkingPage() {
         sortable: false,
         disableColumnMenu: true,
         renderCell: (e: { row: ElementT }) => {
-          return currRec ? (
+          return selectedDataProduct ? (
             <Box
               sx={{
                 display: 'flex',
@@ -629,14 +471,8 @@ export default function LinkingPage() {
       {
         field: 'vel',
         renderHeader: () =>
-          currRec?.rec ? (
-            <>
-              {t(
-                isIntegrationTime(currRec?.rec as Observation)
-                  ? 'sensitivityCalculatorResults.weightedSensitivity'
-                  : 'sensitivityCalculatorResults.integrationTime'
-              )}
-            </>
+          selectedDataProduct ? (
+            <>{t('sensitivityCalculatorResults.weightedSensitivity')}</>
           ) : (
             <></>
           ),
@@ -645,18 +481,13 @@ export default function LinkingPage() {
         minWidth: 170,
         disableClickEventBubbling: true,
         renderCell: (e: { row: any }) => {
-          return getSensCalcSingle(
-            e.row.id,
-            isIntegrationTime(currRec?.rec as Observation)
-              ? 'SensitivityWeighted'
-              : 'IntegrationTime'
-          );
+          return getSensCalcSingle(e.row.id, 'SensitivityWeighted');
         }
       },
       {
         field: 'vel2',
         renderHeader: () =>
-          currRec?.rec ? <>{t('sensitivityCalculatorResults.beamSize')}</> : <></>,
+          selectedDataProduct ? <>{t('sensitivityCalculatorResults.beamSize')}</> : <></>,
         sortable: false,
         flex: 2.5,
         minWidth: 150,
@@ -669,23 +500,25 @@ export default function LinkingPage() {
   ];
 
   const filteredTargets = () => {
-    const safeElementsT = elementsT ?? [];
-    if (checkState === 'indeterminate') return safeElementsT;
-    else if (checkState === 'checked') return safeElementsT.filter((e) => isTargetSelected(e.id));
-    else if (checkState === 'unchecked')
-      return safeElementsT.filter((e) => !isTargetSelected(e.id));
+    if (checkState === 'indeterminate') return targetRows;
+    else if (checkState === 'checked') return targetRows.filter((e) => isTargetSelected(e.id));
+    else if (checkState === 'unchecked') return targetRows.filter((e) => !isTargetSelected(e.id));
     else return [];
   };
 
-  const filteredByDataProduct = (id: string) => {
-    const results: SensCalcResults[] = [];
-    getLinks()?.forEach((rec) => {
-      if (rec.dataProductsSDPId === id && rec.sensitivityResults != undefined) {
-        results.push(rec.sensitivityResults);
-      }
-    });
-    return results;
-  };
+  // The data product's links with results, named by their targets
+  const filteredByDataProduct = (id: string): SensCalcRow[] =>
+    getLinks().flatMap((link) =>
+      link.dataProductsSDPId === id && link.sensitivity
+        ? [
+            {
+              id: link.targetId,
+              title: getTargets().find((target) => target.id === link.targetId)?.name ?? '',
+              sensitivity: link.sensitivity
+            }
+          ]
+        : []
+    );
 
   return (
     <Shell page={PAGE}>
@@ -704,12 +537,10 @@ export default function LinkingPage() {
           <BorderedSection title={t('observatoryDataProduct.linkedObservation')}>
             {hasObservations() && (
               <DataGrid
-                rows={elementsO}
+                rows={rows}
                 columns={extendedColumnsObservations}
                 height={DATA_GRID_OBSERVATION}
-                onRowClick={(e: { row: { rec: React.SetStateAction<Observation | null> } }) =>
-                  setCurrRec(e.row)
-                }
+                onRowClick={(e: { row: DataProductInput }) => setSelectedId(e.row.id)}
                 onRowSelectionModelChange={(
                   newRowSelectionModel: React.SetStateAction<GridRowSelectionModel>
                 ) => {
@@ -719,10 +550,7 @@ export default function LinkingPage() {
               />
             )}
             {!hasObservations() && (
-              <Alert
-                color={AlertColorTypes.Error}
-                text={loggedIn ? t('error.noObservations') : t('error.noObservationsLoggedOut')}
-              />
+              <Alert color={AlertColorTypes.Error} text={t('error.noObservations')} />
             )}
           </BorderedSection>
         </Grid>
@@ -735,34 +563,20 @@ export default function LinkingPage() {
                 height={DATA_GRID_TARGET}
               />
             )}
-            {!hasTargets() && (
-              <Alert
-                color={AlertColorTypes.Error}
-                text={loggedIn ? t('targets.empty') : t('targets.loggedOut')}
-              />
-            )}
+            {!hasTargets() && <Alert color={AlertColorTypes.Error} text={t('targets.empty')} />}
           </BorderedSection>
         </Grid>
       </Grid>
       <>
-        {openDeleteDialog && currRec?.Obs && (
-          <DeleteObservationConfirmation
-            action={deleteConfirmed}
-            observation={currRec?.Obs}
-            open={openDeleteDialog}
-            setOpen={setOpenDeleteDialog}
-          />
-        )}
-        {openMultipleDialog && currRec?.rec && (
+        {openMultipleDialog && selectedDataProduct && selectedObservation && (
           <SensCalcModalMultiple
             open={openMultipleDialog}
             onClose={() => setOpenMultipleDialog(false)}
-            data={filteredByDataProduct(currRec?.id)}
-            observation={currRec?.rec}
-            level={getLevel(currRec?.rec)}
-            levelError={getError(currRec?.rec)}
+            data={filteredByDataProduct(selectedDataProduct.id)}
+            observation={selectedObservation}
+            level={getLevel(selectedDataProduct.id)}
+            levelError={getError(selectedDataProduct.id)}
             isCustom={isCustom()}
-            isNatural={isNatural()}
           />
         )}
       </>

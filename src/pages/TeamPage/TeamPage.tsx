@@ -3,7 +3,6 @@ import { Box, Grid, Tab, Tabs, SvgIcon, Typography, useTheme } from '@mui/materi
 import CheckIcon from '@mui/icons-material/Check';
 import { storageObject } from '@utils/storage/store';
 import { validateTeamPage } from '../../utils/validation/validation';
-import { Proposal } from '../../utils/types/proposal';
 import Shell from '../../components/layout/Shell/Shell';
 import MemberEntry from '../entry/MemberEntry/MemberEntry';
 import AlertDialog from '../../components/alerts/alertDialog/AlertDialog';
@@ -13,7 +12,8 @@ import StarIcon from '../../components/icon/starIcon/starIcon';
 import {
   GRID_MEMBERS_ACTIONS,
   NOTIFICATION_DELAY_IN_SECONDS,
-  PAGE_TEAM
+  PAGE_TEAM,
+  STATUS_ERROR
 } from '../../utils/constants';
 import TeamFileImport from './TeamFileImport/TeamFileImport';
 import MemberAccess from './MemberAccess/MemberAccess';
@@ -25,6 +25,9 @@ import GetProposalAccessForProposal from '@/services/axios/get/getProposalAccess
 import { accessPI } from '@/utils/aaa/aaaUtils';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
+import { useFormContext, useFormState, useWatch } from 'react-hook-form';
+import { ProposalType as ProposalFormValues } from '@/models/proposals/proposal';
+import { getTeamValues } from '@/models/proposals/team';
 
 const PAGE = PAGE_TEAM;
 
@@ -43,9 +46,8 @@ export function PHDThesis(value: any) {
 export default function TeamPage() {
   const { t } = useScopedTranslation();
   const theme = useTheme();
-  const { application, updateAppContent1, updateAppContent2 } = storageObject.useStore();
+  const { application, updateAppContent1 } = storageObject.useStore();
   const [theValue, setTheValue] = React.useState(0);
-  const [validateToggle, setValidateToggle] = React.useState(false);
   const [currentMember, setCurrentMember] = React.useState('');
   const [openDeleteDialog, setOpenDeleteDialog] = React.useState(false);
   const [openAccessDialog, setOpenAccessDialog] = React.useState(false);
@@ -55,23 +57,28 @@ export default function TeamPage() {
   const [permissions, setPermissions] = React.useState<ProposalAccess[]>([]);
   const { isSV } = useOSDAccessors();
 
-  const getProposal = () => application.content2 as Proposal;
-  const setProposal = (proposal: Proposal) => updateAppContent2(proposal);
+  const { setValue } = useFormContext<ProposalFormValues>();
+  const prslId = useWatch<ProposalFormValues, 'prslId'>({ name: 'prslId' });
+  const investigators = useWatch<ProposalFormValues, 'investigators'>({
+    name: 'investigators',
+    defaultValue: []
+  });
+  const { errors } = useFormState<ProposalFormValues>();
+  const currentInvestigators = investigators;
 
   const getAccess = () => application.content4 as ProposalAccess[];
 
-  const getProposalState = () => application.content1 as number[];
-  const setTheProposalState = (value: number) => {
-    const temp: number[] = [];
-    for (let i = 0; i < getProposalState().length; i++) {
-      temp.push(PAGE === i ? value : getProposalState()[i]);
-    }
-    updateAppContent1(temp);
-  };
-
-  React.useEffect(() => {
-    setValidateToggle(!validateToggle);
-  }, []);
+  const setTheProposalState = React.useCallback(
+    (value: number) => {
+      const state = Array.isArray(application.content1) ? (application.content1 as number[]) : [];
+      if (state[PAGE] === value) return;
+      const temp = [...state];
+      while (temp.length <= PAGE) temp.push(STATUS_ERROR);
+      temp[PAGE] = value;
+      updateAppContent1(temp);
+    },
+    [application.content1, updateAppContent1]
+  );
 
   React.useEffect(() => {
     const memberPermissions = permissions.find((p) => p.userId === currentMember);
@@ -91,18 +98,18 @@ export default function TeamPage() {
 
   React.useEffect(() => {
     if (actionsAvailable()) fetchProposalAccessData();
-  }, [currentMember, getProposal().investigators]);
+  }, [currentMember, currentInvestigators]);
 
   React.useEffect(() => {
-    setValidateToggle(!validateToggle);
-  }, [getProposal()]);
-
-  React.useEffect(() => {
-    setTheProposalState(validateTeamPage(getProposal()));
-  }, [validateToggle]);
+    setTheProposalState(
+      errors.investigators
+        ? STATUS_ERROR
+        : validateTeamPage({ investigators: currentInvestigators })
+    );
+  }, [currentInvestigators, errors.investigators, setTheProposalState]);
 
   const fetchProposalAccessData = async () => {
-    const response = await GetProposalAccessForProposal(authClient, getProposal()?.id);
+    const response = await GetProposalAccessForProposal(authClient, prslId);
     if (typeof response === 'string') {
       notifyError(response, NOTIFICATION_DELAY_IN_SECONDS);
     } else if (typeof response === 'object' && 'error' in response) {
@@ -136,7 +143,7 @@ export default function TeamPage() {
   };
 
   const actionsAvailable = () => {
-    return accessPI(getAccess(), getProposal().id);
+    return accessPI(getAccess(), prslId);
   };
 
   const closeDeleteDialog = () => {
@@ -152,9 +159,15 @@ export default function TeamPage() {
   };
 
   const deleteConfirmed = () => {
-    const obs1 = getProposal()?.investigators?.filter((e) => e.id !== currentMember);
+    const updatedInvestigators = currentInvestigators.filter((e) => e.id !== currentMember);
 
-    setProposal({ ...getProposal(), investigators: obs1 });
+    setValue(
+      'investigators',
+      getTeamValues({ investigators: updatedInvestigators }).investigators,
+      {
+        shouldValidate: true
+      }
+    );
     setCurrentMember('');
     closeDeleteDialog();
   };
@@ -162,7 +175,7 @@ export default function TeamPage() {
   const accessConfirmed = () => {
     const access: ProposalAccess = {
       id: permissions.find((p) => p.userId === currentMember)?.id as string,
-      prslId: getProposal()?.id,
+      prslId,
       userId: currentMember,
       role: 'Co-Investigator',
       permissions: selectedOptions
@@ -173,7 +186,7 @@ export default function TeamPage() {
 
   const displayMemberInfo = () => {
     const LABEL_WIDTH = 6;
-    const rec = getProposal()?.investigators?.find((p) => p.id === currentMember);
+    const rec = currentInvestigators.find((p) => p.id === currentMember);
     return (
       <Grid
         container
@@ -222,7 +235,7 @@ export default function TeamPage() {
     );
   };
 
-  const getRows = () => getProposal().investigators;
+  const getRows = () => currentInvestigators;
 
   function a11yProps(index: number) {
     return {

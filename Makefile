@@ -23,6 +23,13 @@ K8S_WAIT_LABEL_FILTER_ARGS = -l release=$(HELM_RELEASE)
 
 # JS Template Variables
 JS_E2E_TEST_BASE_URL = $(KUBE_HOST)/$(KUBE_NAMESPACE)/pht/
+# cypress.config.mjs reads JS_E2E_TESTS_DIR from the environment for its specPattern. 
+# set here so we can override within the Makefile for the smoke test. 
+# js-smoke-test points it at `tests/cypress/smoke`.
+# Artefacts stay where cypress.config.mjs and the CI jobs put them.
+JS_E2E_TESTS_DIR ?= tests/cypress/e2e
+JS_E2E_VARS_BEFORE_TEST = JS_E2E_TESTS_DIR=$(JS_E2E_TESTS_DIR)
+JS_E2E_TEST_ARTEFACTS_DIR = tests/cypress/artefacts
 JS_E2E_COVERAGE_ENABLED = false
 JS_E2E_TEST_SWITCHES ?= $(if $(shell command -v google-chrome 2>/dev/null),--browser chrome)
 JS_ESLINT_CONFIG ?= eslint.config.js
@@ -46,6 +53,11 @@ typecheck:
 cypress-typecheck:
 	$(JS_COMMAND_RUNNER) typecheck:cypress
 
+js-smoke-test: JS_E2E_TESTS_DIR = tests/cypress/smoke
+js-smoke-test: js-e2e-test
+
+.PHONY: js-smoke-test
+
 AWK := $(shell command -v gawk 2>/dev/null || command -v awk 2>/dev/null)
 ifeq ($(AWK),)
   $(error This script relies on gawk (or awk) for setting the correct URI paths to the services and senscalc. Please install gawk or awk and try again.)
@@ -60,7 +72,7 @@ BACKEND_PROXY ?= $(KUBE_HOST)/$(KUBE_NAMESPACE)
 
 
 # Major version of the deployed ska-ost-senscalc — keep in sync with charts/ska-oso-pht-ui-umbrella/Chart.yaml
-SENSCALC_API_VERSION ?= v11
+SENSCALC_API_VERSION ?= v12
 
 K8S_CHART_PARAMS += \
   --wait \
@@ -86,6 +98,11 @@ ifneq ($(USE_INDIGO),)
   K8S_CHART_PARAMS += --set ska-oso-pht-ui.runtimeEnv.useIndigo=$(USE_INDIGO)
 endif
 
+# Test deployments set this (in ms) to wait longer for backend responses than users would
+ifneq ($(REQUEST_TIMEOUT_MS),)
+  K8S_CHART_PARAMS += --set ska-oso-pht-ui.runtimeEnv.requestTimeoutMs=$(REQUEST_TIMEOUT_MS)
+endif
+
 # CAR DEPLOYMENT CHART VERSION
 # Staging and production deploy with k8s-install-chart-car, which resolves
 # skatelescope/$(K8S_CHART) to whatever is newest in CAR. Pin the chart to this
@@ -102,7 +119,7 @@ ifneq ($(ENV_CHECK),)
 
 PRODUCTION_URL=sv-ideas.skao.int
 API_DEPLOY_PATH=/api
-SENSCALC_URL=https://sensitivity-calculator.skao.int/api/v11/
+SENSCALC_URL=https://sensitivity-calculator.skao.int/api/$(SENSCALC_API_VERSION)/
 
 # UI config
 K8S_CHART_PARAMS += --set ska-oso-pht-ui.ingress.host=$(PRODUCTION_URL) \
@@ -178,6 +195,7 @@ set-dev-env-vars:
 	INDIGO_REDIRECT_URI="http://localhost:6101/" \
 	INDIGO_SCOPE="pht:readwrite pht:read openid profile" \
 	INDIGO_AUDIENCE="test:pht" \
+	REQUEST_TIMEOUT_MS="$(or $(REQUEST_TIMEOUT_MS),20000)" \
 	ENVJS_FILE=./public/env.js ./scripts/write_env_js.sh
 
 dev-start: set-dev-env-vars

@@ -1,6 +1,5 @@
 import React from 'react';
 import { Box, Grid, InputAdornment, Tooltip } from '@mui/material';
-import { storageObject } from '@utils/storage/store';
 import {
   FormProvider,
   useFormContext,
@@ -15,7 +14,6 @@ import GetCoordinates, {
   ResolveError
 } from '@services/axios/get/getCoordinates/getCoordinates';
 import { generateTargetId } from '@utils/helpers.ts';
-import { Proposal } from '@/utils/types/proposal';
 import AddButton from '@/components/button/Add/Add';
 import CancelButton from '@/components/button/Cancel/Cancel';
 import ResolveButton from '@/components/button/Resolve/Resolve';
@@ -84,16 +82,12 @@ export default function TargetEntry({
   target = undefined
 }: TargetEntryProps) {
   const { t } = useScopedTranslation();
-  const { autoLink, isSV, osdCyclePolicy } = useOSDAccessors();
+  const { autoLink, isSV, osdCyclePolicy, osdLOW } = useOSDAccessors();
   const { axiosClient: authAxiosClient } = useAxiosAuthClient();
   const { notifyError, notifySuccess } = useNotify();
 
-  const { application, updateAppContent2 } = storageObject.useStore();
   const form = useFormContext<ProposalType>();
   const { setHelp } = useHelp();
-
-  const getProposal = () => application.content2 as Proposal;
-  const setProposal = (proposal: Proposal) => updateAppContent2(proposal);
 
   // The entry is held in a small local form, so it is not saved and goes when the entry closes;
   // the targets it adds go to the global form. Each input is bound to the entry form, whose schema
@@ -191,8 +185,8 @@ export default function TargetEntry({
             return {
               ...baseTarget,
               velType: velType ?? DEFAULT_VELOCITY_TYPE,
-              l: Number(l),
-              b: Number(b),
+              l: l ?? undefined,
+              b: b ?? undefined,
               redshift: velType === VELOCITY_TYPE.REDSHIFT ? (redshift ?? '') : '',
               vel: velType === VELOCITY_TYPE.VELOCITY ? (vel ?? '') : ''
             };
@@ -205,19 +199,13 @@ export default function TargetEntry({
       const newTarget: Target = buildTarget();
 
       const generateAutoLinkData = async () => {
-        const defaults = await linkTarget(
+        await linkTarget(
           newTarget,
-          getProposal,
-          setProposal,
           form,
-          authAxiosClient
+          authAxiosClient,
+          osdLOW?.basicCapabilities?.minElevationDeg ?? null
         );
-        if (defaults && defaults.success) {
-          notifySuccess(t('autoLink.targetSuccess'), NOTIFICATION_DELAY_IN_SECONDS);
-          clearForm();
-        } else {
-          notifyError(t(defaults?.error ?? 'autoLink.error'), NOTIFICATION_DELAY_IN_SECONDS);
-        }
+        clearForm();
       };
 
       const addTargetAsync = async () => {
@@ -243,12 +231,13 @@ export default function TargetEntry({
     };
 
     const hasAnyFieldEntered = () => {
-      const hasTextValue = [name, raStr, decStr, l, b, vel, redshift].some(
+      const hasTextValue = [name, raStr, decStr, vel, redshift].some(
         (value) => value.trim().length > 0
       );
+      const hasDegrees = l !== null || b !== null;
       const hasSelectorChange =
         velType !== DEFAULT_VELOCITY_TYPE || velUnit !== DEFAULT_VELOCITY_UNIT;
-      return hasTextValue || hasSelectorChange || kind !== DEFAULT_KIND;
+      return hasTextValue || hasDegrees || hasSelectorChange || kind !== DEFAULT_KIND;
     };
 
     return (
@@ -312,8 +301,8 @@ export default function TargetEntry({
         invalidatePendingResolve();
         if (response.reference_coordinate.kind === 'galactic') {
           setEntryValues({
-            l: String(response.reference_coordinate.l),
-            b: String(response.reference_coordinate.b)
+            l: response.reference_coordinate.l,
+            b: response.reference_coordinate.b
           });
         } else {
           setEntryValues({
@@ -374,7 +363,8 @@ export default function TargetEntry({
     );
   };
 
-  const isRequired = () => [name, raStr, decStr, l, b].some((value) => value !== '');
+  const isRequired = () =>
+    [name, raStr, decStr].some((value) => value !== '') || l !== null || b !== null;
 
   const wrapper = (children?: React.JSX.Element) => (
     <Box
@@ -465,31 +455,30 @@ export default function TargetEntry({
       />
     );
 
-  // The inputs for the chosen coordinate system: text for ICRS, numbers for Galactic, and none for a
-  // solar system object, which is found by name
+  // The inputs for the chosen coordinate system: text for ICRS, degrees for Galactic, and none for
+  // a solar system object, which is found by name
   const coordinateFields = () => {
-    const field = (
-      { name: fieldName, axis }: CoordinateFieldDef,
-      Entry: typeof ControlledTextField | typeof ControlledNumberField
-    ) => (
-      <Grid key={fieldName} size={{ md: 12, lg: 6 }}>
-        {wrapper(
-          <Entry
-            name={fieldName}
-            required={isRequired()}
-            label={t(`skyDirection.label.${axis}.${kind}`)}
-            slotProps={endAdornment(t(`skyDirection.units.${axis}.${kind}`))}
-            onChange={invalidatePendingResolve}
-            onFocus={() => setHelp(`skyDirection.${axis}`)}
-          />
-        )}
-      </Grid>
-    );
+    const fieldProps = ({ name: fieldName, axis }: CoordinateFieldDef) => ({
+      name: fieldName,
+      required: isRequired(),
+      label: t(`skyDirection.label.${axis}.${kind}`),
+      slotProps: endAdornment(t(`skyDirection.units.${axis}.${kind}`)),
+      onChange: invalidatePendingResolve,
+      onFocus: () => setHelp(`skyDirection.${axis}`)
+    });
     switch (kind) {
       case REFERENCE_COORDINATE_TYPE_ICRS.value:
-        return ICRS_FIELDS.map((def) => field(def, ControlledTextField));
+        return ICRS_FIELDS.map((def) => (
+          <Grid key={def.name} size={{ md: 12, lg: 6 }}>
+            {wrapper(<ControlledTextField {...fieldProps(def)} />)}
+          </Grid>
+        ));
       case REFERENCE_COORDINATE_TYPE_GALACTIC.value:
-        return GALACTIC_FIELDS.map((def) => field(def, ControlledNumberField));
+        return GALACTIC_FIELDS.map((def) => (
+          <Grid key={def.name} size={{ md: 12, lg: 6 }}>
+            {wrapper(<ControlledNumberField {...fieldProps(def)} />)}
+          </Grid>
+        ));
       default:
         return null;
     }

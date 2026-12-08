@@ -1,6 +1,8 @@
 import React from 'react';
+import { Entity, mintSkuid } from '@ska-telescope/skuid';
 import { ButtonLogin, isLoggedIn } from '@ska-telescope/ska-login-page';
 import { useNavigate } from 'react-router';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { Box, Grid, Paper, Stack, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { storageObject } from '@utils/storage/store';
@@ -12,35 +14,35 @@ import {
   Spacer,
   SPACER_VERTICAL
 } from '@ska-telescope/ska-gui-components';
-import PutProposal from '@services/axios/put/putProposal/putProposal';
 import AddButton from '@/components/button/Add/Add';
 import ProposalDisplay from '@/components/alerts/proposalDisplay/ProposalDisplay';
 import Alert from '@/components/alerts/standardAlert/StandardAlert';
 import { useProposalOda } from '@/models/proposals/useProposalOda';
+import { getProposalFormDefaults } from '@/models/proposals/useProposalForm';
+import { UNKNOWN_API_ERROR } from '@/services/axios/apiResult/apiResult';
+import { ProposalType } from '@/models/proposals/proposal';
 import GetProposalList from '@/services/axios/get/getProposalList/getProposalList';
 import useAxiosAuthClient from '@/services/axios/axiosAuthClient/axiosAuthClient';
 import GetProposalAccessForUser from '@/services/axios/get/getProposalAccess/user/getProposalAccessForUser';
 import Proposal from '@/utils/types/proposal';
-import TargetObservation from '@/utils/types/targetObservation';
-import { storeProposalCopy } from '@/utils/storage/proposalData';
 import { useValidateProposal } from '@/utils/validation/validation';
 import {
+  EMPTY_STATUS,
   FOOTER_HEIGHT_PHT,
   FOOTER_SPACER,
   NAV,
   PAGE_LANDING,
   PATH,
-  PROPOSAL_STATUS,
   PROPOSAL_STATUS_OPTIONS,
-  STATUS_PARTIAL
+  PROPOSAL_TYPE
 } from '@/utils/constants';
 import ProposalAccess from '@/utils/types/proposalAccess';
 import { PROPOSAL_ACCESS_PERMISSIONS, PROPOSAL_ROLE_PI } from '@/utils/aaa/aaaUtils';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import CycleSelection from '@/components/alerts/cycleSelection/CycleSelection';
-import PostProposal from '@/services/axios/post/postProposal/postProposal';
 import { useNotify } from '@/utils/notify/useNotify';
-import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
+import { isSVPolicy, useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
+import { ObservatoryPolicy } from '@/utils/types/observatoryData';
 import { useHelp } from '@/utils/help/useHelp';
 import { useOSDAPI } from '@/services/axios/use/useOSDAPI/useOSDAPI';
 import TableSubmissions from '@/components/table/tableSubmissions/TableSubmissions';
@@ -52,15 +54,12 @@ export default function LandingPage() {
   const { notifyError, notifySuccess, notifyWarning } = useNotify();
   const { osdCycleId, setSelectedPolicyByCycleId } = useOSDAccessors();
   const validateProposal = useValidateProposal();
+  const { reset, getValues, control } = useFormContext<ProposalType>();
+  const proposal = useWatch({ control }) as ProposalType;
   const theme = useTheme();
 
-  const {
-    application,
-    updateAppContent1,
-    updateAppContent2,
-    updateAppContent4,
-    updateAppContent5
-  } = storageObject.useStore();
+  const { application, updateAppContent1, updateAppContent4, updateAppContent5 } =
+    storageObject.useStore();
 
   const [searchTerm, setSearchTerm] = React.useState('');
   const [searchType, setSearchType] = React.useState('');
@@ -68,19 +67,24 @@ export default function LandingPage() {
   const [axiosError, setAxiosError] = React.useState('');
   const [axiosViewError, setAxiosViewError] = React.useState('');
   const [openCloneDialog, setOpenCloneDialog] = React.useState(false);
-  const [openDeleteDialog, setOpenDeleteDialog] = React.useState(false);
   const [openViewDialog, setOpenViewDialog] = React.useState(false);
   const [openCycleDialog, setOpenCycleDialog] = React.useState(false);
   const [fetchList, setFetchList] = React.useState(false);
   const loggedIn = isLoggedIn();
   const setAccess = (access: ProposalAccess[]) => updateAppContent4(access);
-  const getProposal = () => application.content2 as Proposal;
   const { setHelp } = useHelp();
   useOSDAPI(setAxiosError, Boolean(loggedIn));
 
-  const setProposal = (proposal: Proposal) => updateAppContent2(proposal);
-  const { axiosClient: authClient, refreshAuthToken } = useAxiosAuthClient();
-  const { loadFromOda } = useProposalOda();
+  const { axiosClient: authClient } = useAxiosAuthClient();
+  const { loadFromOda, createInOda } = useProposalOda();
+
+  const pageMounted = React.useRef(true);
+  React.useEffect(() => {
+    pageMounted.current = true;
+    return () => {
+      pageMounted.current = false;
+    };
+  }, []);
 
   React.useEffect(() => {
     const fetchData = async () => {
@@ -118,7 +122,6 @@ export default function LandingPage() {
 
   React.useEffect(() => {
     if (loggedIn) {
-      updateAppContent2({});
       setFetchList(!fetchList);
     }
   }, []);
@@ -126,104 +129,95 @@ export default function LandingPage() {
   const getTheProposal = async (id: string) => {
     setHelp('');
     updateAppContent5({});
+    setAxiosViewError('');
 
-    const response = await loadFromOda(id);
-    if (typeof response === 'string') {
+    const response = await loadFromOda(id, () => pageMounted.current);
+    if (response === null || !pageMounted.current) return false;
+
+    const { data: values, error } = response;
+    if (!values) {
       updateAppContent1({});
-      updateAppContent2({});
-      storeProposalCopy({} as Proposal);
-      setAxiosViewError(response);
+      setAxiosViewError(error ?? UNKNOWN_API_ERROR);
       return false;
-    } else {
-      setSelectedPolicyByCycleId((response as Proposal).cycle ?? '');
-      updateAppContent1(validateProposal(response));
-      updateAppContent2(response);
-      storeProposalCopy(response);
-      return true;
     }
+    setSelectedPolicyByCycleId(values.cycle);
+    updateAppContent1(validateProposal(values));
+    return true;
   };
 
   const goToTitlePage = () => {
     navigate(NAV[0]);
   };
 
-  const viewIconClicked = async (id: string) => {
-    if (await getTheProposal(id)) {
-      setOpenViewDialog(true);
-    } else {
-      alert(t('error.iconClicked'));
+  // Set while a proposal is being opened or cloned into the form, so that another open or clone
+  // can't start until it finishes: both reset the form, and the later reset would win
+  const proposalRequestPending = React.useRef(false);
+
+  const openProposal = async (id: string, onSuccess: () => void) => {
+    if (proposalRequestPending.current) return;
+
+    proposalRequestPending.current = true;
+    try {
+      const loaded = await getTheProposal(id);
+      if (!pageMounted.current) return;
+
+      if (loaded) {
+        onSuccess();
+      } else {
+        alert(t('error.iconClicked'));
+      }
+    } finally {
+      proposalRequestPending.current = false;
     }
   };
 
-  const editIconClicked = async (id: string) => {
+  const viewIconClicked = (id: string) => openProposal(id, () => setOpenViewDialog(true));
+
+  const editIconClicked = (id: string) => {
     if (!loggedIn) return;
 
-    const response = await getTheProposal(id);
-    if (typeof response === 'string') {
-      alert(t('error.iconClicked'));
-    } else {
+    return openProposal(id, () => {
+      window.scrollTo(0, 0);
       goToTitlePage();
-    }
+    });
   };
 
-  const cloneIconClicked = async (id: string) => {
-    if (await getTheProposal(id)) {
-      setOpenCloneDialog(true);
-    } else {
-      alert(t('error.iconClicked'));
-    }
-  };
+  const cloneIconClicked = (id: string) => openProposal(id, () => setOpenCloneDialog(true));
 
-  // The clone keeps the original's target/observation/data-product links (same targets and
-  // observations carry over), but not the calculated sensitivity results attached to them - those
-  // are stale for the new proposal. Reset each link to the same "linked, not yet calculated"
-  // shape LinkingPage.tsx uses for a brand new link, rather than dropping the links entirely.
-  const resetTargetObservationResults = (targetObservation?: TargetObservation[]) =>
-    targetObservation?.map((rec) => ({
-      ...rec,
-      sensitivityResults: { id: rec.targetId, title: '', statusGUI: STATUS_PARTIAL, error: '' }
-    })) ?? [];
-
+  // The clone is made from the original, which getTheProposal loaded into the form. It keeps the
+  // original's content and links; createInOda leaves out the links' sensitivity results, which
+  // are stale for the new proposal.
   const createProposal = async () => {
-    notifyWarning(t('addProposal.warning'));
-    const originalProposal = getProposal();
+    if (proposalRequestPending.current) return;
 
-    // The person doing the cloning always becomes the sole PI of the new proposal — not the
-    // original proposal's full investigator list. Rather than guessing their identity
-    // client-side, send no investigators at all: POST /create already builds a PI record from
-    // the caller's verified auth token and appends it server-side (see
-    // ska_oso_services/pht/api/prsls.py's create_proposal), so the response is the
-    // authoritative source for who that investigator is.
-    const response = await PostProposal(
-      authClient,
-      refreshAuthToken,
-      {
-        ...originalProposal,
-        id: '',
-        title: originalProposal.title + ' ' + t('cloneProposal.suffix'),
-        cycle: osdCycleId ?? '',
-        investigators: [],
-        targetObservation: resetTargetObservationResults(originalProposal.targetObservation)
-      },
-      PROPOSAL_STATUS.DRAFT
-    );
+    proposalRequestPending.current = true;
+    try {
+      notifyWarning(t('addProposal.warning'));
+      const original = getValues();
 
-    if (response && !('error' in response)) {
-      notifySuccess(t('addProposal.success') + response.id);
-      const clonedProposal = {
-        ...originalProposal,
-        id: (response as Proposal).id,
-        title: originalProposal.title + ' ' + t('cloneProposal.suffix'),
+      // The person doing the cloning always becomes the sole PI of the new proposal — not the
+      // original proposal's full investigator list. Rather than guessing their identity
+      // client-side, send no investigators at all: POST /create already builds a PI record from
+      // the caller's verified auth token and appends it server-side (see
+      // ska_oso_services/pht/api/prsls.py's create_proposal), so the proposal it returns, which
+      // createInOda puts in the form, is the authoritative source for who that investigator is.
+      const { data: cloned, error } = await createInOda({
+        ...original,
+        prslId: mintSkuid(Entity.PRP),
+        title: original.title + ' ' + t('cloneProposal.suffix'),
         cycle: osdCycleId ?? '',
-        status: PROPOSAL_STATUS.DRAFT,
-        investigators: (response as Proposal).investigators,
-        targetObservation: resetTargetObservationResults(originalProposal.targetObservation)
-      };
-      setProposal(clonedProposal);
-      updateAppContent1(validateProposal(clonedProposal));
+        investigators: []
+      });
+
+      if (!cloned) {
+        notifyError(error ?? UNKNOWN_API_ERROR);
+        return;
+      }
+      notifySuccess(t('addProposal.success') + cloned.prslId);
+      updateAppContent1(validateProposal(cloned));
       // Create a new access entry for the PI.  Saves doing the endpoint
       const newAcc: Partial<ProposalAccess> = {
-        prslId: response.id,
+        prslId: cloned.prslId,
         role: PROPOSAL_ROLE_PI,
         permissions: PROPOSAL_ACCESS_PERMISSIONS
       };
@@ -234,26 +228,16 @@ export default function LandingPage() {
 
       updateAppContent4([...acc, newAcc]);
 
+      window.scrollTo(0, 0);
       goToTitlePage();
-    } else {
-      notifyError((response as { error: string }).error);
+    } finally {
+      proposalRequestPending.current = false;
     }
   };
 
   const cloneConfirmed = () => {
     setOpenCloneDialog(false);
     createProposal();
-  };
-
-  // TODO(T9): Full cleanup needed once everything is migrated to the form
-  const deleteConfirmed = async () => {
-    const response = await PutProposal(authClient, getProposal(), PROPOSAL_STATUS.WITHDRAWN);
-    if (response && !('error' in response)) {
-      setOpenDeleteDialog(false);
-      setFetchList(!fetchList);
-    } else {
-      setOpenDeleteDialog(false);
-    }
   };
 
   const searchableFields: (keyof Proposal)[] = ['id', 'title', 'cycle', 'investigators'];
@@ -284,13 +268,18 @@ export default function LandingPage() {
     />
   );
 
-  const cycleConfirmed = async () => {
-    if (loggedIn) {
-      navigate(PATH[1]);
-    } else {
-      setProposal(getProposal());
-      navigate(NAV[4]);
-    }
+  const cycleConfirmed = (policy: ObservatoryPolicy) => {
+    reset({
+      ...getProposalFormDefaults(),
+      prslId: mintSkuid(Entity.PRP),
+      cycle: policy.cycleInformation.cycleId,
+      proposalType: {
+        type: isSVPolicy(policy) ? PROPOSAL_TYPE.SCIENCE_VERIFICATION : null,
+        subTypes: []
+      }
+    });
+    updateAppContent1(EMPTY_STATUS);
+    navigate(PATH[1]);
   };
 
   const cycleClicked = () => (
@@ -332,19 +321,9 @@ export default function LandingPage() {
     <SearchEntry label={t('search.label')} value={searchTerm} setValue={setSearchTerm} />
   );
 
-  const deleteClicked = () => (
-    <ProposalDisplay
-      proposal={getProposal()}
-      open={openDeleteDialog}
-      onClose={() => setOpenDeleteDialog(false)}
-      onConfirm={deleteConfirmed}
-      onConfirmLabel="deleteProposal.confirm"
-    />
-  );
-
   const cloneClicked = () => (
     <ProposalDisplay
-      proposal={getProposal()}
+      proposal={proposal}
       open={openCloneDialog}
       onClose={() => setOpenCloneDialog(false)}
       onConfirm={cloneConfirmed}
@@ -354,11 +333,9 @@ export default function LandingPage() {
 
   const viewClicked = () => (
     <ProposalDisplay
-      proposal={getProposal()}
+      proposal={proposal}
       open={openViewDialog}
       onClose={() => setOpenViewDialog(false)}
-      onConfirm={deleteConfirmed}
-      onConfirmLabel=""
     />
   );
 
@@ -412,7 +389,7 @@ export default function LandingPage() {
           {!axiosViewError && loggedIn && (!filteredData || filteredData.length === 0) && (
             <Alert color={AlertColorTypes.Info} text={t('proposals.empty')} />
           )}
-          {!axiosViewError && filteredData.length > 0 && (
+          {filteredData.length > 0 && (
             <Box
               sx={{
                 pt: 5
@@ -496,7 +473,6 @@ export default function LandingPage() {
         )}
       </Grid>
       <Spacer size={FOOTER_SPACER} axis={SPACER_VERTICAL} />
-      {openDeleteDialog && deleteClicked()}
       {openCloneDialog && cloneClicked()}
       {openViewDialog && viewClicked()}
       {openCycleDialog && cycleClicked()}

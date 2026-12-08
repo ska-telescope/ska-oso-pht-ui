@@ -1,67 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import TestProposalFormProvider from '@/models/proposals/testing/TestProposalFormProvider';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { useFormContext, UseFormReturn } from 'react-hook-form';
 import { ProposalType } from '@/models/proposals/proposal';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CalibrationEntry from './CalibrationEntry';
 import { MemoryRouter } from 'react-router';
+import { newSvObservation, OBSERVING_MODE } from '@/models/proposals/observations';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
 
 // ----------------------
 // MOCKS
 // ----------------------
 
-vi.mock('@ska-telescope/ska-login-page', () => ({
-  isLoggedIn: vi.fn(() => true)
-}));
-
+// The help slider reads the store
 vi.mock('@utils/storage/store', () => ({
-  storageObject: {
-    useStore: () => ({
-      application: {
-        content2: {
-          targets: [{ id: 'T1', name: 'Target A' }],
-          targetObservation: [{ targetId: 'T1' }],
-          calibrationStrategy: [
-            {
-              observatoryDefined: true,
-              id: 'cal-1',
-              observationIdRef: 'obs-1',
-              calibrators: [
-                {
-                  targetId: '',
-                  name: 'Hercules A',
-                  calibrationIntent: 'flux',
-                  durationSeconds: 600,
-                  selectionStrategy: 'highest_elevation',
-                  relativeToScan: 'before_each_scan',
-                  notes: null
-                },
-                {
-                  targetId: '',
-                  name: 'Hercules A',
-                  calibrationIntent: 'flux',
-                  durationSeconds: 600,
-                  selectionStrategy: 'highest_elevation',
-                  relativeToScan: 'after_each_scan',
-                  notes: null
-                }
-              ],
-              notes: null
-            }
-          ],
-          observations: [
-            {
-              supplied: { type: 1, units: 1, value: 10 }
-            }
-          ]
-        }
-      },
-      updateAppContent2: vi.fn()
-    })
-  }
+  storageObject: { useStore: () => ({ application: {} }) }
 }));
 
 vi.mock('@/utils/help/useHelp', () => ({
@@ -72,9 +27,6 @@ vi.mock('@/utils/help/useHelp', () => ({
 
 vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', () => ({
   useOSDAccessors: () => ({
-    observatoryConstants: {
-      Supplied: [{ units: [{ label: 'min' }] }, { units: [{ label: 'sec' }] }]
-    },
     osdCyclePolicy: { calibrationFactoryDefined: false }
   })
 }));
@@ -103,12 +55,52 @@ const keepForm = (form: UseFormReturn<ProposalType>) => {
   formProbe = form;
 };
 
+const proposal = {
+  targets: [{ id: 'T1', name: 'Target A' }],
+  targetObservation: [{ targetId: 'T1', observationId: 'obs-1' }],
+  calibrationStrategy: [
+    {
+      observatoryDefined: true,
+      id: 'cal-1',
+      observationIdRef: 'obs-1',
+      calibrators: [
+        {
+          targetId: '',
+          name: 'Hercules A',
+          calibrationIntent: 'flux',
+          durationSeconds: 600,
+          selectionStrategy: 'highest_elevation',
+          relativeToScan: 'before_each_scan',
+          notes: null
+        },
+        {
+          targetId: '',
+          name: 'Hercules A',
+          calibrationIntent: 'flux',
+          durationSeconds: 600,
+          selectionStrategy: 'highest_elevation',
+          relativeToScan: 'after_each_scan',
+          notes: null
+        }
+      ],
+      notes: null
+    }
+  ],
+  observations: [
+    {
+      ...newSvObservation(OBSERVING_MODE.CONTINUUM, 15),
+      id: 'obs-1',
+      integrationTime: { value: 30, unit: 'min' as const }
+    }
+  ]
+} as Partial<ProposalType>;
+
 const theme = createTheme();
 const tree = (component: React.ReactElement | null) => (
   <MemoryRouter>
     <ThemeA11yProvider>
       <ThemeProvider theme={theme}>
-        <TestProposalFormProvider>
+        <TestProposalFormProvider values={proposal}>
           <FormProbe onForm={keepForm} />
           {component}
         </TestProposalFormProvider>
@@ -132,6 +124,14 @@ describe('CalibrationEntry', () => {
     wrapper(<CalibrationEntry />);
 
     expect(screen.getByText('calibrator.desc')).toBeInTheDocument();
+  });
+
+  it("shows the linked observation's integration time", () => {
+    wrapper(<CalibrationEntry />);
+
+    const integrationTime = screen.getByTestId('integrationTime');
+    expect(within(integrationTime).getByRole('textbox')).toHaveValue('30');
+    expect(integrationTime).toHaveTextContent('min');
   });
 
   it('writes the comment to the calibration in the form, keeping its calibrators', () => {

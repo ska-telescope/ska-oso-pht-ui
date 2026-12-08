@@ -5,9 +5,7 @@ import TableSubmissions from './TableSubmissions';
 // --- Mocks ---
 vi.mock('@utils/storage/store', () => ({
   storageObject: {
-    useStore: () => ({
-      application: { content2: { id: 'proposal-1', name: 'Test Proposal' } }
-    })
+    useStore: () => ({ application: {} })
   }
 }));
 
@@ -32,7 +30,7 @@ describe('TableSubmissions', () => {
       { id: 2, name: 'Product B' }
     ];
 
-    render(<TableSubmissions data={mockData} updateFunction={vi.fn()} deleteFunction={vi.fn()} />);
+    render(<TableSubmissions data={mockData} updateFunction={vi.fn()} />);
 
     const rows = screen.getAllByText(/^Row for/);
     expect(rows).toHaveLength(2);

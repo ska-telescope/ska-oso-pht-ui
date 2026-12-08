@@ -6,7 +6,7 @@ import GetProposalReviewList from '@services/axios/get/getProposalReviewList/get
 import getPanelDecisionList from '@services/axios/get/getPanelDecisionList/getPanelDecisionList';
 import getProposalsReviewable from '@/services/axios/get/getProposalsReviewable/getProposalsReviewable';
 import Proposal from '@/utils/types/proposal';
-import { FEASIBLE_NO, FOOTER_SPACER, PROPOSAL_STATUS, REVIEW_TYPE } from '@/utils/constants';
+import { FOOTER_SPACER, PROPOSAL_STATUS } from '@/utils/constants';
 import { BANNER_PMT_SPACER } from '@/utils/constants';
 import PageBannerPMT from '@/components/layout/pageBannerPMT/PageBannerPMT';
 import TableReviewDecision from '@/components/table/tableReviewDecision/TableReviewDecision';
@@ -19,6 +19,11 @@ import { getUserId } from '@/utils/aaa/aaaUtils';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import PutPanelDecision from '@/services/axios/put/putPanelDecision/putPanelDecision';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
+import { rankProposals } from '@/utils/rankProposals/rankProposals';
+import { ProposalDecisionType } from '@/utils/types/proposalDecision';
+
+// How long to wait before each retry of a refresh of the decisions that fails
+const REFRESH_RETRY_DELAYS_MS = [1000, 2000, 4000];
 
 export default function ReviewDecisionListPage() {
   const { t } = useScopedTranslation();
@@ -69,18 +74,41 @@ export default function ReviewDecisionListPage() {
     if ('error' in response) {
       notifyError(response.error, AlertColorTypes.Error);
     } else {
-      fetchReviewDecisionData();
       notifySuccess(t('addReview.success'), AlertColorTypes.Success);
     }
+    // Refreshed even when the save failed, so the table shows what was actually saved. Until this
+    // refresh, or a newer one, is shown the decisions the row has may not include this save, so
+    // the row is told which refresh to wait for.
+    return fetchReviewDecisionData();
   };
 
-  const fetchReviewDecisionData = async () => {
-    const response = await getPanelDecisionList(authClient, osdCycleId);
-    if (typeof response === 'string') {
-      notifyError(response);
-    } else {
-      setReviewDecisions(response);
-    }
+  // Refreshes can finish out of order, and an older one would bring back decisions since replaced,
+  // so only the latest is shown. refreshShown is the number of the refresh shown: one that fails
+  // shows nothing, so a row waiting for it keeps waiting, with Submit blocked, until one succeeds.
+  // A failed refresh is therefore tried again a few times, unless a newer one has started, so
+  // the row isn't left waiting for the user to change something.
+  const refreshCountRef = React.useRef(0);
+  const [refreshShown, setRefreshShown] = React.useState(0);
+  const fetchReviewDecisionData = (): number => {
+    refreshCountRef.current += 1;
+    const refresh = refreshCountRef.current;
+    const isLatest = () => refresh === refreshCountRef.current;
+    const show = async (retryDelays: number[]): Promise<void> => {
+      const response = await getPanelDecisionList(authClient, osdCycleId);
+      if (!isLatest()) return;
+      if (typeof response !== 'string') {
+        setReviewDecisions(response);
+        setRefreshShown(refresh);
+      } else if (retryDelays.length === 0) {
+        notifyError(response);
+      } else {
+        const [delay, ...laterDelays] = retryDelays;
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        if (isLatest()) await show(laterDelays);
+      }
+    };
+    show(REFRESH_RETRY_DELAYS_MS);
+    return refresh;
   };
 
   React.useEffect(() => {
@@ -113,7 +141,7 @@ export default function ReviewDecisionListPage() {
     fetchReviewDecisionData();
   }, [reset]);
 
-  const mergedData = React.useMemo(() => {
+  const mergedData = React.useMemo((): ProposalDecisionType[] => {
     if (
       !Array.isArray(proposals) ||
       proposals.length === 0 ||
@@ -137,57 +165,20 @@ export default function ReviewDecisionListPage() {
     });
   }, [proposals, proposalReviews, reviewDecisions]);
 
-  const rankMap = React.useMemo(() => {
-    const rankMap = [...mergedData]
-      .map((item) => {
-        const filtered = item.reviews?.filter(
-          (r) =>
-            r.reviewType.kind === REVIEW_TYPE.SCIENCE &&
-            (r.reviewType as ScienceReview).excludedFromDecision !== true
-        );
-        const avg = filtered?.length
-          ? filtered.reduce(
-              (sum, r) =>
-                r.reviewType.kind === REVIEW_TYPE.SCIENCE && 'rank' in r.reviewType
-                  ? sum + (r.reviewType as ScienceReview).rank
-                  : sum,
-              0
-            ) / filtered.length
-          : 0;
-        const abandon = item.reviews?.some(
-          (r) =>
-            r.reviewType.kind === REVIEW_TYPE.TECHNICAL &&
-            'isFeasible' in r.reviewType &&
-            r.reviewType.isFeasible === FEASIBLE_NO
-        );
-        return { id: item.id, avg: abandon ? 0 : avg };
-      })
-      .sort((a, b) => b.avg - a.avg)
-      .map((item, index) => ({ ...item, rank: index + 1 }))
-      .reduce(
-        (acc, item) => {
-          acc[Number(item.id)] = item.rank;
-          return acc;
-        },
-        {} as Record<number, number>
-      );
-    return rankMap;
-  }, [mergedData]);
+  const rankedData = React.useMemo(
+    () => rankProposals(mergedData).sort((a, b) => b.score - a.score),
+    [mergedData]
+  );
 
   const filteredData = React.useMemo(() => {
-    return mergedData
-      .filter((item) => {
-        const fieldsToSearch = [item.id, item.title];
-        return fieldsToSearch.some(
-          (field) =>
-            typeof field === 'string' && field.toLowerCase().includes(searchTerm.toLowerCase())
-        );
-      })
-      .map((item) => ({
-        ...item,
-        rank: rankMap[Number(item.id)]
-      }));
-  }, [mergedData, rankMap, searchTerm]);
+    return rankedData.filter((item) => {
+      const fieldsToSearch = [item.id, item.title];
+      return fieldsToSearch.some(
+        (field) =>
+          typeof field === 'string' && field.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    });
+  }, [rankedData, searchTerm]);
 
   const searchEntryField = () => (
     <SearchEntry label={t('search.label')} value={searchTerm} setValue={setSearchTerm} />
@@ -243,6 +234,7 @@ export default function ReviewDecisionListPage() {
                 data={filteredData}
                 excludeFunction={handleExcludeAction}
                 updateFunction={updateDecisionAction}
+                refreshShown={refreshShown}
               />
             )}
           </div>

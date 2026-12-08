@@ -3,23 +3,18 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { StoreProvider } from '@utils/storage/store';
 import TitleEntry from './TitleEntry';
-import { PROPOSAL_TYPE } from '@/utils/constants';
+import { PROPOSAL_SUBTYPE, PROPOSAL_TYPE } from '@/utils/constants';
 import { FormProvider, useForm } from 'react-hook-form';
 import { ProposalType, getProposalResolver } from '@/models/proposals/proposal';
-import phtTranslations from '../../../../public/locales/en/pht.json';
+import phtTranslations from '@/locales/en/pht.json';
 
 vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', () => ({
   useOSDAccessors: () => ({ isSV: false })
 }));
 
-// A single store object, so TitleEntry's effect on application.content2 doesn't re-run every render
 const mockStore = vi.hoisted(() => ({
-  application: {
-    content1: [],
-    content2: { title: 'A title', proposalType: undefined, proposalSubType: [] }
-  },
-  updateAppContent1: () => {},
-  updateAppContent2: vi.fn()
+  application: { content1: [] },
+  updateAppContent1: () => {}
 }));
 
 vi.mock('@utils/storage/store', () => ({
@@ -37,7 +32,7 @@ const wrapper = (
   component: React.ReactElement,
   {
     validate = false,
-    proposalType
+    proposalType = { type: null, subTypes: [] }
   }: { validate?: boolean; proposalType?: ProposalType['proposalType'] } = {}
 ) => {
   const FormWrapper = () => {
@@ -50,8 +45,11 @@ const wrapper = (
       <StoreProvider>
         <FormProvider {...methods}>
           {component}
-          <output aria-label="formTitle">{methods.watch('title')}</output>
-          <output aria-label="formProposalType">{methods.watch('proposalType')}</output>
+          <output data-testid="formTitle">{methods.watch('title')}</output>
+          <output data-testid="formProposalType">{methods.watch('proposalType.type')}</output>
+          <output data-testid="formSubTypes">
+            {methods.watch('proposalType.subTypes').join(',')}
+          </output>
         </FormProvider>
       </StoreProvider>
     );
@@ -74,7 +72,6 @@ describe('<TitleEntry />', () => {
     ).not.toBeInTheDocument();
   });
 
-  // The form's values reach the store through useCopySlicesToStore, not the page
   test('puts title changes in the form', () => {
     wrapper(<TitleEntry page={0} />);
     const titleInput = screen.getByRole('textbox', { name: 'title.label' });
@@ -82,8 +79,7 @@ describe('<TitleEntry />', () => {
     expect(titleInput.tagName).toBe('INPUT');
     fireEvent.change(titleInput, { target: { value: 'Updated title' } });
 
-    expect(screen.getByRole('status', { name: 'formTitle' })).toHaveTextContent('Updated title');
-    expect(mockStore.updateAppContent2).not.toHaveBeenCalled();
+    expect(screen.getByTestId('formTitle')).toHaveTextContent('Updated title');
   });
 
   test('puts a selected type in the form', async () => {
@@ -95,18 +91,16 @@ describe('<TitleEntry />', () => {
         screen.getByRole('status', { name: 'formProposalType', hidden: true })
       ).toHaveTextContent(PROPOSAL_TYPE.KEY_SCIENCE)
     );
-    expect(mockStore.updateAppContent2).not.toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: 'confirmBtn.label' })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('dialogConfirmationButton')).not.toBeInTheDocument();
   });
 
   test('only changes the form type and clears subtypes after confirmation', async () => {
     const { container } = wrapper(<TitleEntry page={0} />, {
-      proposalType: PROPOSAL_TYPE.STANDARD
+      proposalType: { type: PROPOSAL_TYPE.STANDARD, subTypes: [PROPOSAL_SUBTYPE.JOINT] }
     });
     fireEvent.click(container.querySelector(`#ProposalType-${PROPOSAL_TYPE.KEY_SCIENCE}`)!);
-    expect(
-      screen.getByRole('status', { name: 'formProposalType', hidden: true })
-    ).toHaveTextContent(PROPOSAL_TYPE.STANDARD);
+    expect(screen.getByTestId('formProposalType')).toHaveTextContent(PROPOSAL_TYPE.STANDARD);
+    expect(screen.getByTestId('formSubTypes')).toHaveTextContent(PROPOSAL_SUBTYPE.JOINT);
 
     fireEvent.click(screen.getByRole('button', { name: 'confirmBtn.label' }));
     await waitFor(() =>
@@ -114,25 +108,30 @@ describe('<TitleEntry />', () => {
         screen.getByRole('status', { name: 'formProposalType', hidden: true })
       ).toHaveTextContent(PROPOSAL_TYPE.KEY_SCIENCE)
     );
-    // The sub-types are not in the form yet, so the page clears them in the store itself
-    expect(mockStore.updateAppContent2).toHaveBeenCalledWith(
-      expect.objectContaining({ proposalSubType: [] })
-    );
+    expect(screen.getByTestId('formSubTypes')).toBeEmptyDOMElement();
+  });
+
+  test('picks and unpicks a sub-type in the form', () => {
+    const { container } = wrapper(<TitleEntry page={0} />, {
+      proposalType: { type: PROPOSAL_TYPE.STANDARD, subTypes: [] }
+    });
+    const joint = container.querySelector(`#proposalAttribute-${PROPOSAL_SUBTYPE.JOINT}`)!;
+
+    fireEvent.click(joint);
+    expect(screen.getByTestId('formSubTypes')).toHaveTextContent(PROPOSAL_SUBTYPE.JOINT);
+
+    fireEvent.click(joint);
+    expect(screen.getByTestId('formSubTypes')).toBeEmptyDOMElement();
   });
 
   test('keeps the selected form type when a change is cancelled', () => {
     const { container } = wrapper(<TitleEntry page={0} />, {
-      proposalType: PROPOSAL_TYPE.STANDARD
+      proposalType: { type: PROPOSAL_TYPE.STANDARD, subTypes: [] }
     });
     fireEvent.click(container.querySelector(`#ProposalType-${PROPOSAL_TYPE.KEY_SCIENCE}`)!);
     fireEvent.click(screen.getByRole('button', { name: 'cancelBtn.label' }));
 
-    expect(
-      screen.getByRole('status', { name: 'formProposalType', hidden: true })
-    ).toHaveTextContent(PROPOSAL_TYPE.STANDARD);
-    expect(mockStore.updateAppContent2).not.toHaveBeenCalledWith(
-      expect.objectContaining({ proposalType: PROPOSAL_TYPE.KEY_SCIENCE })
-    );
+    expect(screen.getByTestId('formProposalType')).toHaveTextContent(PROPOSAL_TYPE.STANDARD);
   });
 });
 

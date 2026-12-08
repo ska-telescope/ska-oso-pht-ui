@@ -40,7 +40,7 @@ export default function SaveButton({
           if (prev <= 1) {
             const currentAction = actionRef.current;
             if (typeof currentAction === 'function') {
-              currentAction(); // trigger auto-save
+              currentAction(true); // trigger auto-save; `true` = isAutoSave, so callers can skip the success toast
               setWarn(true); // switch to warning color
               warnTimeoutId = setTimeout(() => setWarn(false), 600); // revert after 600ms
             }

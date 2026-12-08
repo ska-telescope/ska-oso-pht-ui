@@ -5,20 +5,25 @@ import { storageObject, StoreProvider } from '@utils/storage/store';
 import TargetPage from './TargetPage';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
 import completeMockStore from '@/utils/MockStore';
+import TestProposalFormProvider from '@/models/proposals/testing/TestProposalFormProvider';
+import { ProposalType } from '@/models/proposals/proposal';
 import {
   PAGE_CALIBRATION,
   PAGE_DATA_PRODUCTS,
   PAGE_LINKING,
   PAGE_TARGET,
   PAGE_TITLE_ADD,
+  PROPOSAL_TYPE,
   STATUS_ERROR,
-  STATUS_PARTIAL
+  STATUS_INITIAL
 } from '@/utils/constants';
 
-const wrapper = (component: React.ReactElement) => {
+const wrapper = (component: React.ReactElement, proposal?: Partial<ProposalType>) => {
   return render(
     <StoreProvider>
-      <ThemeA11yProvider>{component}</ThemeA11yProvider>
+      <TestProposalFormProvider values={proposal}>
+        <ThemeA11yProvider>{component}</ThemeA11yProvider>
+      </TestProposalFormProvider>
     </StoreProvider>
   );
 };
@@ -53,18 +58,17 @@ describe('<TargetPage />>', () => {
       application: {
         ...completeMockStore.application,
         // Statuses left over from when the proposal still had a target
-        content1: Array(10).fill(STATUS_PARTIAL),
-        content2: {
-          ...completeMockStore.application.content2,
-          targets: [],
-          targetObservation: [],
-          calibrationStrategy: []
-        }
+        content1: Array(10).fill(STATUS_INITIAL)
       },
       updateAppContent1
     } as any);
 
-    wrapper(<TargetPage />);
+    wrapper(<TargetPage />, {
+      proposalType: { type: PROPOSAL_TYPE.SCIENCE_VERIFICATION, subTypes: [] },
+      targets: [],
+      targetObservation: [],
+      calibrationStrategy: []
+    });
 
     const statuses = updateAppContent1.mock.calls.at(-1)?.[0];
     expect(statuses[PAGE_TARGET]).toBe(STATUS_ERROR);
@@ -72,6 +76,6 @@ describe('<TargetPage />>', () => {
     expect(statuses[PAGE_LINKING]).toBe(STATUS_ERROR);
     expect(statuses[PAGE_CALIBRATION]).toBe(STATUS_ERROR);
     // Pages that don't depend on the target are left as they were
-    expect(statuses[PAGE_TITLE_ADD]).toBe(STATUS_PARTIAL);
+    expect(statuses[PAGE_TITLE_ADD]).toBe(STATUS_INITIAL);
   });
 });

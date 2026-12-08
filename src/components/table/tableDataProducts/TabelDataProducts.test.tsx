@@ -6,7 +6,7 @@ import TableDataProducts from './TableDataProducts';
 vi.mock('@utils/storage/store', () => ({
   storageObject: {
     useStore: () => ({
-      application: { content2: { id: 'proposal-1', name: 'Test Proposal' } }
+      application: {}
     })
   }
 }));
@@ -32,7 +32,14 @@ describe('TableDataProducts', () => {
       { id: 2, name: 'Product B' }
     ];
 
-    render(<TableDataProducts data={mockData} updateFunction={vi.fn()} deleteFunction={vi.fn()} />);
+    render(
+      <TableDataProducts
+        data={mockData}
+        observations={[]}
+        updateFunction={vi.fn()}
+        deleteFunction={vi.fn()}
+      />
+    );
 
     const rows = screen.getAllByText(/^Row for/);
     expect(rows).toHaveLength(2);
@@ -43,13 +50,13 @@ describe('TableDataProducts', () => {
   it('renders inside TableContainer', () => {
     const mockData = [{ id: 1, name: 'Product A' }];
 
-    render(<TableDataProducts data={mockData} updateFunction={vi.fn()} />);
+    render(<TableDataProducts data={mockData} observations={[]} updateFunction={vi.fn()} />);
 
     expect(screen.getByRole('region', { name: 'table container' })).toBeInTheDocument();
   });
 
   it('handles empty data gracefully', () => {
-    render(<TableDataProducts data={[]} updateFunction={vi.fn()} />);
-    expect(screen.queryByText(/^Row for/)).toBeNull();
+    render(<TableDataProducts data={[]} observations={[]} updateFunction={vi.fn()} />);
+    expect(screen.queryByTestId('row')).toBeNull();
   });
 });

@@ -2,29 +2,32 @@ import { afterEach, describe, test, expect, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { storageObject, StoreProvider } from '@utils/storage/store';
-import LinkingPage, { isNonGaussianSensitivityCase } from './LinkingPage';
+import LinkingPage from './LinkingPage';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
 import { FormProvider, useForm, useFormContext, UseFormReturn } from 'react-hook-form';
 import { ProposalType } from '@/models/proposals/proposal';
 import TestProposalFormProvider from '@/models/proposals/testing/TestProposalFormProvider';
 import completeMockStore from '@/utils/MockStore';
-import { DEFAULT_CONTINUUM_OBSERVATION_LOW, PROPOSAL_TYPE, STATUS_OK } from '@/utils/constants';
-import getSensCalc from '@services/axios/get/getSensitivityCalculator/sensitivityCalculator/getSensitivityCalculatorAPIData.ts';
+import { PROPOSAL_TYPE, SENSITIVITY_STATE, STATUS_ERROR } from '@/utils/constants';
 import GetCalibratorList from '@services/axios/get/getCalibratorList/getCalibratorList';
+import SensCalcModalMultiple from '@/components/alerts/sensCalcModal/multiple/SensCalcModalMultiple';
+import { getProposalFormDefaults } from '@/models/proposals/useProposalForm';
+import { newSvObservation, OBSERVING_MODE } from '@/models/proposals/observations';
+import { DATA_PRODUCT_KIND, newDataProduct } from '@/models/proposals/dataProducts';
 
 vi.mock('@ska-telescope/ska-login-page', () => ({ isLoggedIn: () => true }));
-vi.mock(
-  '@services/axios/get/getSensitivityCalculator/sensitivityCalculator/getSensitivityCalculatorAPIData.ts',
-  () => ({ default: vi.fn(async () => ({ statusGUI: STATUS_OK, error: '' })) })
-);
 vi.mock('@services/axios/get/getCalibratorList/getCalibratorList', () => ({
   default: vi.fn(async () => [])
+}));
+// The results dialog, to see what the page passes it
+vi.mock('@/components/alerts/sensCalcModal/multiple/SensCalcModalMultiple', () => ({
+  default: vi.fn(() => null)
 }));
 
 const wrapper = (component: React.ReactElement) => {
   const FormWrapper = () => {
     const methods = useForm<ProposalType>({
-      defaultValues: { title: '', proposalType: null }
+      defaultValues: getProposalFormDefaults()
     });
     return (
       <StoreProvider>
@@ -54,12 +57,6 @@ describe('<LinkingPage />', () => {
   test('renders correctly with default values', () => {
     wrapper(<LinkingPage />);
   });
-
-  test('treats Briggs robust=2 as non-Gaussian while leaving uniform alone', () => {
-    expect(isNonGaussianSensitivityCase({ subarray: 'AA4', weighting: 2, robust: 2 })).toBe(true);
-    expect(isNonGaussianSensitivityCase({ subarray: 'AA4', weighting: 1, robust: 2 })).toBe(false);
-    expect(isNonGaussianSensitivityCase({ subarray: 'AA4', weighting: 0, robust: 0 })).toBe(true);
-  });
 });
 
 // Exposes the global form, which holds the targets, links and calibration
@@ -72,19 +69,28 @@ const keepForm = (form: UseFormReturn<ProposalType>) => {
   formProbe = form;
 };
 
-const linkingProposal = {
-  id: 'prsl-1',
-  proposalType: PROPOSAL_TYPE.STANDARD,
-  observations: [{ ...DEFAULT_CONTINUUM_OBSERVATION_LOW, id: 'obs-1' }],
-  dataProductSDP: [{ id: 'sdp-1', observationId: 'obs-1', data: {} }],
-  targets: [{ id: 't1', name: 'M2', kind: 0, raStr: '21:33:27.020', decStr: '-00:49:23.700' }],
+const linkingProposal: Partial<ProposalType> = {
+  prslId: 'prp-1',
+  proposalType: { type: PROPOSAL_TYPE.STANDARD, subTypes: [] },
+  observations: [{ ...newSvObservation(OBSERVING_MODE.CONTINUUM, 15), id: 'obs-1' }],
+  dataProducts: [{ ...newDataProduct(DATA_PRODUCT_KIND.CONTINUUM_IMAGE, 'obs-1'), id: 'sdp-1' }],
+  targets: [
+    {
+      id: 't1',
+      name: 'M2',
+      kind: 0,
+      velocityDefinition: 'RADIO',
+      raStr: '21:33:27.020',
+      decStr: '-00:49:23.700'
+    }
+  ],
   targetObservation: [],
   calibrationStrategy: []
 };
 
 const linkingTree = (page: React.ReactElement | null) => (
   <StoreProvider>
-    <TestProposalFormProvider>
+    <TestProposalFormProvider values={linkingProposal}>
       <FormProbe onForm={keepForm} />
       <ThemeA11yProvider>{page}</ThemeA11yProvider>
     </TestProposalFormProvider>
@@ -94,7 +100,7 @@ const linkingTree = (page: React.ReactElement | null) => (
 const renderLinking = () => {
   vi.spyOn(storageObject, 'useStore').mockReturnValue({
     ...completeMockStore,
-    application: { ...completeMockStore.application, content1: [], content2: linkingProposal }
+    application: { ...completeMockStore.application, content1: [] }
   } as unknown as ReturnType<typeof storageObject.useStore>);
   return render(linkingTree(<LinkingPage />));
 };
@@ -130,7 +136,9 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
       expect.objectContaining({
         targetId: 't1',
         observationId: 'obs-1',
-        dataProductsSDPId: 'sdp-1'
+        dataProductsSDPId: 'sdp-1',
+        // The page doesn't calculate the link: the sensitivity service does
+        sensitivity: { state: SENSITIVITY_STATE.CALCULATING }
       })
     ]);
     expect(formProbe.getValues('calibrationStrategy')[0]).toEqual(
@@ -144,80 +152,6 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
       expect(formProbe.getValues('targetObservation')).toEqual([]);
     });
     expect(formProbe.getValues('calibrationStrategy')).toEqual([]);
-  });
-
-  test('requests the sensitivity of a new link once while the page re-renders', async () => {
-    vi.mocked(getSensCalc).mockClear();
-    let resolveSensCalc: (value: Awaited<ReturnType<typeof getSensCalc>>) => void = () => {};
-    vi.mocked(getSensCalc).mockImplementationOnce(
-      () => new Promise((resolve) => (resolveSensCalc = resolve))
-    );
-    renderLinking();
-
-    await selectObservationAndTickTarget();
-    await waitFor(() => expect(getSensCalc).toHaveBeenCalledTimes(1));
-
-    // Another change to the watched slices re-runs the effect while the request is pending
-    act(() =>
-      formProbe.setValue(
-        'calibrationStrategy',
-        formProbe.getValues('calibrationStrategy').map((c) => ({ ...c, notes: 'edited' }))
-      )
-    );
-    expect(getSensCalc).toHaveBeenCalledTimes(1);
-
-    await act(async () => resolveSensCalc({ statusGUI: STATUS_OK, error: '' }));
-    await waitFor(() => {
-      expect(formProbe.getValues('targetObservation')[0].sensitivityResults?.statusGUI).toBe(
-        STATUS_OK
-      );
-    });
-    expect(getSensCalc).toHaveBeenCalledTimes(1);
-  });
-
-  test('keeps a link made while the calibrators of a new link are being looked up', async () => {
-    vi.mocked(getSensCalc).mockClear();
-    vi.mocked(GetCalibratorList).mockClear();
-    let resolveSensCalc: (value: Awaited<ReturnType<typeof getSensCalc>>) => void = () => {};
-    vi.mocked(getSensCalc).mockImplementationOnce(
-      () => new Promise((resolve) => (resolveSensCalc = resolve))
-    );
-    renderLinking();
-
-    await selectObservationAndTickTarget();
-    await waitFor(() => expect(getSensCalc).toHaveBeenCalledTimes(1));
-
-    // The calibrator lookup that follows the sensitivity result is held until released below
-    let resolveCalibrators: (
-      value: Awaited<ReturnType<typeof GetCalibratorList>>
-    ) => void = () => {};
-    vi.mocked(GetCalibratorList).mockImplementationOnce(
-      () => new Promise((resolve) => (resolveCalibrators = resolve))
-    );
-    await act(async () => resolveSensCalc({ statusGUI: STATUS_OK, error: '' }));
-    await waitFor(() => expect(GetCalibratorList).toHaveBeenCalledTimes(2));
-
-    // Another link is made while that lookup is pending
-    const otherLink = { observationId: 'obs-2', targetId: 't2', dataProductsSDPId: 'sdp-2' };
-    act(() =>
-      formProbe.setValue('targetObservation', [
-        ...formProbe.getValues('targetObservation'),
-        otherLink
-      ])
-    );
-
-    await act(async () => resolveCalibrators([]));
-    await waitFor(() => {
-      expect(formProbe.getValues('targetObservation')).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({
-            targetId: 't1',
-            sensitivityResults: expect.objectContaining({ statusGUI: STATUS_OK })
-          }),
-          expect.objectContaining(otherLink)
-        ])
-      );
-    });
   });
 
   test('leaves the calibration of other observations alone when linking and unlinking', async () => {
@@ -269,8 +203,9 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
     vi.mocked(GetCalibratorList).mockClear();
     vi.mocked(GetCalibratorList).mockResolvedValueOnce(calibratorsForM3 as never);
 
-    // Unlinking M2 leaves M3 linked, so the calibrators are chosen for M3
-    fireEvent.click(await targetTickBox());
+    // Unlinking M2 (the first target) leaves M3 linked, so the calibrators are chosen for M3
+    const [m2TickBox] = await screen.findAllByTestId('linkedTickBox');
+    fireEvent.click(within(m2TickBox).getByRole('checkbox'));
     await waitFor(() => {
       expect(formProbe.getValues('calibrationStrategy')).toEqual([
         expect.objectContaining({
@@ -313,7 +248,8 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
     vi.mocked(GetCalibratorList).mockImplementationOnce(
       () => new Promise((resolve) => (resolveCalibrators = resolve))
     );
-    fireEvent.click(await targetTickBox());
+    const [m2TickBox] = await screen.findAllByTestId('linkedTickBox');
+    fireEvent.click(within(m2TickBox).getByRole('checkbox'));
     await waitFor(() => expect(formProbe.getValues('targetObservation')).toEqual([secondLink]));
 
     // The notes are edited while the lookup runs
@@ -345,5 +281,34 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
     fireEvent.click(within(observationRows[1]).getAllByRole('gridcell')[0]);
     expect(await targetTickBox()).toBeChecked();
     expect(formProbe.getValues('targetObservation')).toHaveLength(1);
+  });
+
+  test("opens the results of the selected data product's links with their level and error", async () => {
+    renderLinking();
+    await selectObservationAndTickTarget();
+    await waitFor(() => expect(formProbe.getValues('targetObservation')).toHaveLength(1));
+    const [link] = formProbe.getValues('targetObservation');
+    act(() =>
+      formProbe.setValue('targetObservation', [
+        { ...link, sensitivity: { state: SENSITIVITY_STATE.FAILED, error: 'calculator error' } }
+      ])
+    );
+
+    fireEvent.click(
+      within(screen.getByTestId('observationDetails')).getByRole('button', {
+        name: 'sensCalc.' + STATUS_ERROR
+      })
+    );
+
+    await waitFor(() =>
+      expect(SensCalcModalMultiple).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          observation: expect.objectContaining({ id: 'obs-1' }),
+          level: STATUS_ERROR,
+          levelError: 'calculator error'
+        }),
+        undefined
+      )
+    );
   });
 });

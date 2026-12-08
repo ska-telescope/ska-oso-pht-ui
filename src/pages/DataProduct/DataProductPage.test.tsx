@@ -4,13 +4,30 @@ import '@testing-library/jest-dom';
 import { storageObject, StoreProvider } from '@utils/storage/store';
 import DataProductPage from './DataProductPage';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
-import { DEFAULT_CONTINUUM_OBSERVATION_LOW, PROPOSAL_TYPE } from '@/utils/constants';
+import {
+  PAGE_DATA_PRODUCTS,
+  PROPOSAL_TYPE,
+  STATUS_ERROR,
+  STATUS_INITIAL,
+  STATUS_OK
+} from '@/utils/constants';
 import completeMockStore from '@/utils/MockStore';
+import TestProposalFormProvider from '@/models/proposals/testing/TestProposalFormProvider';
+import { ProposalType } from '@/models/proposals/proposal';
+import { DATA_PRODUCT_KIND, newDataProduct } from '@/models/proposals/dataProducts';
+import { newSvObservation, OBSERVING_MODE } from '@/models/proposals/observations';
 
-const wrapper = (component: React.ReactElement) => {
+const continuumObservation = () => ({
+  ...newSvObservation(OBSERVING_MODE.CONTINUUM, 15),
+  id: 'obs-1'
+});
+
+const wrapper = (component: React.ReactElement, values?: Partial<ProposalType>) => {
   return render(
     <StoreProvider>
-      <ThemeA11yProvider>{component}</ThemeA11yProvider>
+      <ThemeA11yProvider>
+        <TestProposalFormProvider values={values}>{component}</TestProposalFormProvider>
+      </ThemeA11yProvider>
     </StoreProvider>
   );
 };
@@ -25,20 +42,22 @@ vi.mock('react-router', () => ({ useNavigate: () => vi.fn() }));
 vi.mock('../../components/layout/Shell/Shell', () => ({
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>
 }));
-vi.mock('../entry/DataProduct/DataProduct', () => ({
-  default: () => <div>dataProductEntryStub</div>
+vi.mock('./DataProductInPlace', () => ({
+  default: () => <div data-testid="dataProductInPlaceStub" />
 }));
 
-const renderWithProposal = (proposal: object) => {
+const renderWithProposal = (
+  values: Partial<ProposalType>,
+  statuses = Array(PAGE_DATA_PRODUCTS + 1).fill(STATUS_INITIAL)
+) => {
   vi.spyOn(storageObject, 'useStore').mockReturnValue({
     ...completeMockStore,
     application: {
       ...completeMockStore.application,
-      content1: [],
-      content2: { id: 'prsl-1', targets: [], targetObservation: [], ...proposal }
+      content1: statuses
     }
   } as any);
-  wrapper(<DataProductPage />);
+  wrapper(<DataProductPage />, { prslId: 'prp-1', ...values });
 };
 
 describe('<DataProductPage />', () => {
@@ -52,23 +71,66 @@ describe('<DataProductPage />', () => {
 
   test('shows the data product when there is no target yet', () => {
     renderWithProposal({
-      proposalType: PROPOSAL_TYPE.SCIENCE_VERIFICATION,
-      observations: [{ ...DEFAULT_CONTINUUM_OBSERVATION_LOW, id: 'obs-1' }],
-      dataProductSDP: [{ id: 'sdp-1', observationId: 'obs-1', data: {} }]
+      proposalType: { type: PROPOSAL_TYPE.SCIENCE_VERIFICATION, subTypes: [] },
+      observations: [continuumObservation()],
+      dataProducts: [{ ...newDataProduct(DATA_PRODUCT_KIND.CONTINUUM_IMAGE, 'obs-1'), id: 'sdp-1' }]
     });
 
-    expect(screen.getByText('dataProductEntryStub')).toBeInTheDocument();
-    expect(screen.queryByText('error.noObservations')).not.toBeInTheDocument();
+    expect(screen.getByTestId('dataProductInPlaceStub')).toBeInTheDocument();
+    expect(screen.queryByTestId('noObservationsNotification')).not.toBeInTheDocument();
   });
 
   test('shows the same no-observation message for every proposal type', () => {
     renderWithProposal({
-      proposalType: PROPOSAL_TYPE.SCIENCE_VERIFICATION,
+      proposalType: { type: PROPOSAL_TYPE.SCIENCE_VERIFICATION, subTypes: [] },
       observations: [],
-      dataProductSDP: []
+      dataProducts: []
     });
 
-    expect(screen.queryByText('dataProductEntryStub')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('dataProductInPlaceStub')).not.toBeInTheDocument();
     expect(screen.getByText('error.noObservations')).toBeInTheDocument();
+  });
+
+  // The status of the Data Products page the page last wrote
+  const pageStatus = () =>
+    vi.mocked(completeMockStore.updateAppContent1).mock.calls.at(-1)?.[0][PAGE_DATA_PRODUCTS];
+
+  test.each([
+    [
+      'with the link to its data product',
+      [{ targetId: 't1', observationId: 'obs-1', dataProductsSDPId: 'sdp-1' }],
+      STATUS_OK
+    ],
+    ['without a link', [], STATUS_ERROR]
+  ])(
+    'sets its status from the submit schema for an SV proposal %s',
+    (_, targetObservation, status) => {
+      vi.mocked(completeMockStore.updateAppContent1).mockClear();
+      renderWithProposal({
+        proposalType: { type: PROPOSAL_TYPE.SCIENCE_VERIFICATION, subTypes: [] },
+        observations: [continuumObservation()],
+        dataProducts: [
+          { ...newDataProduct(DATA_PRODUCT_KIND.CONTINUUM_IMAGE, 'obs-1'), id: 'sdp-1' }
+        ],
+        targetObservation
+      });
+
+      expect(pageStatus()).toBe(status);
+    }
+  );
+
+  test('leaves the statuses alone when its own is already right', () => {
+    vi.mocked(completeMockStore.updateAppContent1).mockClear();
+    renderWithProposal(
+      {
+        proposalType: { type: PROPOSAL_TYPE.SCIENCE_VERIFICATION, subTypes: [] },
+        observations: [continuumObservation()],
+        dataProducts: [],
+        targetObservation: []
+      },
+      Array(PAGE_DATA_PRODUCTS + 1).fill(STATUS_ERROR)
+    );
+
+    expect(completeMockStore.updateAppContent1).not.toHaveBeenCalled();
   });
 });

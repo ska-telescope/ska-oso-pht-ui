@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PDF_NAME_PREFIXES, STATUS_ERROR, STATUS_OK, STATUS_PARTIAL } from '@/utils/constants';
+import { PDF_NAME_PREFIXES, STATUS_ERROR, STATUS_OK } from '@/utils/constants';
 import type { Document as DocumentTransport } from '@/generated/models/document';
 
 // Reference and upload status only; file payloads never enter the form.
@@ -9,22 +9,20 @@ export function getDocumentRefSchema() {
       documentId: z.string().optional(),
       isUploadedPdf: z.boolean().optional()
     })
-    .nullish();
+    .nullable();
 }
 
-// A document reference or null; the form never holds undefined
-export type DocumentRef = Exclude<z.infer<ReturnType<typeof getDocumentRefSchema>>, undefined>;
+// A document reference, or null when there is no document
+export type DocumentRef = z.infer<ReturnType<typeof getDocumentRefSchema>>;
 
 export type DocumentValues = {
   sciencePDF: DocumentRef;
   technicalPDF: DocumentRef;
 };
 
-// Same rule as validateSciencePage / validateTechnicalPage.
-export const getDocumentPageStatus = (ref: DocumentRef): number => {
-  if (!ref || typeof ref !== 'object') return STATUS_ERROR;
-  return ref.isUploadedPdf ? STATUS_OK : STATUS_PARTIAL;
-};
+// The Science and Technical pages are complete once their document is uploaded
+export const getDocumentPageStatus = (ref: DocumentRef): number =>
+  ref?.isUploadedPdf ? STATUS_OK : STATUS_ERROR;
 
 // Finds a document in the PDM by its filename prefix, returning the first match if any.
 const findDocument = (documents: DocumentTransport[] | null | undefined, prefix: string) =>

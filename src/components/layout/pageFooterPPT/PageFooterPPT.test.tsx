@@ -2,15 +2,22 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
 import { storageObject, StoreProvider } from '@utils/storage/store';
 import { useNavigate } from 'react-router';
-import { FormProvider, useForm } from 'react-hook-form';
+import { FormProvider, useForm, type UseFormReturn } from 'react-hook-form';
 import { AlertColorTypes } from '@ska-telescope/ska-gui-components';
-import PostProposal from '@services/axios/post/postProposal/postProposal.tsx';
-import { MockProposalBackend } from '@services/axios/get/getProposal/mockProposalBackend';
 import PageFooterPPT from './PageFooterPPT';
 import { NEW_PROPOSAL_ACCESS } from '@/utils/types/proposalAccess';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
-import { NAV, PAGE_OBSERVATION, PAGE_TARGET, PROPOSAL_TYPE } from '@/utils/constants';
+import {
+  NAV,
+  PAGE_OBSERVATION,
+  PAGE_TARGET,
+  PROPOSAL_SUBTYPE,
+  PROPOSAL_TYPE,
+  type ProposalTypeType
+} from '@/utils/constants';
 import { ProposalType, getProposalResolver } from '@/models/proposals/proposal';
+import { getProposalFormDefaults } from '@/models/proposals/useProposalForm';
+import { OBSERVING_MODE } from '@/models/proposals/observations';
 
 // --- Additional mocks ---
 const mockNotifyError = vi.hoisted(() => vi.fn());
@@ -37,6 +44,7 @@ vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', () => ({
   useOSDAccessors: () => ({
     isSV: mockOSD.isSV,
     osdCycleId: 'CYCLE-1',
+    osdLOW: { basicCapabilities: { minElevationDeg: 15 } },
     osdCyclePolicy: {
       maxTargets: 1,
       maxObservations: 1
@@ -44,12 +52,9 @@ vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', () => ({
   })
 }));
 
-vi.mock('@services/axios/post/postProposal/postProposal.tsx', () => ({
-  default: vi.fn()
-}));
-
-vi.mock('@/services/axios/axiosAuthClient/axiosAuthClient', () => ({
-  default: () => ({ axiosClient: {}, refreshAuthToken: vi.fn() })
+const mockCreateInOda = vi.hoisted(() => vi.fn());
+vi.mock('@/models/proposals/useProposalOda', () => ({
+  useProposalOda: () => ({ createInOda: mockCreateInOda })
 }));
 
 // --- Setup ---
@@ -70,16 +75,18 @@ const mockNotification = {
   okRequired: false
 };
 
-(PostProposal as unknown as Mock).mockResolvedValue(MockProposalBackend);
-
 beforeEach(() => {
   vi.clearAllMocks();
   mockOSD.isSV = false;
+  // Opens the created proposal in the form, as the real createInOda does
+  mockCreateInOda.mockImplementation(async (values: ProposalType) => {
+    currentForm.reset(values);
+    return { data: values };
+  });
 
   storageObject.useStore = () =>
     ({
       application: {
-        content2: mockProposal,
         content4: mockAccess,
         content5: mockNotification,
         content1: {},
@@ -89,7 +96,6 @@ beforeEach(() => {
         content9: {}
       },
 
-      updateAppContent2: vi.fn(),
       updateAppContent4: vi.fn()
     }) as any;
 });
@@ -99,6 +105,9 @@ beforeEach(() => {
 const footerButtons = () => screen.queryAllByRole('button');
 const nextButton = () => footerButtons()[footerButtons().length - 1];
 const previousButton = () => (footerButtons().length > 1 ? footerButtons()[0] : null);
+
+// The form of the last render, to check what the component left in it
+let currentForm: UseFormReturn<ProposalType>;
 
 const wrapper = (
   component: React.ReactElement,
@@ -110,15 +119,15 @@ const wrapper = (
       mode: 'all',
       resolver: getProposalResolver(),
       defaultValues: {
-        targets: [],
-        targetObservation: [],
-        calibrationStrategy: [],
+        ...getProposalFormDefaults(),
         title,
-        proposalType: (storageObject.useStore().application.content2 as Partial<ProposalType>)
-          .proposalType,
+        proposalType: { type: PROPOSAL_TYPE.STANDARD, subTypes: [] },
+        abstract: '',
+        scienceCategory: null,
         ...formValues
       }
     });
+    currentForm = methods;
     return (
       <StoreProvider>
         <ThemeA11yProvider>
@@ -147,85 +156,139 @@ describe('PageFooterPPT', () => {
     expect(nextButton()).toBeDisabled();
   });
 
-  it('calls createProposal when pageNo = -1', async () => {
+  it('allows creating a proposal from Title before the required abstract is filled', async () => {
     wrapper(<PageFooterPPT pageNo={-1} />);
     await waitFor(() => expect(nextButton()).toBeEnabled());
     fireEvent.click(nextButton());
 
     await waitFor(() => {
-      expect(PostProposal).toHaveBeenCalled();
+      expect(mockCreateInOda).toHaveBeenCalled();
       expect(mockNavigate).toHaveBeenCalled();
     });
   });
 
-  it('creates the proposal with its own type and the selected cycle', async () => {
-    const newProposal = { id: null, title: 'New SV idea', proposalType: 'science_verification' };
-    const store = storageObject.useStore();
-    storageObject.useStore = () =>
-      ({
-        ...store,
-        application: { ...store.application, content2: newProposal }
-      }) as any;
+  it('creates the proposal with its own ID, type and cycle', async () => {
+    const newProposal = { title: 'New SV idea' };
 
-    wrapper(<PageFooterPPT pageNo={-1} />, newProposal.title);
-    await waitFor(() => expect(nextButton()).toBeEnabled());
-    fireEvent.click(nextButton());
+    wrapper(<PageFooterPPT pageNo={-1} />, newProposal.title, {
+      prslId: 'prsl-t0001-20261120-00001',
+      cycle: 'CYCLE-1',
+      proposalType: { type: PROPOSAL_TYPE.SCIENCE_VERIFICATION, subTypes: [] }
+    });
+    await waitFor(() => expect(screen.getByTestId('nextButtonTestId')).toBeEnabled());
+    fireEvent.click(screen.getByTestId('nextButtonTestId'));
 
     await waitFor(() => {
-      expect(PostProposal).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.anything(),
-        { ...newProposal, cycle: 'CYCLE-1' },
-        'draft'
+      expect(mockCreateInOda).toHaveBeenCalledWith(
+        expect.objectContaining({
+          prslId: 'prsl-t0001-20261120-00001',
+          title: newProposal.title,
+          proposalType: { type: PROPOSAL_TYPE.SCIENCE_VERIFICATION, subTypes: [] },
+          abstract: '',
+          scienceCategory: null,
+          investigators: [],
+          cycle: 'CYCLE-1'
+        })
       );
     });
   });
 
-  it('disables Create when the title has RHF validation errors', async () => {
-    const store = storageObject.useStore();
-    storageObject.useStore = () => ({
-      ...store,
-      application: {
-        ...store.application,
-        content2: { id: null, title: 'Invalid @ title', proposalType: PROPOSAL_TYPE.STANDARD }
-      }
+  describe('a new proposal observation', () => {
+    const createProposal = async (type: ProposalTypeType) => {
+      const newProposal = { title: 'New idea' };
+      wrapper(<PageFooterPPT pageNo={-1} />, newProposal.title, {
+        proposalType: { type, subTypes: [] }
+      });
+      await waitFor(() => expect(screen.getByTestId('nextButtonTestId')).toBeEnabled());
+      fireEvent.click(screen.getByTestId('nextButtonTestId'));
+      await waitFor(() => expect(mockCreateInOda).toHaveBeenCalled());
+      return mockCreateInOda.mock.calls[0][0] as ProposalType;
+    };
+
+    it('is a default continuum observation with its data products for an SV proposal', async () => {
+      const proposal = await createProposal(PROPOSAL_TYPE.SCIENCE_VERIFICATION);
+
+      expect(proposal.observations).toEqual([
+        expect.objectContaining({ observingMode: OBSERVING_MODE.CONTINUUM })
+      ]);
+      // Continuum has an images data product plus a hidden visibilities one
+      expect(proposal.dataProducts).toEqual([
+        expect.objectContaining({ observationId: proposal.observations?.[0].id }),
+        expect.objectContaining({ observationId: proposal.observations?.[0].id })
+      ]);
+      // The form has them too, once the proposal is created
+      await waitFor(() =>
+        expect(currentForm.getValues('observations')).toEqual([
+          expect.objectContaining({ id: proposal.observations?.[0].id })
+        ])
+      );
+      expect(currentForm.getValues('dataProducts')).toEqual(proposal.dataProducts);
     });
 
+    it('is not created for other proposals', async () => {
+      const proposal = await createProposal(PROPOSAL_TYPE.STANDARD);
+
+      expect(proposal.observations).toEqual([]);
+      expect(proposal.dataProducts).toEqual([]);
+    });
+  });
+
+  it('disables Create when the title has RHF validation errors', async () => {
     wrapper(<PageFooterPPT pageNo={-1} />, 'Invalid @ title');
     await waitFor(() => expect(nextButton()).toBeDisabled());
     fireEvent.click(nextButton());
 
-    expect(PostProposal).not.toHaveBeenCalled();
+    expect(mockCreateInOda).not.toHaveBeenCalled();
     expect(mockNotifyError).not.toHaveBeenCalled();
   });
 
-  it('creates with the latest form title and type rather than stale store values', async () => {
+  it('creates with the latest form title, type and sub-types', async () => {
     wrapper(<PageFooterPPT pageNo={-1} />, 'Edited title', {
-      proposalType: PROPOSAL_TYPE.KEY_SCIENCE
+      proposalType: { type: PROPOSAL_TYPE.KEY_SCIENCE, subTypes: [PROPOSAL_SUBTYPE.JOINT] }
     });
     await waitFor(() => expect(nextButton()).toBeEnabled());
     fireEvent.click(nextButton());
 
     await waitFor(() =>
-      expect(PostProposal).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.anything(),
+      expect(mockCreateInOda).toHaveBeenCalledWith(
         expect.objectContaining({
           title: 'Edited title',
-          proposalType: PROPOSAL_TYPE.KEY_SCIENCE
-        }),
-        'draft'
+          proposalType: { type: PROPOSAL_TYPE.KEY_SCIENCE, subTypes: [PROPOSAL_SUBTYPE.JOINT] }
+        })
       )
     );
   });
 
   // The form holds an unselected type as null
   it('disables Create when the form has no proposal type', async () => {
-    wrapper(<PageFooterPPT pageNo={-1} />, mockProposal.title, { proposalType: null });
-    await waitFor(() => expect(nextButton()).toBeDisabled());
-    fireEvent.click(nextButton());
+    wrapper(<PageFooterPPT pageNo={-1} />, mockProposal.title, {
+      proposalType: { type: null, subTypes: [] }
+    });
+    await waitFor(() => expect(screen.getByTestId('nextButtonTestId')).toBeDisabled());
+    fireEvent.click(screen.getByTestId('nextButtonTestId'));
 
-    expect(PostProposal).not.toHaveBeenCalled();
+    expect(mockCreateInOda).not.toHaveBeenCalled();
+  });
+
+  it('opens the Team page once the proposal is created', async () => {
+    wrapper(<PageFooterPPT pageNo={-1} />, 'Created title', { prslId: 'prsl-created' });
+    await waitFor(() => expect(screen.getByTestId('nextButtonTestId')).toBeEnabled());
+    fireEvent.click(screen.getByTestId('nextButtonTestId'));
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith(NAV[1]));
+    expect(mockCreateInOda).toHaveBeenCalledWith(
+      expect.objectContaining({ prslId: 'prsl-created', title: 'Created title' })
+    );
+  });
+
+  it('reports a failed create and stays on the Title page', async () => {
+    mockCreateInOda.mockResolvedValue({ error: 'Create failed' });
+    wrapper(<PageFooterPPT pageNo={-1} />);
+    await waitFor(() => expect(screen.getByTestId('nextButtonTestId')).toBeEnabled());
+    fireEvent.click(screen.getByTestId('nextButtonTestId'));
+
+    await waitFor(() => expect(mockNotifyError).toHaveBeenCalledWith('Create failed'));
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it('navigates to next page when next button clicked', async () => {
