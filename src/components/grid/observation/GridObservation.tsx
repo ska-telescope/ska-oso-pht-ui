@@ -3,11 +3,13 @@ import { Box, Stack } from '@mui/system';
 import { Typography } from '@mui/material';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import {
+  fixedSpectralResolutionText,
   OBSERVING_MODE,
   OBSERVING_MODE_TRANSLATION_KEY,
   spectralResolutionText,
   type ObservationInput
 } from '@/models/proposals/observations';
+import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 
 interface GridObservationProps {
   data: ObservationInput[];
@@ -16,12 +18,6 @@ interface GridObservationProps {
   displayOption?: number;
   autoSelectId?: string | number;
 }
-
-// The spectral resolution of the modes without a zoom factor
-const HARD_CODED_SPECTRAL_RESOLUTION_BY_MODE: Partial<Record<string, string>> = {
-  [OBSERVING_MODE.CONTINUUM]: '5.43 kHz',
-  [OBSERVING_MODE.PST]: '3.62 kHz'
-};
 
 // A value with its unit, or a dash while it's missing
 const withUnit = (quantity: { value: number | null; unit: string | null }) =>
@@ -33,6 +29,7 @@ export default function GridObservation({
   autoSelectId
 }: GridObservationProps) {
   const { t } = useScopedTranslation();
+  const { osdLOW, osdMID } = useOSDAccessors();
   const hasSelectedRef = React.useRef(false);
 
   React.useEffect(() => {
@@ -66,7 +63,7 @@ export default function GridObservation({
         ? row.zoomFactor === null
           ? undefined
           : spectralResolutionText(row.telescope, row.zoomFactor, row.centralFrequency)
-        : HARD_CODED_SPECTRAL_RESOLUTION_BY_MODE[row.observingMode];
+        : (fixedSpectralResolutionText(row, { low: osdLOW, mid: osdMID }) ?? undefined);
 
     return (
       <Stack

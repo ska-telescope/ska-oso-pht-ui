@@ -26,6 +26,7 @@ import {
   spectrumOf,
   centralFrequencyGridHz,
   bandwidthStepHz,
+  fixedSpectralResolutionText,
   LOW_ZOOM_RESOLUTIONS,
   MID_ZOOM_RESOLUTIONS,
   ObservationInput,
@@ -422,6 +423,17 @@ export default function ObservationView({ index, groupIds, proposalForm }: Obser
     />
   );
 
+  // Informational only: these modes' channel width is fixed by the OSD
+  const fixedSpectralResolutionField = (value: string) => (
+    <TextEntry
+      disabled
+      label={t('spectralResolution.label')}
+      value={value}
+      setValue={() => {}}
+      onFocus={() => setHelp('spectralResolution')}
+    />
+  );
+
   const subBandsField = () => (
     <ControlledNumberField
       name={`${path}.numberOfSubBands`}
@@ -433,12 +445,17 @@ export default function ObservationView({ index, groupIds, proposalForm }: Obser
 
   // Every mode has a central frequency and a bandwidth, with the fields of its own. A spectral line
   // observation has all four of its fields in one row, with the zoom factor before the bandwidth it
-  // sets, and room for the bandwidth's unit and velocity.
+  // sets, and room for the bandwidth's unit and velocity. The other modes end their row with their
+  // fixed spectral resolution.
+  const fixedSpectralResolution = spectral ? null : fixedSpectralResolutionText(observation, osd);
   const frequencyFields = () => (
     <Box
       sx={{
         display: 'grid',
-        gridTemplateColumns: { md: '1fr', lg: spectral ? '1fr 1fr 1.5fr 1fr' : '1fr 1fr' },
+        gridTemplateColumns: {
+          md: '1fr',
+          lg: spectral ? '1fr 1fr 1.5fr 1fr' : fixedSpectralResolution ? '1fr 1fr 1fr' : '1fr 1fr'
+        },
         columnGap: 6,
         rowGap: GAP,
         // At the top of their row, so an error under one field doesn't move the others down
@@ -450,6 +467,7 @@ export default function ObservationView({ index, groupIds, proposalForm }: Obser
       {spectral && zoomFactorField(spectral)}
       {bandwidthField()}
       {spectral && zoomChannelsField(spectral)}
+      {fixedSpectralResolution && fixedSpectralResolutionField(fixedSpectralResolution)}
       {observation.observingMode === OBSERVING_MODE.PST && pstModeField()}
       {!isSV &&
         !isLow &&

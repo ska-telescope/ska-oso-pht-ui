@@ -11,6 +11,14 @@ import {
   type ObservationInput
 } from '@/models/proposals/observations';
 
+vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', async () => {
+  const { MockObservatoryDataFrontend } = await vi.importActual<
+    typeof import('@services/axios/get/getObservatoryData/mockObservatoryDataFrontend')
+  >('@services/axios/get/getObservatoryData/mockObservatoryDataFrontend');
+  const capabilities = MockObservatoryDataFrontend.capabilities;
+  return { useOSDAccessors: () => ({ osdLOW: capabilities.low, osdMID: capabilities.mid }) };
+});
+
 // Mock ResizeObserver for test environment
 beforeAll(() => {
   global.ResizeObserver = class {
@@ -104,11 +112,16 @@ describe('GridObservation spectral resolution', () => {
   });
 
   it.each([
-    [OBSERVING_MODE.CONTINUUM, '5.43 kHz'],
-    [OBSERVING_MODE.PST, '3.62 kHz']
+    [OBSERVING_MODE.CONTINUUM, /^Spectral Resolution: 5\.43 kHz \(.+\)$/],
+    [OBSERVING_MODE.CONTINUUM_SPECTRAL, /^Spectral Resolution: 5\.43 kHz \(.+\)$/],
+    [OBSERVING_MODE.PST, /^Spectral Resolution: 3\.62 kHz$/]
   ])('shows the fixed resolution of %s', (mode, resolution) => {
     wrapper(<GridObservation data={[observation('OBS', mode)]} rowClick={rowClickMock} />);
-    expect(line(`Spectral Resolution: ${resolution}`)).toBeInTheDocument();
+    expect(
+      screen.getByText((_, element) =>
+        resolution.test((element?.textContent ?? '').replace(/\s+/g, ' ').trim())
+      )
+    ).toBeInTheDocument();
   });
 
   it('shows none for a spectral line observation without a zoom factor', () => {

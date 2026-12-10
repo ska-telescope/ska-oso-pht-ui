@@ -15,6 +15,7 @@ import phtTranslations from '@/locales/en/pht.json';
 import {
   observingModesFor,
   centralFrequencyGridHz,
+  fixedSpectralResolutionText,
   getObservationSchema,
   getObservationsSchema,
   LOW_ZOOM_RESOLUTIONS,
@@ -311,6 +312,50 @@ describe('zoom spectral resolution', () => {
     expect(zoomFactorFromSpectralResolution(TELESCOPE.LOW, '5.43 kHz (8.1 km/s)')).toBeNull();
     expect(zoomFactorFromSpectralResolution(TELESCOPE.LOW, 'undefined')).toBeNull();
     expect(zoomFactorFromSpectralResolution(TELESCOPE.MID, null)).toBeNull();
+  });
+});
+
+describe('fixed spectral resolution', () => {
+  const at = (
+    telescope: ObservationInput['telescope'],
+    observingMode: ObservationInput['observingMode'],
+    centralFrequency: ObservationInput['centralFrequency']
+  ) => fixedSpectralResolutionText({ telescope, observingMode, centralFrequency }, osd);
+
+  test.each([OBSERVING_MODE.CONTINUUM, OBSERVING_MODE.CONTINUUM_SPECTRAL])(
+    'gives the LOW %s channel width from the OSD, with its velocity',
+    (mode) => {
+      expect(at(TELESCOPE.LOW, mode, { value: 200, unit: 'MHz' })).toBe(
+        OSD_CONSTANTS.SpectralResolutionObLow[0].value
+      );
+    }
+  );
+
+  test('gives the LOW PST channel width from the OSD, without a velocity', () => {
+    expect(at(TELESCOPE.LOW, OBSERVING_MODE.PST, { value: 200, unit: 'MHz' })).toBe('3.62 kHz');
+  });
+
+  test('leaves out the velocity while there is no central frequency', () => {
+    expect(at(TELESCOPE.LOW, OBSERVING_MODE.CONTINUUM, { value: null, unit: 'MHz' })).toBe(
+      '5.43 kHz'
+    );
+  });
+
+  test('has none for spectral line, which has a zoom factor instead', () => {
+    expect(at(TELESCOPE.LOW, OBSERVING_MODE.SPECTRAL, { value: 200, unit: 'MHz' })).toBeNull();
+  });
+
+  test('has none while the OSD is not loaded', () => {
+    expect(
+      fixedSpectralResolutionText(
+        {
+          telescope: TELESCOPE.LOW,
+          observingMode: OBSERVING_MODE.CONTINUUM,
+          centralFrequency: { value: 200, unit: 'MHz' }
+        },
+        {}
+      )
+    ).toBeNull();
   });
 });
 
