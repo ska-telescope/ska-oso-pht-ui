@@ -1439,7 +1439,12 @@
   },
   "telescopes": {
     "ska_low": "LOW",
-    "ska_mid": "MID"
+    "ska_mid": "MID",
+    "label": "Telescope",
+    "name": {
+      "2": "SKA-Low",
+      "1": "SKA-Mid"
+    }
   },
   "timeAveraging": {
     "label": "Time Averaging",
