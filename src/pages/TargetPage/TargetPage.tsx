@@ -13,7 +13,8 @@ import {
   TARGET_OPTION,
   PAGE_DATA_PRODUCTS,
   PAGE_LINKING,
-  PAGE_CALIBRATION
+  PAGE_CALIBRATION,
+  PROPOSAL_TYPE
 } from '../../utils/constants';
 import TargetMosaicSection from './TargetMosaicSection/targetMosaicSection';
 import TargetNoSpecificSection from './TargetNoSpecificSection/targetNoSpecificSection';
@@ -26,12 +27,15 @@ export default function TargetPage() {
   const { t } = useScopedTranslation();
   const theme = useTheme();
   const { application, updateAppContent1 } = storageObject.useStore();
-  const { isSV, osdLOW, osdMID } = useOSDAccessors();
+  const { osdLOW, osdMID } = useOSDAccessors();
 
   // How the targets are given. Only the list of targets is saved, so this is page state.
   const [targetOption, setTargetOption] = React.useState<number>(TARGET_OPTION.LIST_OF_TARGETS);
 
   const form = useFormContext<ProposalType>();
+  const isSV =
+    useWatch({ control: form.control, name: 'proposalType.type' }) ===
+    PROPOSAL_TYPE.SCIENCE_VERIFICATION;
   useWatch({
     control: form.control,
     name: ['targets', 'targetObservation', 'observations', 'dataProducts', 'calibrationStrategy']

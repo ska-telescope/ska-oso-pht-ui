@@ -13,6 +13,7 @@ import { linkTarget } from '@/utils/autoLinking/AutoLinking';
 import GetCoordinates from '@services/axios/get/getCoordinates/getCoordinates';
 import phtTranslations from '@/locales/en/pht.json';
 import { newTarget, REFERENCE_COORDINATE_KIND, TargetInput } from '@/models/proposals/targets';
+import { PROPOSAL_TYPE } from '@/utils/constants';
 
 // Exposes the global form, which holds the entry and the targets
 let formProbe: UseFormReturn<ProposalType>;
@@ -35,12 +36,11 @@ const wrapper = (component: React.ReactElement, values?: Partial<ProposalType>) 
   );
 };
 
-const mockOSD = vi.hoisted(() => ({ autoLink: true, isSV: false }));
+const mockOSD = vi.hoisted(() => ({ autoLink: true }));
 
 vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', () => ({
   useOSDAccessors: () => ({
     autoLink: mockOSD.autoLink,
-    isSV: mockOSD.isSV,
     osdCycleId: 'CYCLE-1',
     osdCyclePolicy: {
       maxTargets: 1,
@@ -93,10 +93,6 @@ describe('<TargetEntry />', () => {
 });
 
 describe('<TargetEntry /> field pattern', () => {
-  afterEach(() => {
-    mockOSD.isSV = false;
-  });
-
   it("shows a new target's field pattern type, which can't be changed yet", () => {
     wrapper(<TargetEntry />);
     const fieldPattern = screen.getByRole('combobox', { name: 'fieldPattern.label' });
@@ -105,8 +101,9 @@ describe('<TargetEntry /> field pattern', () => {
   });
 
   it('does not show the field pattern for science verification', () => {
-    mockOSD.isSV = true;
-    wrapper(<TargetEntry />);
+    wrapper(<TargetEntry />, {
+      proposalType: { type: PROPOSAL_TYPE.SCIENCE_VERIFICATION, subTypes: [] }
+    });
     expect(screen.queryByRole('combobox', { name: 'fieldPattern.label' })).not.toBeInTheDocument();
   });
 });

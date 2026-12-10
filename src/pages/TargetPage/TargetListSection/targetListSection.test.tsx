@@ -13,6 +13,7 @@ import '@testing-library/jest-dom';
 import { StoreProvider } from '@utils/storage/store';
 import TargetListSection from './targetListSection';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
+import { PROPOSAL_TYPE } from '@/utils/constants';
 
 // Exposes the global form, which holds the targets, links and calibration
 let formProbe: UseFormReturn<ProposalType>;
@@ -24,16 +25,17 @@ const keepForm = (form: UseFormReturn<ProposalType>) => {
   formProbe = form;
 };
 
-const tree = (component: React.ReactElement | null) => (
+const tree = (component: React.ReactElement | null, values: Partial<ProposalType> = {}) => (
   <StoreProvider>
-    <TestProposalFormProvider values={mockProposal}>
+    <TestProposalFormProvider values={{ ...mockProposal, ...values }}>
       <FormProbe onForm={keepForm} />
       <ThemeA11yProvider>{component}</ThemeA11yProvider>
     </TestProposalFormProvider>
   </StoreProvider>
 );
 
-const wrapper = (component: React.ReactElement) => render(tree(component));
+const wrapper = (component: React.ReactElement, values?: Partial<ProposalType>) =>
+  render(tree(component, values));
 
 // The icon's test ID is on a wrapper around its button
 const clickIcon = (testId: string, index: number) =>
@@ -89,6 +91,21 @@ describe('<TargetListSection />', () => {
   it('renders correctly', () => {
     wrapper(<TargetListSection />);
     expect(screen.getByRole('button', { name: 'addTarget.label' })).toBeInTheDocument();
+  });
+
+  it('shows the import and spatial imaging tabs', () => {
+    wrapper(<TargetListSection />);
+    expect(screen.getByRole('tab', { name: 'importFromFile.label' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'spatialImaging.label' })).toBeInTheDocument();
+  });
+
+  it('hides the import and spatial imaging tabs for science verification', () => {
+    wrapper(<TargetListSection />, {
+      proposalType: { type: PROPOSAL_TYPE.SCIENCE_VERIFICATION, subTypes: [] }
+    });
+    expect(screen.getByRole('tab', { name: 'addTarget.label' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'importFromFile.label' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'spatialImaging.label' })).not.toBeInTheDocument();
   });
 
   it('switches tabs correctly', () => {

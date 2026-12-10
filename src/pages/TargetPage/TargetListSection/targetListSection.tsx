@@ -18,6 +18,7 @@ import SpatialImaging from './SpatialImaging/SpatialImaging';
 import TargetFileImport from './TargetFileImport/TargetFileImport';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
+import { PROPOSAL_TYPE } from '@/utils/constants';
 import Visualization from '@/components/alerts/visualization/visualization';
 
 const GAP = 4;
@@ -27,10 +28,13 @@ export default function TargetListSection() {
   const theme = useTheme();
   const form = useFormContext<ProposalType>();
   const targets = useWatch({ control: form.control, name: 'targets' }) ?? [];
+  const isSV =
+    useWatch({ control: form.control, name: 'proposalType.type' }) ===
+    PROPOSAL_TYPE.SCIENCE_VERIFICATION;
   const [openEditDialog, setOpenEditDialog] = React.useState(false);
   const [openDeleteDialog, setOpenDeleteDialog] = React.useState(false);
   const [rowTarget, setRowTarget] = React.useState<TargetInput | null>(null);
-  const { isSV, osdCyclePolicy } = useOSDAccessors();
+  const { osdCyclePolicy } = useOSDAccessors();
 
   const maxTargets = osdCyclePolicy?.maxTargets ?? null;
   const firstCoord = targets[0]?.referenceCoordinate;

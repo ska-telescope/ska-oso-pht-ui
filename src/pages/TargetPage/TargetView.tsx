@@ -24,7 +24,6 @@ import {
 import { useNotify } from '@/utils/notify/useNotify';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import { useHelp } from '@/utils/help/useHelp';
-import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import {
   RADIAL_MOTION_TYPE,
   RadialMotionType,
@@ -43,6 +42,7 @@ interface TargetViewProps {
   index: number;
   // An existing target keeps its coordinate system
   editing?: boolean;
+  showFieldPattern?: boolean;
 }
 
 const GAP = 2;
@@ -98,9 +98,12 @@ const newRadialMotion = (
  * The fields of one of a form's targets, with the lookup of its coordinates by its name. It is
  * rendered in the target entry's form (TargetEntry).
  */
-export default function TargetView({ index, editing = false }: TargetViewProps) {
+export default function TargetView({
+  index,
+  editing = false,
+  showFieldPattern = true
+}: TargetViewProps) {
   const { t } = useScopedTranslation();
-  const { isSV } = useOSDAccessors();
   const { notifyError } = useNotify();
   const { setHelp } = useHelp();
 
@@ -486,7 +489,7 @@ export default function TargetView({ index, editing = false }: TargetViewProps) 
             <Grid size={6}>{velocityField()}</Grid>
           </Grid>
         )}
-      {!isSV && section(t('fieldPattern.groupLabel'), fieldPatternTypeField())}
+      {showFieldPattern && section(t('fieldPattern.groupLabel'), fieldPatternTypeField())}
     </>
   );
 }

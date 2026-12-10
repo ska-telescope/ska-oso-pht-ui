@@ -14,7 +14,7 @@ import useAxiosAuthClient from '@services/axios/axiosAuthClient/axiosAuthClient.
 import AddButton from '@/components/button/Add/Add';
 import CancelButton from '@/components/button/Cancel/Cancel';
 import AlertDialog from '@/components/alerts/alertDialog/AlertDialog';
-import { NOTIFICATION_DELAY_IN_SECONDS } from '@/utils/constants';
+import { NOTIFICATION_DELAY_IN_SECONDS, PROPOSAL_TYPE } from '@/utils/constants';
 import { generateTargetId, leadZero } from '@/utils/helpers';
 import { useNotify } from '@/utils/notify/useNotify';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
@@ -56,6 +56,7 @@ export default function TargetEntry({ target = undefined, onClose = () => {} }: 
 
   const form = useFormContext<ProposalType>();
   const targets = useWatch({ control: form.control, name: 'targets' });
+  const proposalType = useWatch({ control: form.control, name: 'proposalType.type' });
   // Checks names against the proposal's current targets; only rebuild the schema when they change
   const resolver = React.useMemo(
     () => zodResolver(getEntrySchema(targets)) as Resolver<TargetsForm>,
@@ -112,7 +113,11 @@ export default function TargetEntry({ target = undefined, onClose = () => {} }: 
 
   const view = (
     <FormProvider {...entryForm}>
-      <TargetView index={0} editing={isEditing} />
+      <TargetView
+        index={0}
+        editing={isEditing}
+        showFieldPattern={proposalType !== PROPOSAL_TYPE.SCIENCE_VERIFICATION}
+      />
     </FormProvider>
   );
 
