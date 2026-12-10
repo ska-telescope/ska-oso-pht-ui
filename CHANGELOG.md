@@ -6,7 +6,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 UNRELEASED
 ----------
-
+* Changed: Add a display only spectral resolution to observations page.
 * Changed: CI tag pipelines deploy their e2e tests to their own namespace, rather than the one their commit's branch pipeline used
 * Changed: Table Review has been made consistent. Submitting a row now sends the decisionRank. Scores are rounded to one decimal place before ranking, and proposals that previously had different scores can now tie.
 * Changed: e2e test auth moved into the test framework; Indigo token renewal uses a new `auth-callback.html` page (register `<app URL>auth-callback.html` as an Indigo redirect URI)
