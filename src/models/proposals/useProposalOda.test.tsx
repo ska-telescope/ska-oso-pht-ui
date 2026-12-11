@@ -17,7 +17,7 @@ import { ProposalType } from './proposal';
 import { DATA_PRODUCT_KIND } from './dataProducts';
 import { saveValuesToOda, useProposalOda } from './useProposalOda';
 import { isNewProposal, markNewProposal } from './newProposalRegistry';
-import { onProposalSaved } from './proposalFormBackupStorage';
+import { loadProposalDraft, saveProposalDraft } from '@/utils/storage/storage';
 import { getDetailsSchema } from './details';
 import phtTranslations from '@/locales/en/pht.json';
 import { InvestigatorBackend } from '@/utils/types/investigator';
@@ -83,24 +83,46 @@ describe('useProposalOda', () => {
     vi.restoreAllMocks();
   });
 
-  test('saveValuesToOda reports the values as they were when the save started', async () => {
-    const values: ProposalType = {
+  describe('saveValuesToOda and the stored draft', () => {
+    const values = (): ProposalType => ({
       ...mapPdmToForm(pdm),
       proposalType: { type: PROPOSAL_TYPE.KEY_SCIENCE, subTypes: [] }
-    };
-    const saved: ProposalType[] = [];
-    const unsubscribe = onProposalSaved((_id, savedValues) => saved.push(savedValues));
-    mockPut.mockImplementation(async () => {
-      // An edit to the live form's nested object while the request runs
-      values.proposalType.type = PROPOSAL_TYPE.STANDARD;
-      return { data: pdm };
     });
 
-    await saveValuesToOda(values);
-    unsubscribe();
+    beforeEach(() => window.localStorage.clear());
 
-    expect(saved).toHaveLength(1);
-    expect(saved[0].proposalType.type).toBe(PROPOSAL_TYPE.KEY_SCIENCE);
+    test('clears the draft once the values it holds are saved', async () => {
+      const saved = values();
+      saveProposalDraft(saved.prslId, saved);
+      mockPut.mockResolvedValue({ data: pdm });
+
+      await saveValuesToOda(saved);
+
+      expect(loadProposalDraft(saved.prslId)).toBeNull();
+    });
+
+    test('keeps a draft holding edits made while the save was in flight', async () => {
+      const saved = values();
+      const edited = { ...saved, title: 'Edited during save' };
+      mockPut.mockImplementation(async () => {
+        saveProposalDraft(saved.prslId, edited);
+        return { data: pdm };
+      });
+
+      await saveValuesToOda(saved);
+
+      expect(loadProposalDraft(saved.prslId)?.values).toEqual(edited);
+    });
+
+    test('keeps the draft when the save fails', async () => {
+      const saved = values();
+      saveProposalDraft(saved.prslId, saved);
+      mockPut.mockResolvedValue({ error: 'Save failed' });
+
+      await saveValuesToOda(saved);
+
+      expect(loadProposalDraft(saved.prslId)?.values).toEqual(saved);
+    });
   });
 
   test('Load from ODA maps the PDM into the form and returns the form values', async () => {

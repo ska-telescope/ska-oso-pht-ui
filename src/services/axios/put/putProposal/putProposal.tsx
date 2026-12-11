@@ -4,23 +4,6 @@ import { type ApiResult, handleApiError, UNKNOWN_API_ERROR } from '../../apiResu
 import { osoApiConfiguration } from '../../generatedClient/osoApiConfig.ts';
 import type { Proposal as ProposalPDM } from '@/generated/models/proposal';
 import { PPTAPIProposalPreparationApiFactory } from '@/generated';
-import {
-  clearProposalFormBackup,
-  loadProposalFormBackup
-} from '@/models/proposals/proposalFormBackupStorage';
-import { mapFormToPdm } from '@/models/proposals/pdmMapper';
-
-function clearSavedBackup(saved: ProposalPDM) {
-  const proposalId = saved.prsl_id as string;
-  const backup = loadProposalFormBackup(proposalId);
-  if (!backup) return;
-  try {
-    if (JSON.stringify(mapFormToPdm(backup)) !== JSON.stringify(saved)) return;
-  } catch {
-    return;
-  }
-  clearProposalFormBackup(proposalId);
-}
 
 async function PutProposal(
   pdm: ProposalPDM,
@@ -39,13 +22,7 @@ async function PutProposal(
     const result = await PPTAPIProposalPreparationApiFactory(
       osoApiConfiguration
     ).updateProposalOsoApiV17PhtPrslsPrslIdPut(payload.prsl_id as string, payload);
-    if (!result?.data) {
-      return { error: UNKNOWN_API_ERROR };
-    }
-    if (pdm.prsl_id) {
-      clearSavedBackup(pdm);
-    }
-    return { data: result.data };
+    return result?.data ? { data: result.data } : { error: UNKNOWN_API_ERROR };
   } catch (err) {
     return handleApiError(err);
   }

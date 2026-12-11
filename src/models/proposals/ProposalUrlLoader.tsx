@@ -2,6 +2,7 @@ import React from 'react';
 import { useMsal } from '@azure/msal-react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { storageObject } from '@/utils/storage/store';
+import { loadProposalDraft } from '@/utils/storage/storage';
 import { useProposalOda } from './useProposalOda';
 import { getProposalFormDefaults } from './useProposalForm';
 import { ProposalType } from './proposal';
@@ -111,8 +112,16 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
         return;
       }
 
+      // Apply any edits stored locally that were not saved (e.g. lost to a refresh) over the
+      // server copy, keeping the server copy as the form's defaults so the edits count as dirty.
+      // TODO: with concurrent editors a stale draft overwrites newer server changes; compare the
+      // draft's savedAt with the proposal's last-modified time before restoring.
+      const draft = loadProposalDraft(proposalId);
+      const values = draft ? { ...loadedValues, ...draft.values } : loadedValues;
+      if (draft) latestRef.current.form.reset(values, { keepDefaultValues: true });
+
       // The statuses of the proposal's pages, which the page indicators show
-      latestRef.current.updateAppContent1(latestRef.current.validateProposal(loadedValues));
+      latestRef.current.updateAppContent1(latestRef.current.validateProposal(values));
       setLoadState({ proposalId, accountId, status: 'ready' });
     };
 

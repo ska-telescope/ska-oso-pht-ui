@@ -6,6 +6,7 @@ import ProposalUrlLoader from './ProposalUrlLoader';
 import TestProposalFormProvider from './testing/TestProposalFormProvider';
 import { getProposalFormDefaults } from './useProposalForm';
 import { ProposalType } from './proposal';
+import { saveProposalDraft } from '@/utils/storage/storage';
 
 const mocks = vi.hoisted(() => ({
   getProposal: vi.fn(),
@@ -40,7 +41,10 @@ vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', () => ({
 
 vi.mock('@/services/i18n/useScopedTranslation', () => ({
   useScopedTranslation: () => ({
-    t: (key: string) => (key === 'error.API_UNKNOWN_ERROR' ? 'Translated unknown error' : key)
+    t: (key: string, options?: Record<string, string>) =>
+      key === 'error.API_UNKNOWN_ERROR'
+        ? 'Translated unknown error'
+        : `${key}${options ? ` ${JSON.stringify(options)}` : ''}`
   })
 }));
 
@@ -67,6 +71,7 @@ vi.mock('./useProposalOda', () => ({
 describe('ProposalUrlLoader', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.localStorage.clear();
     unmarkNewProposal('proposal-1');
     mocks.accounts = [{ localAccountId: 'user-1' }];
     mocks.osd.policies = [];
@@ -101,6 +106,20 @@ describe('ProposalUrlLoader', () => {
     expect(mocks.updateAppContent1).toHaveBeenCalledWith([1, 2]);
   });
 
+  test('applies a stored draft over the loaded proposal', async () => {
+    const loaded = { ...getProposalFormDefaults(), prslId: 'proposal-1', title: 'Saved title' };
+    mocks.loadFromOda.mockResolvedValue({ data: loaded });
+    saveProposalDraft('proposal-1', { ...loaded, title: 'Unsaved title' });
+
+    renderLoader('proposal-1');
+
+    expect(await screen.findByTestId('editor')).toBeInTheDocument();
+    expect(screen.getByTestId('current-title')).toHaveTextContent('Unsaved title');
+    expect(mocks.validate).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Unsaved title' })
+    );
+  });
+
   test('does not render a proposal rejected by the backend', async () => {
     mocks.loadFromOda.mockResolvedValue({ error: 'Forbidden' });
 
@@ -117,9 +136,7 @@ describe('ProposalUrlLoader', () => {
 
     renderLoader('proposal-1', { prslId: 'previous-proposal' });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Sign in with an account that has edit access to this proposal.'
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('error.proposalUrl.signIn');
     expect(mocks.getProposal).not.toHaveBeenCalled();
     expect(mocks.loadFromOda).not.toHaveBeenCalled();
     expect(screen.getByTestId('current-proposal-id')).toBeEmptyDOMElement();

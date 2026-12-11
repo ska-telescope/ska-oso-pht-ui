@@ -9,7 +9,7 @@ import { useRefreshAuthToken } from '@services/axios/axiosAuthClient/axiosAuthCl
 import { ProposalType } from './proposal';
 import { mapFormToPdm, mapPdmToForm } from './pdmMapper';
 import { unmarkNewProposal } from './newProposalRegistry';
-import { notifyProposalSaved } from './proposalFormBackupStorage';
+import { clearProposalDraft, loadProposalDraft } from '@/utils/storage/storage';
 import { withSvDefaults } from '@/utils/autoLinking/AutoLinking';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import type { Proposal as ProposalPDM } from '@/generated/models/proposal';
@@ -64,10 +64,13 @@ export async function saveValuesToOda(
 ): Promise<ApiResult<ProposalPDM>> {
   const { data: pdm, error } = formToPdm(values);
   if (!pdm) return { error: error ?? UNKNOWN_API_ERROR };
-  const savedValues: ProposalType = JSON.parse(JSON.stringify(values));
+  // Snapshot now: the form can be edited while the save is in flight
+  const savedJson = JSON.stringify(values);
   const result = await PutProposal(pdm, status);
-  if (result.data && savedValues.prslId) {
-    notifyProposalSaved(savedValues.prslId, savedValues);
+  // The stored draft is no longer needed, unless it holds edits made since this snapshot
+  if (result.data && values.prslId) {
+    const draft = loadProposalDraft(values.prslId);
+    if (draft && JSON.stringify(draft.values) === savedJson) clearProposalDraft(values.prslId);
   }
   return result;
 }

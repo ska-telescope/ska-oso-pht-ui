@@ -27,8 +27,7 @@ UNRELEASED
 * Changed: ska-oso-services dependency updated to v17.2.2
 * Changed: Improved validation summary output
 * Changed: Notify user of successful save when manually saving a proposal
-
-* Added: Support for sharing proposals
+* Added: Support for sharing proposals via IDs in the URL
 
 
 11.1.1

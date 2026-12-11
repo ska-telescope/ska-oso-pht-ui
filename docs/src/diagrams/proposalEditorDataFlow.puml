@@ -47,7 +47,7 @@ note over Form
 end note
 Form -> Backup : backup ProposalFormInput (debounced)
 note right of Backup
-  Key: skao:proposal-form:v1:<proposal_id>
+  Key: pht:proposalDraft:<proposal_id>
 end note
 
 == Save ==

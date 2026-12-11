@@ -9,15 +9,9 @@ import {
   REFERENCE_COORDINATE_TYPE_GALACTIC,
   REFERENCE_COORDINATE_TYPE_ICRS
 } from '@utils/constants.ts';
-import { getProposalFormDefaults } from '@/models/proposals/useProposalForm';
-import { mapFormToPdm, mapPdmToForm } from '@/models/proposals/pdmMapper';
 import { MockProposalBackend } from './mockProposalBackend.tsx';
 import PutProposal from './putProposal.tsx';
 import { CalibrationStrategy } from '@utils/types/calibrationStrategy.tsx';
-import {
-  loadProposalFormBackup,
-  saveProposalFormBackup
-} from '@/models/proposals/proposalFormBackupStorage';
 import { AxiosError } from 'axios';
 
 const { mockUpdateProposal } = vi.hoisted(() => ({ mockUpdateProposal: vi.fn() }));
@@ -53,51 +47,6 @@ describe('PutProposal Service', () => {
       pdm.prsl_id,
       expect.objectContaining({ status: PROPOSAL_STATUS.DRAFT })
     );
-  });
-
-  test('clears only the saved proposal backup after a successful update', async () => {
-    const proposalId = pdm.prsl_id as string;
-    const formValues = mapPdmToForm(pdm);
-    window.localStorage.clear();
-    saveProposalFormBackup(proposalId, formValues);
-    saveProposalFormBackup('another-proposal', {
-      ...formValues,
-      prslId: 'another-proposal'
-    });
-    mockUpdateProposal.mockResolvedValue({ data: MockProposalBackend });
-
-    await PutProposal(mapFormToPdm(formValues), PROPOSAL_STATUS.DRAFT);
-
-    expect(loadProposalFormBackup(proposalId)).toBeNull();
-    expect(loadProposalFormBackup('another-proposal')).toEqual({
-      ...formValues,
-      prslId: 'another-proposal'
-    });
-  });
-
-  test('keeps a backup holding edits made after the saved values were captured', async () => {
-    const proposalId = pdm.prsl_id as string;
-    const saved = mapPdmToForm(pdm);
-    const newer = { ...saved, title: `${saved.title} (edited during save)` };
-    window.localStorage.clear();
-    saveProposalFormBackup(proposalId, newer);
-    mockUpdateProposal.mockResolvedValue({ data: MockProposalBackend });
-
-    await PutProposal(mapFormToPdm(saved), PROPOSAL_STATUS.DRAFT);
-
-    expect(loadProposalFormBackup(proposalId)).toEqual(newer);
-  });
-
-  test('keeps the saved proposal backup when the update fails', async () => {
-    const proposalId = pdm.prsl_id as string;
-    const formValues = { ...getProposalFormDefaults(), prslId: proposalId };
-    window.localStorage.clear();
-    saveProposalFormBackup(proposalId, formValues);
-    mockUpdateProposal.mockResolvedValue(undefined);
-
-    await PutProposal(pdm, PROPOSAL_STATUS.DRAFT);
-
-    expect(loadProposalFormBackup(proposalId)).toEqual(formValues);
   });
 
   test.each([PROPOSAL_STATUS.DRAFT, PROPOSAL_STATUS.SUBMITTED])(
