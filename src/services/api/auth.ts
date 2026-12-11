@@ -152,9 +152,7 @@ export const createRequestInterceptor =
     // send the user to log in rather than silently carrying on.
     if (!loginRedirectTriggered) {
       loginRedirectTriggered = true;
-      console.warn(
-        '[auth] No MSAL account found after startup completed - redirecting to login.'
-      );
+      console.warn('[auth] No MSAL account found after startup completed - redirecting to login.');
       instance.loginRedirect(loginRequest);
     }
     throw new Error('No MSAL session found - redirecting to login.');

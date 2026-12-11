@@ -65,12 +65,16 @@ describe('resolveCoordinates', () => {
 
   test('returns the unknown error when there is no target', async () => {
     mockResolve.mockResolvedValue({ data: undefined });
-    await expect(resolveCoordinates('M31', REFERENCE_COORDINATE_KIND.ICRS)).resolves.toEqual({ error: RESOLVE_ERROR_UNKNOWN });
+    await expect(resolveCoordinates('M31', REFERENCE_COORDINATE_KIND.ICRS)).resolves.toEqual({
+      error: RESOLVE_ERROR_UNKNOWN
+    });
   });
 
   test('returns the unknown error when the target has no coordinates', async () => {
     mockResolve.mockResolvedValue({ data: { name: 'M31' } });
-    await expect(resolveCoordinates('M31', REFERENCE_COORDINATE_KIND.ICRS)).resolves.toEqual({ error: RESOLVE_ERROR_UNKNOWN });
+    await expect(resolveCoordinates('M31', REFERENCE_COORDINATE_KIND.ICRS)).resolves.toEqual({
+      error: RESOLVE_ERROR_UNKNOWN
+    });
   });
 
   test('returns not found, with the backend message, for a 404', async () => {
@@ -90,6 +94,8 @@ describe('resolveCoordinates', () => {
 
   test('returns the unknown error for anything else thrown', async () => {
     mockResolve.mockRejectedValue(new Error('boom'));
-    await expect(resolveCoordinates('M31', REFERENCE_COORDINATE_KIND.ICRS)).resolves.toEqual({ error: RESOLVE_ERROR_UNKNOWN });
+    await expect(resolveCoordinates('M31', REFERENCE_COORDINATE_KIND.ICRS)).resolves.toEqual({
+      error: RESOLVE_ERROR_UNKNOWN
+    });
   });
 });

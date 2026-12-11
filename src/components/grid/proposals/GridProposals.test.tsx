@@ -16,7 +16,9 @@ const mockedSelectedProposals: IdObject[] = [
   { id: MockProposalBackendList[1].prsl_id as string }
 ];
 
-vi.mock('@/services/api/proposalPreparation/proposals', () => ({ listReviewableProposals: vi.fn() }));
+vi.mock('@/services/api/proposalPreparation/proposals', () => ({
+  listReviewableProposals: vi.fn()
+}));
 
 // Returns the given proposals from the ODA as the list call would, or an error for anything else
 const mockReviewable = (data: unknown) =>

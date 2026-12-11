@@ -490,7 +490,9 @@ describe('clone proposal', () => {
 
   test('does not open another proposal while the clone is being created', async () => {
     const secondProposal = { ...mockRichOriginalProposal, id: 'prp-2' };
-    (listMyProposals as Mock).mockResolvedValue({ data: [mockRichOriginalProposal, secondProposal] });
+    (listMyProposals as Mock).mockResolvedValue({
+      data: [mockRichOriginalProposal, secondProposal]
+    });
     let finishCreate = () => {};
     mockCreateInOda.mockImplementation(
       (values: ProposalType) =>

@@ -35,6 +35,7 @@ Calls to ska-oso-services go through `src/services/api`, following
 
 ## Checks
 
-- `yarn lint` (not `yarn -s lint`, which fails on this Yarn version)
+- `yarn run prettier:fix`, then `yarn lint` (not `yarn -s lint`, which fails on this Yarn
+  version)
 - `yarn typecheck`. It has existing errors, so don't add new ones.
 - `npx vitest run --coverage.enabled=false`

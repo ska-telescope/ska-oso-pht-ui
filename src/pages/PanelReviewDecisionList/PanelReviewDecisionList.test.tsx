@@ -147,8 +147,8 @@ describe('<ReviewDecisionListPage />', () => {
     const row = within(screen.getByTestId('row-prsl-high'));
     type DecisionListType = PanelDecision[];
     let finishRefresh: (decisions: DecisionListType) => void = () => {};
-    vi.mocked(listPanelDecisions).mockImplementationOnce(
-      () => new Promise<DecisionListType>((resolve) => (finishRefresh = resolve)).then(refreshed)
+    vi.mocked(listPanelDecisions).mockImplementationOnce(() =>
+      new Promise<DecisionListType>((resolve) => (finishRefresh = resolve)).then(refreshed)
     );
     const submit = () => row.getByRole('button', { name: 'decisionSubmit.help' });
 
@@ -275,8 +275,8 @@ describe('<ReviewDecisionListPage />', () => {
       fireEvent.change(screen.getByRole('textbox'), { target: { value: term } });
     type DecisionListType = PanelDecision[];
     let finishRefresh: (decisions: DecisionListType) => void = () => {};
-    vi.mocked(listPanelDecisions).mockImplementationOnce(
-      () => new Promise<DecisionListType>((resolve) => (finishRefresh = resolve)).then(refreshed)
+    vi.mocked(listPanelDecisions).mockImplementationOnce(() =>
+      new Promise<DecisionListType>((resolve) => (finishRefresh = resolve)).then(refreshed)
     );
 
     fireEvent.mouseDown(row().getByRole('combobox'));

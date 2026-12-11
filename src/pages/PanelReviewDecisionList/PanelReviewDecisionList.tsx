@@ -14,7 +14,10 @@ import { PanelDecision } from '@/utils/types/panelDecision';
 import { createReview, listMyReviews } from '@/services/api/proposalManagement/reviews';
 import { useNotify } from '@/utils/notify/useNotify';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
-import { listPanelDecisions, updatePanelDecision } from '@/services/api/proposalManagement/panelDecisions';
+import {
+  listPanelDecisions,
+  updatePanelDecision
+} from '@/services/api/proposalManagement/panelDecisions';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import { rankProposals } from '@/utils/rankProposals/rankProposals';
 import { ProposalDecisionType } from '@/utils/types/proposalDecision';

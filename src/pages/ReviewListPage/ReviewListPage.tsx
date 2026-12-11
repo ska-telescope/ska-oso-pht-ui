@@ -29,7 +29,10 @@ import SubmitButton from '@/components/button/Submit/Submit';
 import { ProposalReview, ScienceReview, TechnicalReview } from '@/utils/types/proposalReview';
 import SubmitIcon from '@/components/icon/submitIcon/submitIcon';
 import TechnicalIcon from '@/components/icon/technicalIcon/technicalIcon';
-import { listMyReviews, updateReview as saveReview } from '@/services/api/proposalManagement/reviews';
+import {
+  listMyReviews,
+  updateReview as saveReview
+} from '@/services/api/proposalManagement/reviews';
 import { useNotify } from '@/utils/notify/useNotify';
 import {
   getUserId,

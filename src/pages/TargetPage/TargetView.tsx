@@ -219,7 +219,10 @@ export default function TargetView({
     };
 
     /** Sets the coordinates and radial motion found by resolving the name. */
-    const applyResolved = ({ referenceCoordinate: coord, radialMotion: motion }: ResolvedTarget) => {
+    const applyResolved = ({
+      referenceCoordinate: coord,
+      radialMotion: motion
+    }: ResolvedTarget) => {
       if (coord.kind === REFERENCE_COORDINATE_KIND.GALACTIC) {
         setResolved(`${path}.referenceCoordinate.l`, coord.l);
         setResolved(`${path}.referenceCoordinate.b`, coord.b);
