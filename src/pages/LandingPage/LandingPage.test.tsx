@@ -14,6 +14,7 @@ const mockNotifyWarning = vi.hoisted(() => vi.fn());
 import {
   NAV,
   PATH,
+  PROPOSAL_ID_QUERY_PARAM,
   PROPOSAL_STATUS,
   PROPOSAL_TYPE,
   REFERENCE_COORDINATE_TYPE_ICRS,
@@ -341,18 +342,21 @@ describe('clone proposal', () => {
     vi.restoreAllMocks();
   });
 
-  test('scrolls to the top when opening a proposal for editing', async () => {
+  test('opens a proposal for editing by its URL, leaving the load to the URL', async () => {
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     wrapper(<LandingPage />);
 
     fireEvent.click(await screen.findByTestId('editIcon'));
 
-    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith(NAV[0]));
-    expect(mockLoadFromOda).toHaveBeenCalledWith(ORIGINAL_PROPOSAL_ID, expect.any(Function));
+    expect(mockNavigate).toHaveBeenCalledWith({
+      pathname: NAV[0],
+      search: `?${PROPOSAL_ID_QUERY_PARAM}=${ORIGINAL_PROPOSAL_ID}`
+    });
+    expect(mockLoadFromOda).not.toHaveBeenCalled();
     expect(scrollTo).toHaveBeenCalledWith(0, 0);
   });
 
-  test.each(['editIcon', 'viewIcon', 'cloneIcon'])(
+  test.each(['viewIcon', 'cloneIcon'])(
     'rejects overlapping proposal loads while %s is pending',
     async (firstAction) => {
       const secondProposal = { ...mockRichOriginalProposal, id: 'prp-2' };
@@ -367,17 +371,23 @@ describe('clone proposal', () => {
       wrapper(<LandingPage />);
 
       fireEvent.click((await screen.findAllByTestId(firstAction))[0]);
-      fireEvent.click(screen.getAllByTestId('editIcon')[1]);
       fireEvent.click(screen.getAllByTestId('viewIcon')[1]);
       fireEvent.click(screen.getAllByTestId('cloneIcon')[1]);
+      fireEvent.click(screen.getAllByTestId('editIcon')[1]);
 
       expect(mockLoadFromOda).toHaveBeenCalledTimes(1);
       expect(mockLoadFromOda).toHaveBeenCalledWith(ORIGINAL_PROPOSAL_ID, expect.any(Function));
       expect(alert).not.toHaveBeenCalled();
+      expect(mockNavigate).not.toHaveBeenCalled();
 
       // The one load still completes, and its page statuses are set from it
       finishLoad({ data: originalValues() });
       await waitFor(() => expect(mockUpdateAppContent1).toHaveBeenCalled());
+      fireEvent.click(screen.getAllByTestId('editIcon')[1]);
+      expect(mockNavigate).toHaveBeenCalledWith({
+        pathname: NAV[0],
+        search: `?${PROPOSAL_ID_QUERY_PARAM}=prp-2`
+      });
     }
   );
 
@@ -391,7 +401,7 @@ describe('clone proposal', () => {
     );
     const { unmount } = wrapper(<LandingPage />);
 
-    fireEvent.click(await screen.findByTestId('editIcon'));
+    fireEvent.click(await screen.findByTestId('viewIcon'));
     await waitFor(() => expect(mockLoadFromOda).toHaveBeenCalledTimes(1));
     mockUpdateAppContent1.mockClear();
 
@@ -406,17 +416,15 @@ describe('clone proposal', () => {
     expect(alert).not.toHaveBeenCalled();
   });
 
-  test('does not scroll or navigate when loading the proposal fails', async () => {
-    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  test('alerts when loading the proposal to view fails', async () => {
     const alert = vi.fn();
     vi.stubGlobal('alert', alert);
     mockLoadFromOda.mockResolvedValue({ error: 'Unable to load proposal' });
     wrapper(<LandingPage />);
 
-    fireEvent.click(await screen.findByTestId('editIcon'));
+    fireEvent.click(await screen.findByTestId('viewIcon'));
 
     await waitFor(() => expect(alert).toHaveBeenCalled());
-    expect(scrollTo).not.toHaveBeenCalled();
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
@@ -430,29 +438,26 @@ describe('clone proposal', () => {
     vi.stubGlobal('alert', vi.fn());
     wrapper(<LandingPage />);
 
-    const editButtons = await screen.findAllByTestId('editIcon');
-    fireEvent.click(editButtons[0]);
+    const viewButtons = await screen.findAllByTestId('viewIcon');
+    fireEvent.click(viewButtons[0]);
 
     expect(await screen.findByTestId('axiosViewErrorTestId')).toHaveTextContent(
       'Unable to load proposal'
     );
-    expect(screen.getAllByTestId('editIcon')).toHaveLength(2);
+    expect(screen.getAllByTestId('viewIcon')).toHaveLength(2);
 
-    fireEvent.click(screen.getAllByTestId('editIcon')[1]);
+    fireEvent.click(screen.getAllByTestId('viewIcon')[1]);
 
-    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith(NAV[0]));
+    await waitFor(() =>
+      expect(screen.queryByTestId('axiosViewErrorTestId')).not.toBeInTheDocument()
+    );
     expect(mockLoadFromOda).toHaveBeenLastCalledWith('prp-2', expect.any(Function));
-    expect(screen.queryByTestId('axiosViewErrorTestId')).not.toBeInTheDocument();
   });
 
   const triggerCloneConfirm = async () => {
     wrapper(<LandingPage />);
 
-    await waitFor(() => {
-      expect(screen.getByTestId('cloneIcon')).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByTestId('cloneIcon'));
+    fireEvent.click((await screen.findAllByTestId('cloneIcon'))[0]);
 
     await waitFor(() => {
       expect(screen.getByTestId('displayConfirmationButton')).toBeInTheDocument();
@@ -499,6 +504,8 @@ describe('clone proposal', () => {
   });
 
   test('does not open another proposal while the clone is being created', async () => {
+    const secondProposal = { ...mockRichOriginalProposal, id: 'prp-2' };
+    (GetProposalList as Mock).mockResolvedValue([mockRichOriginalProposal, secondProposal]);
     let finishCreate = () => {};
     mockCreateInOda.mockImplementation(
       (values: ProposalType) =>
@@ -511,8 +518,10 @@ describe('clone proposal', () => {
     await waitFor(() => expect(mockCreateInOda).toHaveBeenCalledOnce());
     const loads = mockLoadFromOda.mock.calls.length;
 
-    fireEvent.click(screen.getByTestId('editIcon'));
+    fireEvent.click(screen.getAllByTestId('viewIcon')[1]);
+    fireEvent.click(screen.getAllByTestId('editIcon')[1]);
     expect(mockLoadFromOda).toHaveBeenCalledTimes(loads);
+    expect(mockNavigate).not.toHaveBeenCalled();
 
     finishCreate();
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith(NAV[0]));

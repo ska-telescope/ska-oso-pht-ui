@@ -4,7 +4,14 @@ import '@testing-library/jest-dom';
 import { StoreProvider } from '@utils/storage/store';
 import { MemoryRouter } from 'react-router';
 import PHT from './PHT';
-import { NAV, PATH, PMT, PROPOSAL_STATUS, SENSITIVITY_STATE } from '@/utils/constants';
+import {
+  NAV,
+  PATH,
+  PMT,
+  PROPOSAL_ID_QUERY_PARAM,
+  PROPOSAL_STATUS,
+  SENSITIVITY_STATE
+} from '@/utils/constants';
 import { saveValuesToOda } from '@/models/proposals/useProposalOda';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
 import { SKAThemeProvider, THEME_LIGHT } from '@ska-telescope/ska-gui-components';
@@ -15,13 +22,18 @@ import { ProposalType } from '@/models/proposals/proposal';
 const mockNavigate = vi.fn();
 const mockSetHelp = vi.fn();
 const mockPathname = { current: PATH[0] };
+const mockSearch = { current: '' };
 const mockLocationState: { current: unknown } = { current: null };
 const mockOpenProposal: { current: Partial<ProposalType> } = { current: { prslId: 'prp-123' } };
 const mockApplicationContent5 = { current: { message: '', level: '', delay: 0 } as any };
 
 vi.mock('react-router', () => ({
   useNavigate: () => mockNavigate,
-  useLocation: () => ({ pathname: mockPathname.current, state: mockLocationState.current }),
+  useLocation: () => ({
+    pathname: mockPathname.current,
+    search: mockSearch.current,
+    state: mockLocationState.current
+  }),
   MemoryRouter: ({ children }: React.PropsWithChildren) => <>{children}</>,
   Routes: () => null,
   Route: () => null
@@ -183,6 +195,7 @@ describe('<PHT />', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockPathname.current = PATH[0];
+    mockSearch.current = '';
     mockLocationState.current = null;
     mockOpenProposal.current = { prslId: 'prp-123' };
     mockApplicationContent5.current = { message: '', level: '', delay: 0 };
@@ -190,6 +203,35 @@ describe('<PHT />', () => {
 
   test('renders correctly', () => {
     renderPHT();
+  });
+
+  test('adds the loaded proposal ID to editor URLs', async () => {
+    const { rerenderPHT } = renderPHT();
+    mockPathname.current = NAV[0];
+    rerenderPHT();
+
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith(
+        {
+          pathname: NAV[0],
+          search: `?${PROPOSAL_ID_QUERY_PARAM}=prp-123`
+        },
+        { replace: true }
+      );
+    });
+  });
+
+  test('keeps a different proposal ID requested in the URL', async () => {
+    const { rerenderPHT } = renderPHT();
+    mockPathname.current = NAV[0];
+    mockSearch.current = `?${PROPOSAL_ID_QUERY_PARAM}=prp-other`;
+    rerenderPHT();
+
+    await waitFor(() => expect(mockSetHelp).toHaveBeenCalled());
+    expect(mockNavigate).not.toHaveBeenCalledWith(
+      expect.objectContaining({ search: expect.any(String) }),
+      expect.anything()
+    );
   });
 
   test('renders the footer notification when a notification message is present', () => {
@@ -332,6 +374,7 @@ describe('<PHT />', () => {
 
 describe('<PHT /> auto-repair for a linked target with no observation', () => {
   beforeEach(() => {
+    window.localStorage.clear();
     vi.clearAllMocks();
     vi.mocked(linkTarget).mockResolvedValue();
     mockProposal.targetObservation = [];

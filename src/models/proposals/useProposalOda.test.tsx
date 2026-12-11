@@ -15,7 +15,9 @@ import { mapFormToPdm, mapPdmToForm } from './pdmMapper';
 import { useProposalForm } from './useProposalForm';
 import { ProposalType } from './proposal';
 import { DATA_PRODUCT_KIND } from './dataProducts';
-import { useProposalOda } from './useProposalOda';
+import { saveValuesToOda, useProposalOda } from './useProposalOda';
+import { isNewProposal, markNewProposal } from './newProposalRegistry';
+import { loadProposalDraft, saveProposalDraft } from '@/utils/storage/storage';
 import { getDetailsSchema } from './details';
 import phtTranslations from '@/locales/en/pht.json';
 import { InvestigatorBackend } from '@/utils/types/investigator';
@@ -79,6 +81,48 @@ describe('useProposalOda', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  describe('saveValuesToOda and the stored draft', () => {
+    const values = (): ProposalType => ({
+      ...mapPdmToForm(pdm),
+      proposalType: { type: PROPOSAL_TYPE.KEY_SCIENCE, subTypes: [] }
+    });
+
+    beforeEach(() => window.localStorage.clear());
+
+    test('clears the draft once the values it holds are saved', async () => {
+      const saved = values();
+      saveProposalDraft(saved.prslId, saved);
+      mockPut.mockResolvedValue({ data: pdm });
+
+      await saveValuesToOda(saved);
+
+      expect(loadProposalDraft(saved.prslId)).toBeNull();
+    });
+
+    test('keeps a draft holding edits made while the save was in flight', async () => {
+      const saved = values();
+      const edited = { ...saved, title: 'Edited during save' };
+      mockPut.mockImplementation(async () => {
+        saveProposalDraft(saved.prslId, edited);
+        return { data: pdm };
+      });
+
+      await saveValuesToOda(saved);
+
+      expect(loadProposalDraft(saved.prslId)?.values).toEqual(edited);
+    });
+
+    test('keeps the draft when the save fails', async () => {
+      const saved = values();
+      saveProposalDraft(saved.prslId, saved);
+      mockPut.mockResolvedValue({ error: 'Save failed' });
+
+      await saveValuesToOda(saved);
+
+      expect(loadProposalDraft(saved.prslId)?.values).toEqual(saved);
+    });
   });
 
   test('Load from ODA maps the PDM into the form and returns the form values', async () => {
@@ -584,6 +628,32 @@ describe('useProposalOda', () => {
       expect(form.current.getValues('investigators')).toEqual([
         expect.objectContaining({ id: backendPi.user_id, pi: true })
       ]);
+    });
+
+    test('stops treating the proposal as new once it is created', async () => {
+      mockCreate.mockResolvedValue({ data: created });
+      markNewProposal('prsl-new');
+      const { form, oda } = renderWithForm('Original title');
+      const values = { ...form.current.getValues(), prslId: 'prsl-new' };
+
+      await act(async () => {
+        await oda.current.createInOda(values);
+      });
+
+      expect(isNewProposal('prsl-new')).toBe(false);
+    });
+
+    test('keeps a proposal new when its creation fails', async () => {
+      mockCreate.mockResolvedValue({ error: 'Create failed' });
+      markNewProposal('prsl-new');
+      const { form, oda } = renderWithForm('Original title');
+      const values = { ...form.current.getValues(), prslId: 'prsl-new' };
+
+      await act(async () => {
+        await oda.current.createInOda(values);
+      });
+
+      expect(isNewProposal('prsl-new')).toBe(true);
     });
 
     test('keeps the links but not their stale sensitivity results', async () => {
