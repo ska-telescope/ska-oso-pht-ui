@@ -11,11 +11,8 @@ import Investigator from '@utils/types/investigator.tsx';
 import type { Proposal as ProposalPDM } from '@/generated/models/proposal';
 import { investigatorsFromPdm } from './team';
 
-/**
- * A proposal as the lists show it (the landing page, and the PMT's proposal grids and review
- * lists), with only the fields they display or filter on. The proposal being edited is the form's
- * ProposalType instead.
- */
+// Only the fields the proposal lists display or filter on. The proposal being edited is the form's
+// ProposalType instead.
 export interface ProposalSummary {
   id: string;
   title: string;
@@ -23,9 +20,9 @@ export interface ProposalSummary {
   cycle: string | null;
   lastUpdated: string;
   proposalType?: ProposalTypeType;
-  /** The science category's value, as a string, or '' when the proposal has none (e.g. SV) */
+  // '' when the proposal has none (e.g. SV)
   scienceCategory: string;
-  /** The first observation's type, from which the observing mode is shown, or null if none */
+  // The first observation's type, from which the observing mode is shown
   observingType: string | null;
   investigators: Investigator[];
 }
@@ -64,9 +61,7 @@ export const proposalSummaryFromPdm = (pdm: ProposalPDM): ProposalSummary => ({
   }))
 });
 
-/**
- * Maps the proposals the ODA returns for a list. The ODA can return several versions of a
- * proposal, so only the most recent of each is kept, most recently updated first.
- */
+// The ODA can return several versions of each proposal; only the latest is kept. Most recently
+// updated first.
 export const proposalSummariesFromPdm = (pdms: ProposalPDM[]): ProposalSummary[] =>
   (pdms.length > 1 ? getUniqueMostRecentItems(pdms, 'prsl_id') : pdms).map(proposalSummaryFromPdm);

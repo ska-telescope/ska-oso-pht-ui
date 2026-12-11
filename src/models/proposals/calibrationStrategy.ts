@@ -97,7 +97,6 @@ export const calibrationStrategyToPdm = (
   );
 };
 
-/** One calibrator as the ODA's calibrator lookup returns it. */
 export type CalibratorPdm = {
   calibrator: TargetTransport;
   when: CalibrationWhen;
@@ -108,7 +107,6 @@ export type CalibratorPdm = {
 export const DEFAULT_CALIBRATOR_SELECTION = CalibratorChoice.HighestElevation;
 const DEFAULT_CALIBRATOR_DURATION_SECS = 600;
 
-/** A calibrator from the ODA's calibrator lookup, with the defaults for the rest of its fields. */
 export const calibratorFromPdm = (data: CalibratorPdm): CalibratorInput => ({
   targetId: data.calibrator.target_id as string,
   name: data.calibrator.name as string,

@@ -37,7 +37,6 @@ const technicalReviewFromPdm = (pdm: TechnicalReviewPDM): TechnicalReview => ({
   isFeasible: pdm.is_feasible as string
 });
 
-/** A review as the PMT holds it. */
 export const reviewFromPdm = (pdm: ReviewPDM): ProposalReview => ({
   id: pdm.review_id as string,
   panelId: pdm.panel_id as string,
@@ -57,7 +56,7 @@ export const reviewFromPdm = (pdm: ReviewPDM): ProposalReview => ({
   metadata: pdm.metadata as Metadata
 });
 
-/** The reviews, keeping only the latest version of each (the ODA can return several). */
+// The ODA can return several versions of each; only the latest is kept
 export const reviewsFromPdm = (pdms: ReviewPDM[]): ProposalReview[] =>
   (pdms.length > 1 ? (getUniqueMostRecentItems(pdms, 'review_id') as ReviewPDM[]) : pdms).map(
     reviewFromPdm
@@ -80,10 +79,8 @@ const technicalReviewToPdm = (review: TechnicalReview): ReviewType =>
     is_feasible: review.isFeasible as FeasibilityStatus
   }) as ReviewType;
 
-/**
- * The PDM to save the review as, in its own cycle or else the given one. Its metadata is left out,
- * as the ODA keeps that itself.
- */
+// The review's own cycle takes precedence over cycleId. The metadata is left out, as the ODA keeps
+// that itself.
 export const reviewToPdm = (review: ProposalReview, cycleId: string = review.cycle): ReviewPDM => ({
   review_id: review.id,
   panel_id: review.panelId,

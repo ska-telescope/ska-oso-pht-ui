@@ -23,10 +23,7 @@ const reviewerFromPdm = (reviewer: ReviewerAssignment, panelId: string): PanelRe
   status: reviewer.status as string
 });
 
-/**
- * A panel as the PMT holds it. Its cycle is left out, so that a save gives it the current cycle
- * (see panelToPdm).
- */
+// The cycle is left out, so that a save gives the panel the current cycle (see panelToPdm)
 export const panelFromPdm = (pdm: PanelPDM): Panel => {
   const panelId = pdm.panel_id as string;
   return {
@@ -41,16 +38,14 @@ export const panelFromPdm = (pdm: PanelPDM): Panel => {
   };
 };
 
-/** The panels, keeping only the latest version of each (the ODA can return several). */
+// The ODA can return several versions of each; only the latest is kept
 export const panelsFromPdm = (pdms: PanelPDM[]): Panel[] =>
   (pdms.length > 1 ? (getUniqueMostRecentItems(pdms, 'panel_id') as PanelPDM[]) : pdms).map(
     panelFromPdm
   );
 
-/**
- * The PDM to save the panel as, in its own cycle or else the given one. A proposal or reviewer
- * assigned since it was loaded has no assignment date yet, so it is assigned now.
- */
+// The panel's own cycle takes precedence over cycleId. A proposal or reviewer assigned since the
+// panel was loaded has no assignment date yet, so it is given now.
 export const panelToPdm = (panel: Panel, cycleId: string): PanelPDM => {
   const now = new Date().toISOString();
   const reviewerToPdm = (reviewer: PanelReviewer): ReviewerAssignment => ({

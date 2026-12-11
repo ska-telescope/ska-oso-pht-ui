@@ -291,10 +291,7 @@ const radialMotionFromPdm = (
         }
       };
 
-/**
- * What resolving a target by name gives: its coordinates and its radial motion. A velocity is a
- * value only, as its unit is left to the target's form.
- */
+// A velocity is a value only: its unit is left to the target's form
 export type ResolvedTarget = {
   referenceCoordinate:
     | { kind: typeof REFERENCE_COORDINATE_KIND.GALACTIC; l: number; b: number }
@@ -304,12 +301,9 @@ export type ResolvedTarget = {
     | { type: typeof RADIAL_MOTION_TYPE.VELOCITY; value: number };
 };
 
-/**
- * A target resolved by name, from the PDM target the name resolvers give. Any coordinates other
- * than galactic are read as ICRS. The radial motion is a redshift when the resolvers give a
- * non-zero one, otherwise the velocity (0 when there is none). Throws when there are no
- * coordinates.
- */
+// Coordinates other than galactic are read as ICRS. The radial motion is a redshift when the
+// resolvers give a non-zero one, otherwise the velocity (0 when there is none). Throws when there
+// are no coordinates.
 export const resolvedTargetFromPdm = (target: TargetTransport): ResolvedTarget => {
   const coord = target.reference_coordinate;
   if (!coord) {

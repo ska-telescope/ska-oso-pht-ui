@@ -1,6 +1,5 @@
 import { ReviewDashboard, ReviewDashboardBackend } from '@utils/types/reviewDashboard.tsx';
 
-/** The rows of the review dashboard report, as the PMT holds them. */
 export function reviewDashboardFromPdm(
   reviewDashboardBackend: ReviewDashboardBackend[]
 ): ReviewDashboard[] {

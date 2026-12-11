@@ -153,7 +153,6 @@ export function useProposalOda() {
     [resetFormFromPdm, refreshAuthToken]
   );
 
-  /** Asks the ODA whether the proposal in the form is valid, as it would be saved as a draft. */
   const validateInOda = React.useCallback(async (): Promise<ApiResult<ProposalValidation>> => {
     if (!form) {
       return { error: UNKNOWN_API_ERROR };

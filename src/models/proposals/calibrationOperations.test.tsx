@@ -14,7 +14,6 @@ import {
 
 const mockObservation = { ...newSvObservation(OBSERVING_MODE.CONTINUUM, 15), id: 'obs-123' };
 
-// The generated client's calibrator lookup, which findCalibrators calls
 const { mockGetCalibrators } = vi.hoisted(() => ({ mockGetCalibrators: vi.fn() }));
 vi.mock('@/services/api/client', () => ({
   osoApiBasePath: '',

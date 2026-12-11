@@ -26,7 +26,6 @@ export const getTeamValues = (proposal?: {
   )
 });
 
-/** Maps the PDM's investigators to the app's, defaulting the flags the PDM may leave out. */
 export const investigatorsFromPdm = (
   investigators: InvestigatorBackend[] | null | undefined
 ): Investigator[] =>
@@ -40,7 +39,6 @@ export const investigatorsFromPdm = (
     pi: investigator.principal_investigator ?? false
   }));
 
-/** A user found in the directory (MS Graph), as an investigator newly invited to a proposal. */
 export const investigatorFromUser = (user: InvestigatorMSGraph): Investigator => ({
   id: user.id,
   email: user.email,
