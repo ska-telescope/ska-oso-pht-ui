@@ -4,21 +4,50 @@ import { Box } from '@mui/material';
 import EditIcon from '../../../components/icon/editIcon/editIcon';
 import TrashIcon from '../../../components/icon/trashIcon/trashIcon';
 import Alert from '../../alerts/standardAlert/StandardAlert';
-import Target from '../../../utils/types/target';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import ChartIcon from '@/components/icon/chartIcon/chartIcon';
-import { REFERENCE_COORDINATE_TYPE_ICRS, REFERENCE_COORDINATE_TYPE_SSO } from '@utils/constants.ts';
+import {
+  RADIAL_MOTION_TYPE,
+  REFERENCE_COORDINATE_KIND,
+  TargetInput
+} from '@/models/proposals/targets';
 
 const ROW_HEIGHT = 300;
 
 interface GridTargetsProps {
-  deleteClicked?: Function | null;
-  editClicked?: Function | null;
-  chartClicked?: Function | null;
+  deleteClicked?: ((target: TargetInput) => void) | null;
+  editClicked?: ((target: TargetInput) => void) | null;
+  chartClicked?: ((target: TargetInput) => void) | null;
   height?: number | string;
   rowClick?: Function;
-  rows?: Target[];
+  targets?: TargetInput[];
 }
+
+// A target as the grid shows it: its coordinates (none for a solar system object), and its
+// velocity or redshift, whichever it has
+const rowFor = (target: TargetInput) => {
+  const coord = target.referenceCoordinate;
+  const radialMotion = target.radialMotion;
+  const [coord1, coord2] =
+    coord.kind === REFERENCE_COORDINATE_KIND.ICRS
+      ? [coord.raStr, coord.decStr]
+      : coord.kind === REFERENCE_COORDINATE_KIND.GALACTIC
+        ? [coord.l, coord.b]
+        : [null, null];
+  return {
+    id: target.id,
+    name: target.name,
+    coord1,
+    coord2,
+    vel:
+      radialMotion.type === RADIAL_MOTION_TYPE.VELOCITY
+        ? `${radialMotion.velocity.value} ${radialMotion.velocity.unit}`
+        : null,
+    redshift: radialMotion.type === RADIAL_MOTION_TYPE.REDSHIFT ? radialMotion.redshift : null,
+    target
+  };
+};
+type TargetRow = ReturnType<typeof rowFor>;
 
 export default function GridTargets({
   deleteClicked = null,
@@ -26,13 +55,16 @@ export default function GridTargets({
   chartClicked = null,
   height = 171,
   rowClick,
-  rows = []
+  targets = []
 }: GridTargetsProps) {
   const loggedIn = isLoggedIn();
   const { t } = useScopedTranslation();
 
-  const isICRS = rows?.[0]?.kind === REFERENCE_COORDINATE_TYPE_ICRS.value;
-  const isSSO = rows?.[0]?.kind === REFERENCE_COORDINATE_TYPE_SSO.value;
+  const rows = targets.map(rowFor);
+  // The columns follow the first target's coordinate system
+  const firstKind = targets[0]?.referenceCoordinate.kind;
+  const isICRS = firstKind === REFERENCE_COORDINATE_KIND.ICRS;
+  const isSSO = firstKind === REFERENCE_COORDINATE_KIND.SPECIAL;
 
   const coordLabels = isICRS
     ? [t('skyDirection.short.1.0'), t('skyDirection.short.2.0')]
@@ -57,14 +89,7 @@ export default function GridTargets({
             field: 'vel',
             headerName: t('velocity.0.label'),
             width: 160,
-            disableClickEventBubbling: true,
-            renderCell: (e: { row: Target }) => {
-              if (e.row.vel === null || e.row.vel === '') {
-                return null;
-              }
-              const units = e.row.velUnit === 1 ? 1 : 0;
-              return e.row.vel + ' ' + t('velocity.units.' + units);
-            }
+            disableClickEventBubbling: true
           },
           {
             field: 'redshift',
@@ -83,8 +108,8 @@ export default function GridTargets({
       sortable: false,
       width: 140,
       disableClickEventBubbling: true,
-      renderCell: (e: any) => {
-        const rec: Target = e.row;
+      renderCell: (e: { row: TargetRow }) => {
+        const rec = e.row.target;
         return (
           <>
             {chartClicked !== null && (

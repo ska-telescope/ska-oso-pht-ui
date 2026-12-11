@@ -1,14 +1,10 @@
 import { z } from 'zod';
-import type {
-  CalibrationStrategy,
-  Calibrator,
-  CalibratorBackend
-} from '@/utils/types/calibrationStrategy';
 import {
   CalibrationWhen,
   CalibratorChoice,
   type CalibrationStrategy as CalibrationStrategyTransport,
-  type FluxCal
+  type FluxCal,
+  type Target as TargetTransport
 } from '@/generated/models';
 
 // Schema for the proposal's calibration strategies and their calibrators. Structure only: see
@@ -40,12 +36,14 @@ export function getCalibrationStrategySchema() {
 }
 
 export type CalibrationStrategyType = z.input<ReturnType<typeof getCalibrationStrategySchema>>;
+export type CalibrationStrategyInput = CalibrationStrategyType[number];
+export type CalibratorInput = z.input<typeof calibratorSchema>;
 
 /*********************************************************** PDM mapping *********************************************************/
 
 /**************************** PDM → form *****************************/
 
-function fluxCalToCalibrator(data: FluxCal, index: number): Calibrator {
+function fluxCalToCalibrator(data: FluxCal, index: number): CalibratorInput {
   return {
     targetId: '',
     name: data.name,
@@ -59,7 +57,7 @@ function fluxCalToCalibrator(data: FluxCal, index: number): Calibrator {
 
 export const calibrationStrategyFromPdm = (
   inValue: CalibrationStrategyTransport[] | null | undefined
-): CalibrationStrategy[] => {
+): CalibrationStrategyType => {
   return inValue
     ? inValue.map((strategy) => ({
         observatoryDefined: strategy?.observatory_defined,
@@ -77,9 +75,7 @@ export const calibrationStrategyFromPdm = (
 
 /**************************** form → PDM *****************************/
 
-type CalibratorEntry = NonNullable<CalibrationStrategyType[number]['calibrators']>[number];
-
-function calibratorToFluxCal(calibrator: CalibratorEntry): FluxCal {
+function calibratorToFluxCal(calibrator: CalibratorInput): FluxCal {
   return {
     kind: 'flux',
     name: calibrator.name
@@ -101,18 +97,22 @@ export const calibrationStrategyToPdm = (
   );
 };
 
+/** One calibrator as the ODA's calibrator lookup returns it. */
+export type CalibratorPdm = {
+  calibrator: TargetTransport;
+  when: CalibrationWhen;
+};
+
 // The calibrator lookup gives only the calibrator and when to observe it; the rest are defaults
 // for now. At least the duration should eventually come from the backend.
-const DEFAULT_CALIBRATION_INTENT: Calibrator['calibrationIntent'] = 'flux';
-export const DEFAULT_CALIBRATOR_SELECTION: Calibrator['selectionStrategy'] =
-  CalibratorChoice.HighestElevation;
+export const DEFAULT_CALIBRATOR_SELECTION = CalibratorChoice.HighestElevation;
 const DEFAULT_CALIBRATOR_DURATION_SECS = 600;
 
 /** A calibrator from the ODA's calibrator lookup, with the defaults for the rest of its fields. */
-export const calibratorFromPdm = (data: CalibratorBackend): Calibrator => ({
+export const calibratorFromPdm = (data: CalibratorPdm): CalibratorInput => ({
   targetId: data.calibrator.target_id as string,
   name: data.calibrator.name as string,
-  calibrationIntent: DEFAULT_CALIBRATION_INTENT,
+  calibrationIntent: 'flux',
   durationSeconds: DEFAULT_CALIBRATOR_DURATION_SECS,
   selectionStrategy: DEFAULT_CALIBRATOR_SELECTION,
   notes: null,

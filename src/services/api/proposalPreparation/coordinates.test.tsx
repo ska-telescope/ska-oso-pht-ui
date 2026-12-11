@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { AxiosError, type AxiosResponse } from 'axios';
-import { VELOCITY_TYPE } from '@utils/constants.ts';
+import { RADIAL_MOTION_TYPE, REFERENCE_COORDINATE_KIND } from '@/models/proposals/targets';
 import {
   resolveCoordinates,
   RESOLVE_ERROR_NOT_FOUND,
@@ -38,12 +38,9 @@ beforeEach(() => {
 
 describe('resolveCoordinates', () => {
   test.each([
-    [0, 'equatorial'],
-    [1, 'galactic'],
-    // Any other kind (e.g. a solar system object) is resolved as equatorial
-    [2, 'equatorial'],
-    [-1, 'equatorial']
-  ])('resolves the name for coordinate kind %s in the %s frame', async (kind, frame) => {
+    [REFERENCE_COORDINATE_KIND.ICRS, 'equatorial'],
+    [REFERENCE_COORDINATE_KIND.GALACTIC, 'galactic']
+  ] as const)('resolves the name for coordinate kind %s in the %s frame', async (kind, frame) => {
     mockResolve.mockResolvedValue({ data: icrsTarget });
 
     await resolveCoordinates('M31', kind);
@@ -51,33 +48,34 @@ describe('resolveCoordinates', () => {
     expect(mockResolve).toHaveBeenCalledExactlyOnceWith('M31', frame);
   });
 
-  test('returns the entry fields of the resolved target', async () => {
+  test('returns the coordinates and radial motion of the resolved target', async () => {
     mockResolve.mockResolvedValue({ data: icrsTarget });
 
-    await expect(resolveCoordinates('M31', 0)).resolves.toEqual({
+    await expect(resolveCoordinates('M31', REFERENCE_COORDINATE_KIND.ICRS)).resolves.toEqual({
       data: {
-        raStr: '00:42:44.330',
-        decStr: '+41:16:07.50',
-        velType: VELOCITY_TYPE.VELOCITY,
-        vel: '-300',
-        redshift: ''
+        referenceCoordinate: {
+          kind: REFERENCE_COORDINATE_KIND.ICRS,
+          raStr: '00:42:44.330',
+          decStr: '+41:16:07.50'
+        },
+        radialMotion: { type: RADIAL_MOTION_TYPE.VELOCITY, value: -300 }
       }
     });
   });
 
   test('returns the unknown error when there is no target', async () => {
     mockResolve.mockResolvedValue({ data: undefined });
-    await expect(resolveCoordinates('M31', 0)).resolves.toEqual({ error: RESOLVE_ERROR_UNKNOWN });
+    await expect(resolveCoordinates('M31', REFERENCE_COORDINATE_KIND.ICRS)).resolves.toEqual({ error: RESOLVE_ERROR_UNKNOWN });
   });
 
   test('returns the unknown error when the target has no coordinates', async () => {
     mockResolve.mockResolvedValue({ data: { name: 'M31' } });
-    await expect(resolveCoordinates('M31', 0)).resolves.toEqual({ error: RESOLVE_ERROR_UNKNOWN });
+    await expect(resolveCoordinates('M31', REFERENCE_COORDINATE_KIND.ICRS)).resolves.toEqual({ error: RESOLVE_ERROR_UNKNOWN });
   });
 
   test('returns not found, with the backend message, for a 404', async () => {
     mockResolve.mockRejectedValue(failure(404, { detail: 'Object M31x not found' }));
-    await expect(resolveCoordinates('M31x', 0)).resolves.toEqual({
+    await expect(resolveCoordinates('M31x', REFERENCE_COORDINATE_KIND.ICRS)).resolves.toEqual({
       error: RESOLVE_ERROR_NOT_FOUND,
       message: 'Object M31x not found'
     });
@@ -85,13 +83,13 @@ describe('resolveCoordinates', () => {
 
   test.each([undefined, 502])('returns unavailable for status %s', async (status) => {
     mockResolve.mockRejectedValue(failure(status));
-    await expect(resolveCoordinates('M31', 0)).resolves.toEqual({
+    await expect(resolveCoordinates('M31', REFERENCE_COORDINATE_KIND.ICRS)).resolves.toEqual({
       error: RESOLVE_ERROR_UNAVAILABLE
     });
   });
 
   test('returns the unknown error for anything else thrown', async () => {
     mockResolve.mockRejectedValue(new Error('boom'));
-    await expect(resolveCoordinates('M31', 0)).resolves.toEqual({ error: RESOLVE_ERROR_UNKNOWN });
+    await expect(resolveCoordinates('M31', REFERENCE_COORDINATE_KIND.ICRS)).resolves.toEqual({ error: RESOLVE_ERROR_UNKNOWN });
   });
 });

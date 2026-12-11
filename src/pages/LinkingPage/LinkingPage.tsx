@@ -4,7 +4,7 @@ import { GridRowSelectionModel } from '@mui/x-data-grid';
 import { storageObject } from '@utils/storage/store';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { ProposalType } from '@/models/proposals/proposal';
-import { getFormCalibration, getFormLinks, getFormTargets } from '@/models/proposals/formSlices';
+import { REFERENCE_COORDINATE_KIND, TargetInput } from '@/models/proposals/targets';
 import {
   buildCalibrationStrategy,
   calibrationNotesFor,
@@ -24,14 +24,12 @@ import {
   SA_CUSTOM,
   PAGE_CALIBRATION,
   PAGE_LINKING,
-  REFERENCE_COORDINATE_TYPE_ICRS,
   SENSITIVITY_STATE,
   STATUS_ERROR,
   STATUS_INITIAL,
   STATUS_OK,
   STATUS_PARTIAL
 } from '../../utils/constants';
-import Target from '../../utils/types/target';
 import TargetObservation from '../../utils/types/targetObservation';
 import SensCalcModalMultiple, {
   SensCalcRow
@@ -41,7 +39,7 @@ import Shell from '../../components/layout/Shell/Shell';
 import Alert from '../../components/alerts/standardAlert/StandardAlert';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import TriStateCheckbox from '@/components/fields/triStateCheckbox/TriStateCheckbox';
-import { CalibrationStrategy } from '@/utils/types/calibrationStrategy';
+import type { CalibrationStrategyInput } from '@/models/proposals/calibrationStrategy';
 import { DataProductInput } from '@/models/proposals/dataProducts';
 import ObservingBand from '@/components/display/observingBand/observingBand';
 import ObservingType from '@/components/display/observingType/observingType';
@@ -81,9 +79,9 @@ export default function LinkingPage() {
   const rows = dataProducts.filter((dataProduct) => observationOf(dataProduct));
   const selectedDataProduct = rows.find((dataProduct) => dataProduct.id === selectedId);
   const selectedObservation = selectedDataProduct && observationOf(selectedDataProduct);
-  const getTargets = () => getFormTargets(form);
-  const getLinks = () => getFormLinks(form);
-  const getCalibration = () => getFormCalibration(form);
+  const getTargets = () => form.getValues('targets') ?? [];
+  const getLinks = () => form.getValues('targetObservation');
+  const getCalibration = () => form.getValues('calibrationStrategy');
 
   // Write submit status checks into the status store (to be deleted in future refactor)
   const { linking, calibration } = getSubmitPageStatuses(form.getValues(), {
@@ -137,7 +135,7 @@ export default function LinkingPage() {
 
   const setTargetObservationAndCalibrationStorage = (
     targetObservations: TargetObservation[],
-    calibration: CalibrationStrategy[]
+    calibration: CalibrationStrategyInput[]
   ) => {
     form.setValue('targetObservation', targetObservations);
     form.setValue('calibrationStrategy', [...calibration]);
@@ -146,7 +144,7 @@ export default function LinkingPage() {
   // Other observations keep their calibration; only this observation's strategy is replaced
   const addTargetObservationAndCalibrationStorage = (
     targetObs: TargetObservation,
-    calibration: CalibrationStrategy
+    calibration: CalibrationStrategyInput
   ) => {
     setTargetObservationAndCalibrationStorage(
       [...getLinks(), targetObs],
@@ -163,7 +161,7 @@ export default function LinkingPage() {
   // The observation's calibration goes with its last link; other observations keep theirs. While
   // another target is still linked, the calibrators are looked up again for it, as they may have
   // been chosen for the target just unlinked.
-  const deleteObservationTargetAndCalibration = async (target: Target) => {
+  const deleteObservationTargetAndCalibration = async (target: TargetInput) => {
     const observationId = selectedDataProduct?.observationId;
     if (!observationId) return;
     form.setValue(
@@ -201,20 +199,23 @@ export default function LinkingPage() {
     name: string;
     raStr: string;
     decStr: string;
-    target: Target;
+    target: TargetInput;
   };
 
-  const popElementT = (rec: Target) => {
+  // The grid shows an ICRS target's coordinates
+  const popElementT = (rec: TargetInput): ElementT => {
+    const coord = rec.referenceCoordinate;
+    const isICRS = coord.kind === REFERENCE_COORDINATE_KIND.ICRS;
     return {
       id: rec.id,
       name: rec.name,
-      raStr: rec.raStr ?? '',
-      decStr: rec.decStr ?? '',
+      raStr: isICRS ? coord.raStr : '',
+      decStr: isICRS ? coord.decStr : '',
       target: rec
     };
   };
 
-  const addObservationTargetAndCalibration = async (target: Target) => {
+  const addObservationTargetAndCalibration = async (target: TargetInput) => {
     if (!selectedDataProduct || !selectedObservation) return;
     const observation = selectedObservation;
     const targetObs: TargetObservation = {
@@ -447,14 +448,15 @@ export default function LinkingPage() {
         }
       },
       { field: 'name', headerName: t('name.label'), flex: 1.5, minWidth: 120 },
+      // The ICRS coordinates, which the sky direction translations number 0
       {
         field: 'raStr',
-        headerName: t('skyDirection.short.1.' + REFERENCE_COORDINATE_TYPE_ICRS.value),
+        headerName: t('skyDirection.short.1.0'),
         width: 120
       },
       {
         field: 'decStr',
-        headerName: t('skyDirection.short.2.' + REFERENCE_COORDINATE_TYPE_ICRS.value),
+        headerName: t('skyDirection.short.2.0'),
         width: 120
       },
       {

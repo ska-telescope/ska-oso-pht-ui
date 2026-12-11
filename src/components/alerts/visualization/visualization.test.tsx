@@ -1,63 +1,75 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import Visualization from './visualization';
 import { getVisibilitySvg } from '@/services/api/proposalPreparation/visibility';
 
-// Mock async API call
 vi.mock('@/services/api/proposalPreparation/visibility', () => ({
   getVisibilitySvg: vi.fn()
 }));
 
-// Mock translation hook
 vi.mock('@/services/i18n/useScopedTranslation', () => ({
   useScopedTranslation: () => ({
-    t: (key: string) => key // passthrough
+    t: (key: string) => key
   })
 }));
 
+const getVisibility = vi.mocked(getVisibilitySvg);
+type Visibility = Awaited<ReturnType<typeof getVisibilitySvg>>;
+const plot = (svg: string) => ({ data: svg }) as Visibility;
+
 describe('Visualization', () => {
-  const mockTarget = {
-    id: 1,
-    name: 'Test Target',
-    raStr: '12:34:56',
-    decStr: '-45:67:89',
-    redshift: '0.5',
-    velType: 1,
-    sourceType: 'galaxy',
-    longitude: 188.685,
-    latitude: -45.0,
-    vel: '0',
-    velUnit: 0,
-    kind: 0
-  };
+  beforeEach(() => {
+    getVisibility.mockReset();
+  });
 
   it('shows loading placeholder while fetching', () => {
-    vi.mocked(getVisibilitySvg).mockResolvedValue({ data: '<svg>test</svg>' });
+    getVisibility.mockReturnValue(new Promise<Visibility>(() => {}));
 
-    render(<Visualization target={mockTarget} show={true} />);
+    render(<Visualization ra="12:34:56" dec="-45:00:00" />);
 
     expect(screen.getByText('visualization.loading')).toBeInTheDocument();
   });
 
   it('renders SVG once loaded', async () => {
-    vi.mocked(getVisibilitySvg).mockResolvedValue({ data: '<svg>test</svg>' });
+    getVisibility.mockResolvedValue(plot('<svg>test</svg>'));
 
-    render(<Visualization target={mockTarget} show={true} />);
+    render(<Visualization ra="12:34:56" dec="-45:00:00" />);
 
-    await waitFor(() => {
-      const img = screen.getByRole('img');
-      expect(img).toBeInTheDocument();
-      expect(img.getAttribute('src')).toContain('data:image/svg+xml');
-    });
+    const img = await screen.findByRole('img');
+    expect(img.getAttribute('src')).toContain('data:image/svg+xml');
+    expect(getVisibility).toHaveBeenCalledWith('12:34:56', '-45:00:00', 'LOW');
   });
 
-  it('renders nothing when show=false', () => {
-    render(<Visualization target={mockTarget} show={false} />);
-    expect(screen.queryByText('visualization.loading')).toBeNull();
+  it('shows an error when the lookup fails', async () => {
+    getVisibility.mockResolvedValue({ error: 'failed' });
+
+    render(<Visualization ra="12:34:56" dec="-45:00:00" />);
+
+    expect(await screen.findByText('visualization.error')).toBeInTheDocument();
   });
 
-  it('renders nothing when target is undefined', () => {
-    render(<Visualization target={undefined} show={true} />);
-    expect(screen.queryByText('visualization.loading')).toBeNull();
+  it('does not show a late plot for earlier coordinates', async () => {
+    let resolveFirst: (value: Visibility) => void = () => {};
+    getVisibility
+      .mockReturnValueOnce(new Promise<Visibility>((resolve) => (resolveFirst = resolve)))
+      .mockResolvedValueOnce(plot('<svg>second</svg>'));
+
+    const { rerender } = render(<Visualization ra="12:34:56" dec="-45:00:00" />);
+    rerender(<Visualization ra="01:00:00" dec="10:00:00" />);
+    await screen.findByRole('img');
+    resolveFirst(plot('<svg>first</svg>'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.getByRole('img').getAttribute('src')).toContain('second');
+  });
+
+  it('does not look the plot up again when re-rendered with the same coordinates', async () => {
+    getVisibility.mockResolvedValue(plot('<svg>test</svg>'));
+
+    const { rerender } = render(<Visualization ra="12:34:56" dec="-45:00:00" />);
+    await screen.findByRole('img');
+    rerender(<Visualization ra="12:34:56" dec="-45:00:00" />);
+
+    expect(getVisibility).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,6 +1,6 @@
-import { CalibratorBackend } from '@/utils/types/calibrationStrategy';
+import type { CalibratorPdm } from '@/models/proposals/calibrationStrategy';
 
-export const MockCalibratorBackendList: CalibratorBackend[] = [
+export const MockCalibratorBackendList: CalibratorPdm[] = [
   {
     calibrator: {
       target_id: 'calibrator-00001',

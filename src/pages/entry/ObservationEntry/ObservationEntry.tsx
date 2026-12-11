@@ -56,7 +56,7 @@ export default function ObservationEntry() {
   const { osdLOW, osdMID, selectedPolicy } = useOSDAccessors();
   const proposalForm = useFormContext<ProposalType>();
 
-  // Rebuilt when the OSD changes, as the proposal form's is
+  // Checks against the current OSD; only rebuild the schema when it changes
   const resolver = React.useMemo(
     () => zodResolver(getEntrySchema({ low: osdLOW, mid: osdMID })) as Resolver<ObservationsForm>,
     [osdLOW, osdMID]

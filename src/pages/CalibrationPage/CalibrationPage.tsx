@@ -3,7 +3,6 @@ import { useFormContext, useWatch } from 'react-hook-form';
 import { AlertColorTypes } from '@ska-telescope/ska-gui-components';
 import { Box, Grid } from '@mui/material';
 import { ProposalType } from '@/models/proposals/proposal';
-import { CalibrationStrategy } from '@/utils/types/calibrationStrategy';
 import Shell from '../../components/layout/Shell/Shell';
 import CalibrationEntry from '../entry/Calibration/CalibrationEntry';
 import Alert from '@/components/alerts/standardAlert/StandardAlert';
@@ -20,8 +19,7 @@ export default function CalibrationPage() {
   // The form owns the links and calibration
   const form = useFormContext<ProposalType>();
   const links = useWatch({ control: form.control, name: 'targetObservation' }) ?? [];
-  const strategies = (useWatch({ control: form.control, name: 'calibrationStrategy' }) ??
-    []) as CalibrationStrategy[];
+  const strategies = useWatch({ control: form.control, name: 'calibrationStrategy' });
 
   const { t } = useScopedTranslation();
   const { setHelp } = useHelp();

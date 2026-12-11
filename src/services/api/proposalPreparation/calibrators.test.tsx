@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import {
-  BAND_1_STR,
-  REFERENCE_COORDINATE_TYPE_ICRS,
-  REFERENCE_COORDINATE_TYPE_SSO,
-  SA_AA2
-} from '@utils/constants.ts';
-import type Target from '@/utils/types/target';
+import { BAND_1_STR, SA_AA2 } from '@utils/constants.ts';
 import {
   newObservation,
   newSvObservation,
   OBSERVING_MODE,
   type ObservationInput
 } from '@/models/proposals/observations';
-import { targetsToPdm } from '@/models/proposals/targets';
+import {
+  newTarget,
+  RADIAL_MOTION_TYPE,
+  REFERENCE_COORDINATE_KIND,
+  type TargetInput,
+  targetsToPdm
+} from '@/models/proposals/targets';
 import { MockCalibratorBackendList } from '@/models/proposals/testing/mockCalibratorsPdm';
 import { MockCalibratorFrontendList } from '@/models/proposals/testing/mockCalibrators';
 import { UNKNOWN_API_ERROR } from '../apiResult';
@@ -31,15 +31,16 @@ vi.mock('../client', () => ({
   api: { proposals: { getCalibratorsOsoApiV17PhtCalibratorsPost: mockGetCalibrators } }
 }));
 
-const target = {
-  id: 'target-1',
+const target: TargetInput = {
+  ...newTarget('target-1', REFERENCE_COORDINATE_KIND.ICRS),
   name: 'M89',
-  kind: REFERENCE_COORDINATE_TYPE_ICRS.value,
-  raStr: '12:35:39.8073',
-  decStr: '12:33:22.831',
-  velType: 1,
-  redshift: '0.000914'
-} as unknown as Target;
+  referenceCoordinate: {
+    kind: REFERENCE_COORDINATE_KIND.ICRS,
+    raStr: '12:35:39.8073',
+    decStr: '12:33:22.831'
+  },
+  radialMotion: { type: RADIAL_MOTION_TYPE.REDSHIFT, redshift: 0.000914 }
+};
 
 // LOW, for 1 h
 const observation = newSvObservation(OBSERVING_MODE.CONTINUUM, 15);
@@ -50,7 +51,11 @@ beforeEach(() => {
 
 describe('findCalibrators', () => {
   test('returns an SSO error without calling the API', async () => {
-    const sso = { ...target, kind: REFERENCE_COORDINATE_TYPE_SSO.value } as Target;
+    const sso: TargetInput = {
+      ...newTarget('target-1', REFERENCE_COORDINATE_KIND.SPECIAL),
+      name: 'Venus',
+      referenceCoordinate: { kind: REFERENCE_COORDINATE_KIND.SPECIAL, name: 'Venus' }
+    };
 
     await expect(findCalibrators(observation, sso)).resolves.toEqual({
       error: CALIBRATOR_NOT_SUPPORTED_FOR_SSO

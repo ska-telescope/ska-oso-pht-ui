@@ -1,12 +1,18 @@
 import { isAxiosError } from 'axios';
 import { ReferenceFrame } from '@/generated/models';
-import { resolvedTargetFieldsFromPdm, type TargetEntryType } from '@/models/proposals/targetEntry';
+import {
+  REFERENCE_COORDINATE_KIND,
+  type ResolvedTarget,
+  resolvedTargetFromPdm
+} from '@/models/proposals/targets';
 import type { ApiResult } from '../apiResult';
 import { publicApi } from '../client';
 
-// The reference frames, by the entry's coordinate kind (ICRS, galactic). Any other kind is
-// resolved as equatorial.
-const FRAMES: ReferenceFrame[] = [ReferenceFrame.Equatorial, ReferenceFrame.Galactic];
+// The coordinate kinds a name can be resolved in, and the backend's reference frame for each
+const REFERENCE_FRAMES = {
+  [REFERENCE_COORDINATE_KIND.ICRS]: ReferenceFrame.Equatorial,
+  [REFERENCE_COORDINATE_KIND.GALACTIC]: ReferenceFrame.Galactic
+} as const;
 
 // Error codes are keys under resolve.error in the translations. They are only shown when the
 // backend sends no message of its own (e.g. the request got no response).
@@ -40,26 +46,25 @@ const resolveErrorMessage = (e: unknown): string | undefined => {
 export type ResolveError = { error: string; message?: string };
 
 /**
- * Resolves a target name to the entry fields it sets (coordinates, and velocity or redshift), in
- * the frame of the given coordinate kind. The endpoint is public, so this works logged out.
+ * Resolves a target name to its coordinates, in the given coordinate kind, and its radial motion.
+ * The endpoint is public, so this works logged out.
  *
  * Unlike the other calls, a failure is an error code rather than a message (see ResolveError).
  */
 export const resolveCoordinates = async (
   targetName: string,
-  kind: number
-): Promise<ApiResult<Partial<TargetEntryType>> & { message?: string }> => {
-  const frame = FRAMES[kind] ?? ReferenceFrame.Equatorial;
+  kind: keyof typeof REFERENCE_FRAMES
+): Promise<ApiResult<ResolvedTarget> & { message?: string }> => {
   try {
     const response =
       await publicApi.common.getSystemcoordinatesOsoApiV17CoordinatesIdentifierReferenceFrameGet(
         targetName,
-        frame
+        REFERENCE_FRAMES[kind]
       );
     if (!response?.data) {
       return { error: RESOLVE_ERROR_UNKNOWN };
     }
-    return { data: resolvedTargetFieldsFromPdm(response.data) };
+    return { data: resolvedTargetFromPdm(response.data) };
   } catch (e) {
     const message = resolveErrorMessage(e);
     return { error: resolveErrorCode(e), ...(message && { message }) };

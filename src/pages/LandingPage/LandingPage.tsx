@@ -21,6 +21,7 @@ import { useProposalOda } from '@/models/proposals/useProposalOda';
 import { getProposalFormDefaults } from '@/models/proposals/useProposalForm';
 import { UNKNOWN_API_ERROR } from '@/services/api/apiResult';
 import { ProposalType } from '@/models/proposals/proposal';
+import { markNewProposal } from '@/models/proposals/newProposalRegistry';
 import { listMyProposals } from '@/services/api/proposalPreparation/proposals';
 import { listAccessForUser } from '@/services/api/proposalPreparation/proposalAccess';
 import type { ProposalSummary } from '@/models/proposals/proposalSummary';
@@ -32,6 +33,7 @@ import {
   NAV,
   PAGE_LANDING,
   PATH,
+  PROPOSAL_ID_QUERY_PARAM,
   PROPOSAL_STATUS_OPTIONS,
   PROPOSAL_TYPE
 } from '@/utils/constants';
@@ -172,12 +174,12 @@ export default function LandingPage() {
   const viewIconClicked = (id: string) => openProposal(id, () => setOpenViewDialog(true));
 
   const editIconClicked = (id: string) => {
-    if (!loggedIn) return;
+    if (!loggedIn || proposalRequestPending.current) return;
 
-    return openProposal(id, () => {
-      window.scrollTo(0, 0);
-      goToTitlePage();
-    });
+    setHelp('');
+    updateAppContent5({});
+    window.scrollTo(0, 0);
+    navigate({ pathname: NAV[0], search: `?${PROPOSAL_ID_QUERY_PARAM}=${encodeURIComponent(id)}` });
   };
 
   const cloneIconClicked = (id: string) => openProposal(id, () => setOpenCloneDialog(true));
@@ -268,9 +270,11 @@ export default function LandingPage() {
   );
 
   const cycleConfirmed = (policy: ObservatoryPolicy) => {
+    const prslId = mintSkuid(Entity.PRP);
+    markNewProposal(prslId);
     reset({
       ...getProposalFormDefaults(),
-      prslId: mintSkuid(Entity.PRP),
+      prslId,
       cycle: policy.cycleInformation.cycleId,
       proposalType: {
         type: isSVPolicy(policy) ? PROPOSAL_TYPE.SCIENCE_VERIFICATION : null,

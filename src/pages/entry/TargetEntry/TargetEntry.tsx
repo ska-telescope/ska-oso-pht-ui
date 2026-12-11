@@ -1,618 +1,171 @@
 import React from 'react';
-import { Box, Grid, InputAdornment, Tooltip } from '@mui/material';
+import { Grid } from '@mui/material';
 import {
   FormProvider,
+  Resolver,
+  useForm,
   useFormContext,
   useFormState,
-  UseFormReturn,
   useWatch
 } from 'react-hook-form';
-import { BorderedSection, Progress } from '@ska-telescope/ska-gui-components';
-import {
-  resolveCoordinates,
-  RESOLVE_ERROR_UNKNOWN,
-  ResolveError
-} from '@/services/api/proposalPreparation/coordinates';
-import { generateTargetId } from '@utils/helpers.ts';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import AddButton from '@/components/button/Add/Add';
 import CancelButton from '@/components/button/Cancel/Cancel';
-import ResolveButton from '@/components/button/Resolve/Resolve';
-import Target from '@/utils/types/target';
-import {
-  ControlledNumberField,
-  ControlledSelect,
-  ControlledTextField
-} from '@ska-telescope/ska-gui-components/controlled';
-import {
-  REFERENCE_COORDINATE_OPTIONS,
-  REFERENCE_COORDINATE_TYPE_GALACTIC,
-  REFERENCE_COORDINATE_TYPE_ICRS,
-  REFERENCE_COORDINATE_TYPE_SSO,
-  SKY_DIRECTION_AXIS,
-  SkyDirectionAxis,
-  SSO_OPTIONS,
-  VELOCITY_UNITS,
-  VELOCITY_DEFINITION,
-  VELOCITY_TYPE,
-  WRAPPER_HEIGHT,
-  NOTIFICATION_DELAY_IN_SECONDS
-} from '@/utils/constants';
+import AlertDialog from '@/components/alerts/alertDialog/AlertDialog';
+import { NOTIFICATION_DELAY_IN_SECONDS, PROPOSAL_TYPE } from '@/utils/constants';
+import { generateTargetId, leadZero } from '@/utils/helpers';
 import { useNotify } from '@/utils/notify/useNotify';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
-import { useHelp } from '@/utils/help/useHelp';
 import { linkTarget } from '@/utils/autoLinking/AutoLinking';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import { ProposalType } from '@/models/proposals/proposal';
 import {
-  getTargetEntryDefaults,
-  TARGET_ENTRY_DEFAULTS,
-  TargetEntryType,
-  useTargetEntryForm
-} from '@/models/proposals/targetEntry';
+  getUniqueTargetSchema,
+  newTarget,
+  REFERENCE_COORDINATE_KIND,
+  TargetInput
+} from '@/models/proposals/targets';
+import TargetView, { TargetsForm } from '@/pages/TargetPage/TargetView';
+
+/** One target, whose name another of the proposal's targets can't have. */
+export const getEntrySchema = (targets: TargetInput[]) =>
+  z.object({ targets: z.array(getUniqueTargetSchema(targets)).length(1) });
+
+// A new ICRS target, as the entry starts with
+const emptyEntry = () => newTarget(generateTargetId(), REFERENCE_COORDINATE_KIND.ICRS);
+
 interface TargetEntryProps {
-  // The local form holding the entry, when the parent needs its values (the edit dialog);
-  // otherwise the entry keeps its own
-  entryForm?: UseFormReturn<TargetEntryType>;
-  // The target being edited; leave out when adding a new one
-  target?: Target;
-  textAlign?: string;
+  // The target to edit, in a dialog; leave out to add new targets
+  target?: TargetInput;
+  // Closes the edit dialog, after the edit or when it is cancelled
+  onClose?: () => void;
 }
 
-const GAP = 2;
-
-// The coordinate inputs each coordinate system shows, bound to the target's own field names
-type CoordinateFieldDef = {
-  name: 'raStr' | 'decStr' | 'l' | 'b';
-  axis: SkyDirectionAxis;
-};
-const ICRS_FIELDS: CoordinateFieldDef[] = [
-  { name: 'raStr', axis: SKY_DIRECTION_AXIS.LONGITUDE },
-  { name: 'decStr', axis: SKY_DIRECTION_AXIS.LATITUDE }
-];
-const GALACTIC_FIELDS: CoordinateFieldDef[] = [
-  { name: 'l', axis: SKY_DIRECTION_AXIS.LONGITUDE },
-  { name: 'b', axis: SKY_DIRECTION_AXIS.LATITUDE }
-];
-const DEFAULT_VELOCITY_TYPE = TARGET_ENTRY_DEFAULTS.velType;
-const DEFAULT_VELOCITY_UNIT = TARGET_ENTRY_DEFAULTS.velUnit;
-const DEFAULT_KIND = TARGET_ENTRY_DEFAULTS.kind;
-
-export default function TargetEntry({
-  entryForm = undefined,
-  target = undefined
-}: TargetEntryProps) {
+/**
+ * Adds targets to the proposal, or edits one of its targets in a dialog. The target is entered in
+ * a small form of its own and is written to the proposal form only when it is valid and the user
+ * adds or confirms it.
+ */
+export default function TargetEntry({ target = undefined, onClose = () => {} }: TargetEntryProps) {
   const { t } = useScopedTranslation();
-  const { autoLink, isSV, osdCyclePolicy, osdLOW } = useOSDAccessors();
-  const { notifyError, notifySuccess } = useNotify();
+  const { autoLink, osdCyclePolicy, osdLOW } = useOSDAccessors();
+  const { notifySuccess } = useNotify();
 
   const form = useFormContext<ProposalType>();
-  const { setHelp } = useHelp();
-
-  // The entry is held in a small local form, so it is not saved and goes when the entry closes;
-  // the targets it adds go to the global form. Each input is bound to the entry form, whose schema
-  // checks it as it changes; loading state stays with the page. A new target's name can't repeat
-  // one already in the proposal.
-  const targets = (useWatch({ control: form.control, name: 'targets' }) ?? []) as Target[];
-  const ownEntryForm = useTargetEntryForm(targets.map((rec) => rec.name));
-  const entryValues = entryForm ?? ownEntryForm;
-  const { control } = entryValues;
-  const { isValid } = useFormState({ control });
-  // The inputs are bound to the entry form themselves; these values only decide what is shown
-  const { name, kind, raStr, decStr, l, b, velType, vel, velUnit, redshift } = useWatch({
-    control
-  }) as TargetEntryType;
-
-  const [resolutionLoading, setResolutionLoading] = React.useState(false);
-  const resolveRevisionRef = React.useRef(0);
-
-  /**
-   * Invalidates any pending coordinate-resolution response so it can't overwrite newer edits when
-   * it arrives - the underlying resolveCoordinates request itself is not aborted. Any edit does this.
-   */
-  const invalidatePendingResolve = () => {
-    resolveRevisionRef.current += 1;
-    setResolutionLoading(false);
-  };
-
-  /** Sets values that come from somewhere other than the inputs, checking them as the inputs do. */
-  const setEntryValues = (changes: Partial<TargetEntryType>) =>
-    (Object.keys(changes) as (keyof TargetEntryType)[]).forEach((key) =>
-      entryValues.setValue(key, changes[key] as never, { shouldValidate: true })
-    );
-
-  const isSSO = kind === REFERENCE_COORDINATE_TYPE_SSO.value;
-
-  const setTheReferenceCoordinates = (newKind: number) => {
-    invalidatePendingResolve();
-
-    // A new coordinate system starts the entry again, without errors, keeping only the velocity
-    // type and unit and the field pattern
-    if (newKind !== kind) {
-      const { velType, velUnit, fieldPattern } = entryValues.getValues();
-      entryValues.reset(getTargetEntryDefaults(newKind, { velType, velUnit, fieldPattern }));
-    }
-  };
-
-  React.useEffect(() => {
-    setHelp('name.help');
-  }, []);
-
-  const clearForm = () => {
-    invalidatePendingResolve();
-    entryValues.reset(getTargetEntryDefaults());
-  };
-
-  const addButton = () => {
-    // The whole entry is checked before the target is added
-    const addButtonAction = () => {
-      invalidatePendingResolve();
-      return entryValues.handleSubmit(AddTheTarget)();
-    };
-
-    // The entry as the schema parsed it, so its text is trimmed
-    const AddTheTarget = (entry: TargetEntryType) => {
-      const { name, kind, raStr, decStr, l, b, velType, vel, velUnit, redshift } = entry;
-      const baseTarget = {
-        kind,
-        id: generateTargetId(),
-        name: name ?? '',
-        velUnit: velUnit ?? DEFAULT_VELOCITY_UNIT,
-        velocityDefinition: VELOCITY_DEFINITION.RADIO
-      };
-
-      const buildTarget = (): Target => {
-        switch (kind) {
-          case REFERENCE_COORDINATE_TYPE_SSO.value:
-            return {
-              ...baseTarget,
-              vel: '',
-              redshift: '',
-              velType: DEFAULT_VELOCITY_TYPE
-            };
-
-          case REFERENCE_COORDINATE_TYPE_ICRS.value:
-            return {
-              ...baseTarget,
-              velType: velType ?? DEFAULT_VELOCITY_TYPE,
-              raStr,
-              decStr,
-              redshift: velType === VELOCITY_TYPE.REDSHIFT ? (redshift ?? '') : '',
-              vel: velType === VELOCITY_TYPE.VELOCITY ? (vel ?? '') : ''
-            };
-
-          case REFERENCE_COORDINATE_TYPE_GALACTIC.value:
-            return {
-              ...baseTarget,
-              velType: velType ?? DEFAULT_VELOCITY_TYPE,
-              l: l ?? undefined,
-              b: b ?? undefined,
-              redshift: velType === VELOCITY_TYPE.REDSHIFT ? (redshift ?? '') : '',
-              vel: velType === VELOCITY_TYPE.VELOCITY ? (vel ?? '') : ''
-            };
-
-          default:
-            throw new Error(`Unsupported reference coordinate kind: ${kind}`);
-        }
-      };
-
-      const newTarget: Target = buildTarget();
-
-      const generateAutoLinkData = async () => {
-        await linkTarget(newTarget, form, osdLOW?.basicCapabilities?.minElevationDeg ?? null);
-        clearForm();
-      };
-
-      const addTargetAsync = async () => {
-        if (autoLink) {
-          generateAutoLinkData();
-          return;
-        }
-        form.setValue('targets', [...(form.getValues('targets') ?? []), newTarget]);
-        notifySuccess(t('addTarget.success'), NOTIFICATION_DELAY_IN_SECONDS);
-        clearForm();
-      };
-      addTargetAsync();
-    };
-
-    // The schema covers what the entry needs: a name, and coordinates unless it is a solar
-    // system object
-    const disabled = () =>
-      kind === REFERENCE_COORDINATE_TYPE_GALACTIC.value || !isValid || !targetLengthCheck();
-
-    const targetLengthCheck = () => {
-      const maxTargets = osdCyclePolicy?.maxTargets;
-      return maxTargets == null || targets.length < maxTargets;
-    };
-
-    const hasAnyFieldEntered = () => {
-      const hasTextValue = [name, raStr, decStr, vel, redshift].some(
-        (value) => value.trim().length > 0
-      );
-      const hasDegrees = l !== null || b !== null;
-      const hasSelectorChange =
-        velType !== DEFAULT_VELOCITY_TYPE || velUnit !== DEFAULT_VELOCITY_UNIT;
-      return hasTextValue || hasDegrees || hasSelectorChange || kind !== DEFAULT_KIND;
-    };
-
-    return (
-      <Grid
-        size={{ xs: 12 }}
-        sx={{
-          mb: 4,
-          position: 'relative',
-          display: 'flex',
-          justifyContent: 'space-between',
-          width: '90%'
-        }}
-      >
-        <AddButton
-          action={addButtonAction}
-          disabled={disabled()}
-          primary
-          title="addTarget.label"
-          toolTip={
-            kind === REFERENCE_COORDINATE_TYPE_GALACTIC.value
-              ? 'addTarget.galacticDisabled'
-              : 'addTarget.toolTip'
-          }
-        />
-
-        {hasAnyFieldEntered() ? (
-          <CancelButton
-            action={clearForm}
-            disabled={resolutionLoading}
-            primary={false}
-            ariaLabel="clearBtn.label"
-            title="clearBtn.label"
-            toolTip="addTarget.clearToolTip"
-          />
-        ) : null}
-      </Grid>
-    );
-  };
-
-  const resolveButton = () => {
-    /**
-     * Shows why the name could not be resolved in an error pop-up: the backend's message when it
-     * sent one, otherwise our own for the kind of failure.
-     */
-    const showResolveError = (response?: ResolveError) => {
-      notifyError(
-        response?.message ?? t('resolve.error.' + (response?.error ?? RESOLVE_ERROR_UNKNOWN)),
-        NOTIFICATION_DELAY_IN_SECONDS
-      );
-    };
-
-    /**
-     * Applies a coordinate-resolve response to the form, unless it's been superseded.
-     */
-    const processCoordinatesResults = (
-      response: Awaited<ReturnType<typeof resolveCoordinates>>,
-      requestRevision: number
-    ) => {
-      if (resolveRevisionRef.current !== requestRevision) {
-        return;
-      }
-
-      if (response.data) {
-        invalidatePendingResolve();
-        // The coordinates, then the velocity or redshift
-        setEntryValues(response.data);
-      } else {
-        showResolveError(response as ResolveError);
-      }
-    };
-
-    /**
-     * Resolves the entered target name to coordinates, tracking the request's revision so a
-     * later edit or resolve click can't be overwritten by an earlier, slower response.
-     */
-    const getCoordinates = async () => {
-      const requestRevision = resolveRevisionRef.current;
-      const requestName = name;
-
-      setResolutionLoading(true);
-
-      try {
-        const response = await resolveCoordinates(requestName, kind);
-        processCoordinatesResults(response, requestRevision);
-      } catch {
-        if (resolveRevisionRef.current === requestRevision) {
-          showResolveError(undefined);
-        }
-      } finally {
-        if (resolveRevisionRef.current === requestRevision) {
-          setResolutionLoading(false);
-        }
-      }
-    };
-
-    return (
-      <>
-        {resolutionLoading ? (
-          <Progress size={20} />
-        ) : (
-          <ResolveButton action={() => getCoordinates()} disabled={!name || resolutionLoading} />
-        )}
-      </>
-    );
-  };
-
-  const isRequired = () =>
-    [name, raStr, decStr].some((value) => value !== '') || l !== null || b !== null;
-
-  const wrapper = (children?: React.JSX.Element) => (
-    <Box
-      sx={{
-        p: 0,
-        pt: 1,
-        height: WRAPPER_HEIGHT
-      }}
-    >
-      {children}
-    </Box>
+  const targets = useWatch({ control: form.control, name: 'targets' });
+  const proposalType = useWatch({ control: form.control, name: 'proposalType.type' });
+  // Checks names against the proposal's current targets; only rebuild the schema when they change
+  const resolver = React.useMemo(
+    () => zodResolver(getEntrySchema(targets)) as Resolver<TargetsForm>,
+    [targets]
   );
+  const entryForm = useForm<TargetsForm>({
+    mode: 'all',
+    resolver,
+    defaultValues: { targets: [target ?? emptyEntry()] }
+  });
+  const { isValid, isDirty } = useFormState({ control: entryForm.control });
+  const entry = useWatch({ control: entryForm.control, name: 'targets.0' });
+  const isEditing = target !== undefined;
 
-  // Editing an existing target: its coordinate system is fixed, and the dialog
-  // confirms the edit instead of the Add button
-  const isEditMode = !!target;
+  const clearEntry = () => entryForm.reset({ targets: [emptyEntry()] });
 
-  const VELOCITY_TYPE_OPTIONS = [VELOCITY_TYPE.VELOCITY, VELOCITY_TYPE.REDSHIFT].map((e) => ({
-    label: t('velocity.' + e + '.label'),
-    value: e
-  }));
-  const VELOCITY_UNIT_OPTIONS = VELOCITY_UNITS.map(({ value }) => ({
-    label: t('velocity.units.' + value),
-    value
-  }));
+  const addTarget = entryForm.handleSubmit(async ({ targets: [parsed] }: TargetsForm) => {
+    const coord = parsed.referenceCoordinate;
+    const committed: TargetInput =
+      coord.kind === REFERENCE_COORDINATE_KIND.ICRS
+        ? {
+            ...parsed,
+            referenceCoordinate: {
+              ...coord,
+              raStr: leadZero(coord.raStr),
+              decStr: leadZero(coord.decStr)
+            }
+          }
+        : parsed;
+    const current = form.getValues('targets') ?? [];
 
-  const endAdornment = (content: React.ReactNode) => ({
-    input: { endAdornment: <InputAdornment position="end">{content}</InputAdornment> }
+    if (isEditing) {
+      form.setValue(
+        'targets',
+        current.map((rec) => (rec.id === committed.id ? committed : rec))
+      );
+      onClose();
+      return;
+    }
+
+    if (autoLink) {
+      await linkTarget(committed, form, osdLOW?.basicCapabilities?.minElevationDeg ?? null);
+    } else {
+      form.setValue('targets', [...current, committed]);
+      notifySuccess(t('addTarget.success'), NOTIFICATION_DELAY_IN_SECONDS);
+    }
+    clearEntry();
   });
 
-  const referenceCoordinatesField = () => {
-    const disabled = isEditMode || resolutionLoading;
-    return wrapper(
-      <Tooltip title={disabled ? t('referenceCoordinates.tooltip') : ''}>
-        <Box sx={{ pt: 1 }}>
-          <ControlledSelect
-            name="kind"
-            options={REFERENCE_COORDINATE_OPTIONS}
-            required
-            label={t('referenceCoordinates.label')}
-            // A new coordinate system starts the entry again, so it resets the form itself
-            withFormUpdate={false}
-            onChange={(event) => setTheReferenceCoordinates(Number(event.target.value))}
-            disabled={disabled}
-          />
-        </Box>
-      </Tooltip>
-    );
-  };
-
-  const solarSystemObjectField = () =>
-    wrapper(
-      <Box sx={{ pt: 1 }}>
-        <ControlledSelect
-          name="name"
-          options={SSO_OPTIONS}
-          required
-          label={t('name.label')}
-          onChange={invalidatePendingResolve}
-        />
-      </Box>
-    );
-
-  const fieldPatternTypeField = () =>
-    wrapper(
-      <Box sx={{ pt: 1 }}>
-        <Tooltip title={t('fieldPattern.toolTip')}>
-          <ControlledTextField
-            name="fieldPattern"
-            disabled
-            label={t('fieldPattern.label')}
-            onFocus={() => setHelp('fieldPattern.help')}
-          />
-        </Tooltip>
-      </Box>
-    );
-
-  const nameField = () =>
-    wrapper(
-      <ControlledTextField
-        name="name"
-        required={isRequired()}
-        label={t('name.label')}
-        slotProps={!isSSO ? endAdornment(resolveButton()) : undefined}
-        onChange={invalidatePendingResolve}
-        onFocus={() => setHelp('name.help')}
-        disabled={resolutionLoading}
+  const view = (
+    <FormProvider {...entryForm}>
+      <TargetView
+        index={0}
+        editing={isEditing}
+        showFieldPattern={proposalType !== PROPOSAL_TYPE.SCIENCE_VERIFICATION}
       />
-    );
-
-  // The inputs for the chosen coordinate system: text for ICRS, degrees for Galactic, and none for
-  // a solar system object, which is found by name
-  const coordinateFields = () => {
-    const fieldProps = ({ name: fieldName, axis }: CoordinateFieldDef) => ({
-      name: fieldName,
-      required: isRequired(),
-      label: t(`skyDirection.label.${axis}.${kind}`),
-      slotProps: endAdornment(t(`skyDirection.units.${axis}.${kind}`)),
-      onChange: invalidatePendingResolve,
-      onFocus: () => setHelp(`skyDirection.${axis}`)
-    });
-    switch (kind) {
-      case REFERENCE_COORDINATE_TYPE_ICRS.value:
-        return ICRS_FIELDS.map((def) => (
-          <Grid key={def.name} size={{ md: 12, lg: 6 }}>
-            {wrapper(<ControlledTextField {...fieldProps(def)} />)}
-          </Grid>
-        ));
-      case REFERENCE_COORDINATE_TYPE_GALACTIC.value:
-        return GALACTIC_FIELDS.map((def) => (
-          <Grid key={def.name} size={{ md: 12, lg: 6 }}>
-            {wrapper(<ControlledNumberField {...fieldProps(def)} />)}
-          </Grid>
-        ));
-      default:
-        return null;
-    }
-  };
-
-  const velocityTypeField = () =>
-    wrapper(
-      <ControlledSelect
-        name="velType"
-        options={VELOCITY_TYPE_OPTIONS}
-        label={t('velocityType.label')}
-        onChange={invalidatePendingResolve}
-        onFocus={() => setHelp('velocityType')}
-      />
-    );
-
-  const velocityField = () =>
-    wrapper(
-      velType === VELOCITY_TYPE.VELOCITY ? (
-        <Grid container spacing={0.5}>
-          <Grid size={9}>
-            <ControlledTextField
-              name="vel"
-              label={t('velocity.' + velType + '.label')}
-              onChange={invalidatePendingResolve}
-              onFocus={() => setHelp('velocity.' + velType)}
-            />
-          </Grid>
-          <Grid size={3}>
-            <ControlledSelect
-              name="velUnit"
-              options={VELOCITY_UNIT_OPTIONS}
-              onChange={invalidatePendingResolve}
-              onFocus={() => setHelp('velocity.' + velType)}
-            />
-          </Grid>
-        </Grid>
-      ) : (
-        <ControlledTextField
-          name="redshift"
-          label={t('velocity.' + velType + '.label')}
-          onChange={invalidatePendingResolve}
-          onFocus={() => setHelp('velocity.' + velType)}
-        />
-      )
-    );
-
-  // The inputs below find the entry form through this provider
-  return (
-    <FormProvider {...entryValues}>
-      <Grid
-        sx={{
-          pt: 4
-        }}
-      >
-        <Box
-          sx={{
-            pl: 10,
-            justifyContent: 'center',
-            alignItems: 'center',
-            width: '90%'
-          }}
-        >
-          <BorderedSection title={t('referenceCoordinates.label')}>
-            {referenceCoordinatesField()}
-          </BorderedSection>
-        </Box>
-      </Grid>
-      <Grid
-        sx={{
-          pt: 1
-        }}
-      >
-        <Box
-          sx={{
-            pl: 10,
-            justifyContent: 'center',
-            alignItems: 'center',
-            width: '90%'
-          }}
-        >
-          <BorderedSection title={t('coordinate.label')}>
-            {isSSO ? solarSystemObjectField() : nameField()}
-            {!isSSO && (
-              <Grid
-                container
-                spacing={GAP}
-                direction="row"
-                sx={{
-                  justifyContent: 'space-between',
-                  alignItems: 'center'
-                }}
-              >
-                {coordinateFields()}
-              </Grid>
-            )}
-          </BorderedSection>
-        </Box>
-      </Grid>
-      {!isSSO && (
-        <Grid
-          sx={{
-            pt: 1
-          }}
-        >
-          <Box
-            sx={{
-              pl: 10,
-              justifyContent: 'center',
-              alignItems: 'center',
-              width: '90%'
-            }}
-          >
-            <BorderedSection title={t('radialMotion.label')}>
-              <Grid
-                container
-                spacing={GAP}
-                direction="row"
-                sx={{
-                  justifyContent: 'space-between',
-                  alignItems: 'center'
-                }}
-              >
-                <Grid size={6}>{velocityTypeField()}</Grid>
-                <Grid size={6}>{velocityField()}</Grid>
-              </Grid>
-            </BorderedSection>
-          </Box>
-        </Grid>
-      )}
-      {!isSV && (
-        <Grid
-          sx={{
-            pt: 1
-          }}
-        >
-          <Box
-            sx={{
-              pl: 10,
-              justifyContent: 'center',
-              alignItems: 'center',
-              width: '90%'
-            }}
-          >
-            <BorderedSection title={t('fieldPattern.groupLabel')}>
-              {fieldPatternTypeField()}
-            </BorderedSection>
-          </Box>
-        </Grid>
-      )}
-      {!isEditMode && (
-        <Grid
-          sx={{
-            pl: 10
-          }}
-        >
-          {addButton()}
-        </Grid>
-      )}
     </FormProvider>
+  );
+
+  if (isEditing) {
+    return (
+      <AlertDialog
+        maxWidth="lg"
+        open
+        onClose={onClose}
+        onDialogResponse={addTarget}
+        disabled={!isValid}
+        title="editTarget.label"
+      >
+        {view}
+      </AlertDialog>
+    );
+  }
+
+  const maxTargets = osdCyclePolicy?.maxTargets;
+  const belowTargetLimit = maxTargets == null || targets.length < maxTargets;
+  const isGalactic = entry.referenceCoordinate.kind === REFERENCE_COORDINATE_KIND.GALACTIC;
+
+  return (
+    <>
+      {view}
+      <Grid sx={{ pl: 10 }}>
+        <Grid
+          size={{ xs: 12 }}
+          sx={{
+            mb: 4,
+            position: 'relative',
+            display: 'flex',
+            justifyContent: 'space-between',
+            width: '90%'
+          }}
+        >
+          {/* The schema covers what the entry needs; Galactic targets can't be added yet */}
+          <AddButton
+            action={addTarget}
+            disabled={isGalactic || !isValid || !belowTargetLimit}
+            primary
+            title="addTarget.label"
+            toolTip={isGalactic ? 'addTarget.galacticDisabled' : 'addTarget.toolTip'}
+          />
+          {isDirty ? (
+            <CancelButton
+              action={clearEntry}
+              primary={false}
+              ariaLabel="clearBtn.label"
+              title="clearBtn.label"
+              toolTip="addTarget.clearToolTip"
+            />
+          ) : null}
+        </Grid>
+      </Grid>
+    </>
   );
 }

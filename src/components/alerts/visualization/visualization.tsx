@@ -1,62 +1,53 @@
 import React from 'react';
 import { Box } from '@mui/material';
-import Target from '@/utils/types/target';
 import { getVisibilitySvg } from '@/services/api/proposalPreparation/visibility';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 
 interface VisualizationProps {
-  target: Target | undefined;
-  show?: boolean;
+  ra: string;
+  dec: string;
 }
 
 const FIELD = 'visualization.';
 
-export default function Visualization({ target, show }: VisualizationProps) {
-  const [visibilitySVG, setVisibilitySVG] = React.useState<string | null>(null);
+export default function Visualization({ ra, dec }: VisualizationProps) {
   const { t } = useScopedTranslation();
+  const [plot, setPlot] = React.useState<{ ra: string; dec: string; svg: string | null } | null>(
+    null
+  );
+  const loaded = plot?.ra === ra && plot?.dec === dec;
 
   React.useEffect(() => {
-    if (!target) {
-      setVisibilitySVG(null);
-      return;
-    }
-
-    const { raStr: ra, decStr: dec } = target;
-
-    if (
-      show &&
-      typeof ra === 'string' &&
-      typeof dec === 'string' &&
-      ra.length > 0 &&
-      dec.length > 0
-    ) {
-      setVisibilitySVG(null); // reset while loading
-
-      getVisibilitySvg(ra, dec, 'LOW').then(({ data }) => setVisibilitySVG(data ?? null));
-    }
-  }, [target, show]);
+    let current = true; // a response for earlier coordinates is dropped
+    getVisibilitySvg(ra, dec, 'LOW').then(({ data }) => {
+      if (current) {
+        setPlot({ ra, dec, svg: data ?? null });
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [ra, dec]);
 
   return (
-    <>
-      {show && target ? (
-        <Box
-          sx={{
-            flexGrow: 1,
-            minHeight: 0,
-            overflow: 'auto',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}
-        >
-          {visibilitySVG ? (
-            <SvgAsImg svgXml={visibilitySVG} />
-          ) : (
-            <Box sx={{ opacity: 0.6 }}>{t(FIELD + 'loading')}</Box>
-          )}
-        </Box>
-      ) : null}
-    </>
+    <Box
+      sx={{
+        flexGrow: 1,
+        minHeight: 0,
+        overflow: 'auto',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center'
+      }}
+    >
+      {!loaded ? (
+        <Box sx={{ opacity: 0.6 }}>{t(FIELD + 'loading')}</Box>
+      ) : plot.svg ? (
+        <SvgAsImg svgXml={plot.svg} />
+      ) : (
+        <Box sx={{ opacity: 0.6 }}>{t(FIELD + 'error')}</Box>
+      )}
+    </Box>
   );
 }
 

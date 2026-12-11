@@ -1,4 +1,4 @@
-import { describe, expect, expectTypeOf, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { mapPdmToForm } from './pdmMapper';
 import {
   MockProposalBackend,
@@ -8,12 +8,11 @@ import type { Proposal as ProposalPDM } from '@/generated/models/proposal';
 import { MockSlicesPdm } from './testing/mockSlicesPdm';
 import { MockCalibratorBackendList } from './testing/mockCalibratorsPdm';
 import { MockCalibratorFrontendList } from './testing/mockCalibrators';
-import { CalibrationStrategy } from '@utils/types/calibrationStrategy';
 import {
-  CalibrationStrategyType,
   calibrationStrategyFromPdm,
   calibrationStrategyToPdm,
   calibratorFromPdm,
+  type CalibrationStrategyInput,
   getCalibrationStrategySchema
 } from './calibrationStrategy';
 
@@ -62,10 +61,6 @@ describe('calibration strategy schema', () => {
     const calibrators = [{ ...strategy.calibrators[0], selectionStrategy: 'random' }];
     expect(schema.safeParse([{ ...strategy, calibrators }]).success).toBe(false);
   });
-
-  test('legacy calibration can seed the form', () => {
-    expectTypeOf<CalibrationStrategy[]>().toExtend<CalibrationStrategyType>();
-  });
 });
 
 describe('calibration strategy PDM mapping', () => {
@@ -93,7 +88,7 @@ describe('calibration strategy PDM mapping', () => {
 
 describe('calibrationStrategyToPdm', () => {
   test('should map calibration strategies with calibrators', () => {
-    const input: CalibrationStrategy[] = [
+    const input: CalibrationStrategyInput[] = [
       {
         observatoryDefined: true,
         id: '1',
@@ -145,7 +140,7 @@ describe('calibrationStrategyToPdm', () => {
   });
 
   test('should return null calibrators when input strategy has none', () => {
-    const input: CalibrationStrategy[] = [
+    const input: CalibrationStrategyInput[] = [
       {
         observatoryDefined: false,
         id: '2',

@@ -1,14 +1,17 @@
-import { REFERENCE_COORDINATE_TYPE_SSO } from '@utils/constants.ts';
-import type { Calibrator } from '@/utils/types/calibrationStrategy';
-import type Target from '@utils/types/target.tsx';
 import type { TelescopeType } from '@/generated/models';
 import {
   INTEGRATION_TIME_UNIT_HOURS,
   type ObservationInput
 } from '@/models/proposals/observations';
-import { targetsToPdm } from '@/models/proposals/targets';
+import {
+  REFERENCE_COORDINATE_KIND,
+  type TargetInput,
+  targetsToPdm
+} from '@/models/proposals/targets';
 import {
   calibratorFromPdm,
+  type CalibratorInput,
+  type CalibratorPdm,
   DEFAULT_CALIBRATOR_SELECTION
 } from '@/models/proposals/calibrationStrategy';
 import { type ApiResult, callApi, UNKNOWN_API_ERROR } from '../apiResult';
@@ -23,9 +26,9 @@ export const CALIBRATOR_REQUIRES_INTEGRATION_TIME = 'error.CALIBRATOR_REQUIRES_I
  */
 export const findCalibrators = async (
   observation: ObservationInput,
-  target: Target
-): Promise<ApiResult<Calibrator[]>> => {
-  if (target.kind === REFERENCE_COORDINATE_TYPE_SSO.value) {
+  target: TargetInput
+): Promise<ApiResult<CalibratorInput[]>> => {
+  if (target.referenceCoordinate.kind === REFERENCE_COORDINATE_KIND.SPECIAL) {
     return { error: CALIBRATOR_NOT_SUPPORTED_FOR_SSO };
   }
 
@@ -52,7 +55,8 @@ export const findCalibrators = async (
       if (!Array.isArray(data)) {
         throw new Error(UNKNOWN_API_ERROR);
       }
-      return data.map(calibratorFromPdm);
+      // The generated client doesn't type the response's items, so their shape is given here
+      return (data as unknown as CalibratorPdm[]).map(calibratorFromPdm);
     }
   );
 };

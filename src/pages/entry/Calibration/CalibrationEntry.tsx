@@ -9,15 +9,17 @@ import {
   PAGE_CALIBRATION,
   PAGE_CALIBRATION_ADD,
   PAGE_CALIBRATION_UPDATE,
-  REFERENCE_COORDINATE_TYPE_SSO,
   WRAPPER_HEIGHT
 } from '@utils/constants.ts';
+import { REFERENCE_COORDINATE_KIND } from '@/models/proposals/targets';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import { useHelp } from '@/utils/help/useHelp';
-import { CalibrationStrategy, Calibrator } from '@/utils/types/calibrationStrategy';
+import type {
+  CalibrationStrategyInput,
+  CalibratorInput
+} from '@/models/proposals/calibrationStrategy';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import PageBannerPPT from '@/components/layout/pageBannerPPT/PageBannerPPT';
-import Target from '@/utils/types/target';
 import HelpShell from '@/components/layout/HelpShell/HelpShell';
 import TargetObservation from '@utils/types/targetObservation.tsx';
 import { useTheme } from '@mui/material/styles';
@@ -31,20 +33,17 @@ const WIDTH_FIELD2 = 220;
 const WIDTH_FIELD3 = 150;
 
 type CalibratorSet = {
-  beforeEachScan: Calibrator | null;
-  afterEachScan: Calibrator | null;
+  beforeEachScan: CalibratorInput | null;
+  afterEachScan: CalibratorInput | null;
 };
 
 interface CalibrationEntryProps {
-  data?: CalibrationStrategy;
+  data?: CalibrationStrategyInput;
 }
 
-// Splits a flat Calibrator[] (as stored on CalibrationStrategy) into the
+// Splits a strategy's flat list of calibrators into the
 // { beforeEachScan, afterEachScan } shape the form actually works with.
-function calibratorArrayToSet(list: Calibrator[]): CalibratorSet {
-  if (!list) {
-    return { beforeEachScan: null, afterEachScan: null };
-  }
+function calibratorArrayToSet(list: CalibratorInput[]): CalibratorSet {
   return {
     beforeEachScan: list.find((c) => c.relativeToScan === CalibrationWhen.BeforeEachScan) ?? null,
     afterEachScan: list.find((c) => c.relativeToScan === CalibrationWhen.AfterEachScan) ?? null
@@ -60,15 +59,14 @@ export default function CalibrationEntry({ data }: CalibrationEntryProps) {
   const form = useFormContext<ProposalType>();
 
   // The form owns the calibration, the links, the targets and the observations
-  const strategies = (useWatch({ control: form.control, name: 'calibrationStrategy' }) ??
-    []) as CalibrationStrategy[];
+  const strategies = useWatch({ control: form.control, name: 'calibrationStrategy' });
   const links = (useWatch({ control: form.control, name: 'targetObservation' }) ??
     []) as TargetObservation[];
-  const targets = (useWatch({ control: form.control, name: 'targets' }) ?? []) as Target[];
+  const targets = useWatch({ control: form.control, name: 'targets' }) ?? [];
   const observations = useWatch({ control: form.control, name: 'observations' });
 
   // A strategy handed to the page is shown until the proposal has one of its own
-  const strategy: CalibrationStrategy = strategies[0] ??
+  const strategy: CalibrationStrategyInput = strategies[0] ??
     data ??
     locationProperties.state ?? {
       observatoryDefined: true,
@@ -83,7 +81,7 @@ export default function CalibrationEntry({ data }: CalibrationEntryProps) {
 
   const PAGE = isEdit() ? PAGE_CALIBRATION_UPDATE : PAGE_CALIBRATION_ADD;
 
-  const calibrators = calibratorArrayToSet(strategy.calibrators as Calibrator[]);
+  const calibrators = calibratorArrayToSet(strategy.calibrators ?? []);
   const notes = strategy.notes ?? '';
 
   const setNotes = (value: string) => {
@@ -107,7 +105,7 @@ export default function CalibrationEntry({ data }: CalibrationEntryProps) {
 
   /**************************************************************/
 
-  const isSSO = target?.kind === REFERENCE_COORDINATE_TYPE_SSO.value;
+  const isSSO = target?.referenceCoordinate.kind === REFERENCE_COORDINATE_KIND.SPECIAL;
 
   const fieldWrapper = (children?: React.JSX.Element) => (
     <Box
@@ -123,7 +121,7 @@ export default function CalibrationEntry({ data }: CalibrationEntryProps) {
     </Box>
   );
 
-  const nameField = (inLabel: string, cal: Calibrator | null) => {
+  const nameField = (inLabel: string, cal: CalibratorInput | null) => {
     return fieldWrapper(
       <TextEntry
         testId="calibratorName"
@@ -137,7 +135,7 @@ export default function CalibrationEntry({ data }: CalibrationEntryProps) {
   const name1Field = () => nameField('calibrator.calibratorStart', calibrators.beforeEachScan);
   const name2Field = () => nameField('calibrator.calibratorEnd', calibrators.afterEachScan);
 
-  const durationField = (inLabel: string, cal: Calibrator | null) => {
+  const durationField = (inLabel: string, cal: CalibratorInput | null) => {
     return fieldWrapper(
       <TextEntry
         testId="duration"
@@ -152,7 +150,7 @@ export default function CalibrationEntry({ data }: CalibrationEntryProps) {
     durationField('calibrator.durationStart', calibrators.beforeEachScan);
   const duration2Field = () => durationField('calibrator.durationEnd', calibrators.afterEachScan);
 
-  const intentField = (inLabel: string, cal: Calibrator | null) => {
+  const intentField = (inLabel: string, cal: CalibratorInput | null) => {
     return fieldWrapper(
       <TextEntry
         testId="intent"

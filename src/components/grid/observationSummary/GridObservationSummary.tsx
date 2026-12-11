@@ -2,29 +2,42 @@ import React from 'react';
 import { Box, Grid, Typography } from '@mui/material';
 import { AlertColorTypes, DataGrid } from '@ska-telescope/ska-gui-components';
 import { isLoggedIn } from '@ska-telescope/ska-login-page';
-import { NOT_SPECIFIED } from '@utils/constants.ts';
-import Alert from '../../alerts/standardAlert/StandardAlert';
-import { ProposalType } from '@/models/proposals/proposal';
 import {
+  NOT_SPECIFIED,
+  PST_MODES,
+  SENSITIVITY_STATE,
+  type FrequencyUnit
+} from '@utils/constants.ts';
+import { convertFrequency } from '@utils/helpers';
+import { presentUnits, presentValue } from '@utils/present/present';
+import Alert from '../../alerts/standardAlert/StandardAlert';
+import type { ProposalType } from '@/models/proposals/proposal';
+import {
+  INTEGRATION_TIME_UNIT_HOURS,
+  OBSERVING_MODE,
   OBSERVING_MODE_TRANSLATION_KEY,
-  TELESCOPE_NUMBER,
   type ObservationInput
 } from '@/models/proposals/observations';
 import emptyCell from '../../../components/fields/emptyCell/emptyCell';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
-import ObservingBand from '@/components/display/observingBand/observingBand';
 import ObservingType from '@/components/display/observingType/observingType';
 
 interface GridObservationSummaryProps {
   height?: number;
   proposal: ProposalType | null;
   rowClick?: Function;
+  isScienceVerification?: boolean;
 }
+
+const NO_VALUE = '-';
+const DP_IMAGES = 1;
+const DP_VISIBILITIES = 2;
 
 export default function GridObservationSummary({
   height = 171,
   proposal,
-  rowClick
+  rowClick,
+  isScienceVerification = false
 }: GridObservationSummaryProps) {
   const loggedIn = isLoggedIn();
   const { t } = useScopedTranslation();
@@ -80,10 +93,50 @@ export default function GridObservationSummary({
     );
   };
 
-  const integrationTime = ({ integrationTime }: ObservationInput) =>
-    integrationTime.value === null
-      ? NOT_SPECIFIED
-      : `${integrationTime.value} ${integrationTime.unit ?? ''}`;
+  const integrationTimeHours = (rec: ObservationInput) =>
+    rec.integrationTime.value == null || rec.integrationTime.unit == null
+      ? null
+      : rec.integrationTime.value * INTEGRATION_TIME_UNIT_HOURS[rec.integrationTime.unit];
+
+  const integrationTime = (rec: ObservationInput) => {
+    const hours = integrationTimeHours(rec);
+    return hours == null ? NO_VALUE : `${hours} h`;
+  };
+
+  const valueWithUnits = (value?: string | number | null, units?: string | null) =>
+    value == null ? NO_VALUE : `${presentValue(value)} ${units ? presentUnits(units) : ''}`.trim();
+
+  const centralFrequency = (rec: ObservationInput) => {
+    const { value, unit } = rec.centralFrequency;
+    if (value == null) return NO_VALUE;
+    return `${value} ${unit ? presentUnits(unit) : ''}`.trim();
+  };
+
+  const frequencyHz = ({ value, unit }: { value: number | null; unit: FrequencyUnit | null }) =>
+    value != null && unit != null ? convertFrequency(value, unit) : value;
+
+  const getSensitivities = (rec: ObservationInput): string[] => {
+    if (rec.observingMode === OBSERVING_MODE.PST) return [];
+    const parts: Array<'continuum' | 'spectral'> =
+      rec.observingMode === OBSERVING_MODE.CONTINUUM
+        ? ['continuum']
+        : rec.observingMode === OBSERVING_MODE.CONTINUUM_SPECTRAL
+          ? ['continuum', 'spectral']
+          : ['spectral'];
+    return (proposal?.targetObservation ?? []).flatMap((link) => {
+      const results = link.observationId === rec.id ? link.sensitivity : undefined;
+      if (results?.state !== SENSITIVITY_STATE.DONE) return [];
+      const targetName = proposal?.targets?.find((target) => target.id === link.targetId)?.name;
+      return parts.flatMap((part) => {
+        const values = results[part];
+        if (!values) return [];
+        const label = t(`observationType.${part}`);
+        return [
+          `${targetName || link.targetId}: ${label}: ${valueWithUnits(values.weightedSensitivity.value, values.weightedSensitivity.unit)}`
+        ];
+      });
+    });
+  };
 
   const getObservationTargets = (rec: { id: string }) => {
     const array =
@@ -102,11 +155,16 @@ export default function GridObservationSummary({
     }
   };
 
-  // Each data product of the observation, by the title of its kind
-  const getDataProducts = (rec: { id: string }): string[] =>
-    (proposal?.dataProducts ?? [])
-      .filter((dp) => dp.observationId === rec.id)
-      .map((dp) => t('page.7.group.' + dp.kind));
+  const getDataProducts = (rec: ObservationInput): string[] => {
+    if (rec.observingMode === OBSERVING_MODE.PST) {
+      const mode = PST_MODES.find((entry) => entry.mapping === rec.pstMode);
+      return mode ? [t('pstMode.options.' + mode.value)] : [NO_VALUE];
+    }
+    return [
+      t('observatoryDataProduct.options.' + DP_IMAGES),
+      t('observatoryDataProduct.options.' + DP_VISIBILITIES)
+    ];
+  };
 
   const colObservationId = {
     field: 'id',
@@ -123,19 +181,6 @@ export default function GridObservationSummary({
     renderCell: (e: { row: ObservationInput }) => elementArray(getObservationTargets(e.row))
   };
 
-  const colObservingBand = {
-    field: 'telescope',
-    renderHeader: () => headerDisplay('observingBand.label'),
-    flex: 1,
-    disableClickEventBubbling: true,
-    renderCell: (e: { row: ObservationInput }) =>
-      e.row.observingBand ? (
-        <ObservingBand telescope={TELESCOPE_NUMBER[e.row.telescope]} band={e.row.observingBand} />
-      ) : (
-        emptyCell()
-      )
-  };
-
   const colObservingType = {
     field: 'type',
     renderHeader: () => headerDisplay('observationType.short'),
@@ -146,20 +191,50 @@ export default function GridObservationSummary({
     )
   };
 
-  const colSensCalcStatus = {
-    field: 'weather',
-    renderHeader: () =>
-      headerDisplay(
-        'sensitivityCalculatorResults.sensitivity',
-        'sensitivityCalculatorResults.integrationTime'
-      ),
-    flex: 1.5,
+  const colCentralFrequency = {
+    field: 'centralFrequency',
+    type: 'number',
+    renderHeader: () => headerDisplay('centralFrequency.label'),
+    flex: 1,
     disableClickEventBubbling: true,
+    valueGetter: (_value: unknown, row: ObservationInput) => frequencyHz(row.centralFrequency),
+    renderCell: (e: { row: ObservationInput }) => element(centralFrequency(e.row))
+  };
+
+  const colBandwidth = {
+    field: 'bandwidth',
+    type: 'number',
+    renderHeader: () => headerDisplay('bandwidth.label'),
+    flex: 1,
+    disableClickEventBubbling: true,
+    valueGetter: (_value: unknown, row: ObservationInput) => frequencyHz(row.bandwidth),
+    renderCell: (e: { row: ObservationInput }) =>
+      element(valueWithUnits(e.row.bandwidth.value, e.row.bandwidth.unit))
+  };
+
+  const colIntegrationTime = {
+    field: 'integrationTime',
+    type: 'number',
+    renderHeader: () => headerDisplay('sensitivityCalculatorResults.integrationTime'),
+    flex: 1,
+    disableClickEventBubbling: true,
+    valueGetter: (_value: unknown, row: ObservationInput) => integrationTimeHours(row),
     renderCell: (e: { row: ObservationInput }) => element(integrationTime(e.row))
   };
 
-  const colSensCalcBandwidth = {
-    field: 'bandwidth',
+  const colSensitivity = {
+    field: 'sensitivity',
+    renderHeader: () => headerDisplay('sensitivityCalculatorResults.sensitivity'),
+    flex: 1.5,
+    disableClickEventBubbling: true,
+    renderCell: (e: { row: ObservationInput }) => {
+      const sensitivities = getSensitivities(e.row);
+      return sensitivities.length ? elementArray(sensitivities) : element(NO_VALUE);
+    }
+  };
+
+  const colDataProducts = {
+    field: 'dataProducts',
     renderHeader: () => headerDisplay('page.7.plural'),
     flex: 1.5,
     disableClickEventBubbling: true,
@@ -167,15 +242,20 @@ export default function GridObservationSummary({
   };
 
   const basicColumns = [
-    colObservationId,
+    ...(isScienceVerification ? [] : [colObservationId]),
     colElevation,
-    colObservingBand,
     colObservingType,
-    colSensCalcStatus,
-    colSensCalcBandwidth
+    colCentralFrequency,
+    colBandwidth,
+    colIntegrationTime,
+    colSensitivity,
+    colDataProducts
   ];
 
-  const getColumns = () => [...basicColumns];
+  const getColumns = () =>
+    basicColumns.map((col) =>
+      isScienceVerification ? { ...col, sortable: false, disableColumnMenu: true } : col
+    );
 
   return (
     <>
@@ -185,18 +265,19 @@ export default function GridObservationSummary({
           columns={getColumns()}
           getRowHeight={() => 'auto'}
           height={height}
+          autoHeight={isScienceVerification}
+          hideFooter={isScienceVerification}
           onRowClick={rowClick}
           testId="investigatorsTableId"
         />
       )}
-      {!proposal?.observations ||
-        (proposal?.observations?.length === 0 && (
-          <Alert
-            color={AlertColorTypes.Error}
-            text={loggedIn ? t('error.noObservations') : t('error.noObservationsLoggedOut')}
-            testId="noObservationsNotification"
-          />
-        ))}
+      {(!proposal?.observations || proposal.observations.length === 0) && (
+        <Alert
+          color={AlertColorTypes.Error}
+          text={loggedIn ? t('error.noObservations') : t('error.noObservationsLoggedOut')}
+          testId="noObservationsNotification"
+        />
+      )}
     </>
   );
 }

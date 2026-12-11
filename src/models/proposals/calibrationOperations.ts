@@ -1,8 +1,8 @@
 import { findCalibrators } from '@/services/api/proposalPreparation/calibrators';
 import { generateCalibrationId } from '@/utils/helpers';
-import { CalibrationStrategy, Calibrator } from '@/utils/types/calibrationStrategy';
+import type { CalibrationStrategyInput, CalibratorInput } from './calibrationStrategy';
 import type { ObservationInput } from './observations';
-import Target from '@/utils/types/target';
+import type { TargetInput } from './targets';
 
 // Calibration operations: everything that creates or replaces a calibration strategy, including
 // the calibrator lookup. Kept apart from the calibrationStrategy slice so its mappers stay free
@@ -14,8 +14,8 @@ import Target from '@/utils/types/target';
  */
 export const lookupCalibrators = async (
   observation: ObservationInput,
-  target: Target
-): Promise<Calibrator[] | null> => {
+  target: TargetInput
+): Promise<CalibratorInput[] | null> => {
   // findCalibrators makes no request for a solar system object, returning an error instead
   const { data } = await findCalibrators(observation, target);
   return data ?? null;
@@ -31,9 +31,9 @@ export const buildCalibrationStrategy = async ({
   notes = null
 }: {
   observation: ObservationInput;
-  target: Target;
+  target: TargetInput;
   notes?: string | null;
-}): Promise<CalibrationStrategy> => ({
+}): Promise<CalibrationStrategyInput> => ({
   observatoryDefined: true,
   id: generateCalibrationId(),
   observationIdRef: observation.id,
@@ -47,9 +47,9 @@ export const buildCalibrationStrategy = async ({
  * edited the notes while it ran.
  */
 export const withCalibrationFor = (
-  strategies: CalibrationStrategy[],
-  strategy: CalibrationStrategy
-): CalibrationStrategy[] => {
+  strategies: CalibrationStrategyInput[],
+  strategy: CalibrationStrategyInput
+): CalibrationStrategyInput[] => {
   const current = strategies.find((cal) => cal.observationIdRef === strategy.observationIdRef);
   return [
     ...strategies.filter((cal) => cal.observationIdRef !== strategy.observationIdRef),
@@ -58,5 +58,7 @@ export const withCalibrationFor = (
 };
 
 /** The notes already given for an observation's calibration, so a new strategy keeps them. */
-export const calibrationNotesFor = (strategies: CalibrationStrategy[], observationId: string) =>
-  strategies.find((cal) => cal.observationIdRef === observationId)?.notes ?? null;
+export const calibrationNotesFor = (
+  strategies: CalibrationStrategyInput[],
+  observationId: string
+) => strategies.find((cal) => cal.observationIdRef === observationId)?.notes ?? null;

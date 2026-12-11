@@ -6,6 +6,9 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 UNRELEASED
 ----------
+
+* Changed: CI tag pipelines deploy their e2e tests to their own namespace, rather than the one their commit's branch pipeline used
+* Changed: Table Review has been made consistent. Submitting a row now sends the decisionRank. Scores are rounded to one decimal place before ranking, and proposals that previously had different scores can now tie.
 * Changed: e2e test auth moved into the test framework; Indigo token renewal uses a new `auth-callback.html` page (register `<app URL>auth-callback.html` as an Indigo redirect URI)
 * Added: Indigo smoke tests, a REQUEST_TIMEOUT_MS setting (default 20s, 60s for CI e2e deployments), and --clean-db for local e2e runs
 * Changed: CI runs the e2e tests as parallel jobs
@@ -22,10 +25,15 @@ UNRELEASED
 * Changed: Do not allow duplicate target names when adding multiple targets
 * Bugfix: Page now scrolls to top after proposal selection
 * Changed: ska-oso-services dependency updated to v17.2.2
+* Changed: Improved validation summary output
+* Changed: Notify user of successful save when manually saving a proposal
+* Added: Support for sharing proposals via IDs in the URL
+
 
 11.1.1
 ----------
 * Bugfix: Translation files moved from `public` to `src` to avoid display text caching
+* Bugfix: Page now scrolls to top after proposal selection 
 
 11.1.0
 ----------
