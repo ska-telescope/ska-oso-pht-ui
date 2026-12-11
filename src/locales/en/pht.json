@@ -371,7 +371,6 @@
   "fileName": {
     "label": "File name"
   },
-
   "fileType": {
     "pdf": ".pdf"
   },
@@ -1731,5 +1730,10 @@
     "help": "Maximum number of channels for Low AA2 is {{max}}. To increase bandwidth, increase the spectral averaging parameter",
     "label": "Number of channels",
     "error": "Number of channels must be a whole number of at least {{min}}"
+  },
+  "proposalUrl": {
+    "loadingTitle": "Opening proposal",
+    "signInTitle": "Sign in to open this proposal",
+    "errorTitle": "Unable to open proposal"
   }
 }

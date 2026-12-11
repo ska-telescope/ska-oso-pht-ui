@@ -48,6 +48,10 @@ vi.mock('@/services/i18n/useScopedTranslation', () => ({
   })
 }));
 
+vi.mock('@ska-telescope/ska-login-page', () => ({
+  ButtonLogin: () => <button data-testid="proposalUrlLoginButton">Sign in</button>
+}));
+
 vi.mock('@azure/msal-react', () => ({
   useMsal: () => ({ accounts: mocks.accounts })
 }));
@@ -136,7 +140,10 @@ describe('ProposalUrlLoader', () => {
 
     renderLoader('proposal-1', { prslId: 'previous-proposal' });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('error.proposalUrl.signIn');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Sign in with an account that has edit access to this proposal.'
+    );
+    expect(screen.getByTestId('proposalUrlLoginButton')).toBeInTheDocument();
     expect(mocks.getProposal).not.toHaveBeenCalled();
     expect(mocks.loadFromOda).not.toHaveBeenCalled();
     expect(screen.getByTestId('current-proposal-id')).toBeEmptyDOMElement();

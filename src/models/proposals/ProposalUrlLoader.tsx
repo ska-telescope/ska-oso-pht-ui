@@ -1,5 +1,9 @@
 import React from 'react';
 import { useMsal } from '@azure/msal-react';
+import { Box, Grid, Stack, Typography } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
+import { BorderedSection } from '@ska-telescope/ska-gui-components';
+import { ButtonLogin } from '@ska-telescope/ska-login-page';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { storageObject } from '@/utils/storage/store';
 import { loadProposalDraft } from '@/utils/storage/storage';
@@ -12,6 +16,31 @@ import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import { useValidateProposal } from '@/utils/validation/validation';
 import { useOSDAPI } from '@/services/axios/use/useOSDAPI/useOSDAPI';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
+import { buildLoginRequest } from '@/utils/authConfig';
+
+type MessageBoxProps = React.PropsWithChildren<{
+  title: string;
+  role: 'status' | 'alert';
+  borderColor: string;
+  action?: React.ReactNode;
+}>;
+
+function MessageBox({ title, role, borderColor, action, children }: MessageBoxProps) {
+  return (
+    <Grid container sx={{ justifyContent: 'center', pt: 5 }}>
+      <Grid size={{ xs: 12, md: 6 }}>
+        <BorderedSection title={title} borderColor={borderColor}>
+          <Stack spacing={5} sx={{ alignItems: 'center', justifyContent: 'center', p: 4 }}>
+            <Typography role={role} align="center" variant="h6" sx={{ whiteSpace: 'pre-line' }}>
+              {children}
+            </Typography>
+            {action && <Box sx={{ minWidth: 300, '& button': { width: '100%' } }}>{action}</Box>}
+          </Stack>
+        </BorderedSection>
+      </Grid>
+    </Grid>
+  );
+}
 
 type ProposalUrlLoaderProps = React.PropsWithChildren<{ proposalId: string }>;
 
@@ -24,6 +53,7 @@ type LoadState = {
 
 export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlLoaderProps) {
   const { t } = useScopedTranslation();
+  const theme = useTheme();
   const { accounts } = useMsal();
   const accountId = accounts[0]?.localAccountId ?? '';
   const { updateAppContent1 } = storageObject.useStore();
@@ -155,6 +185,17 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
     if (needsCycle) setSelectedPolicyByCycleId(cycle);
   }, [needsCycle, cycle]);
 
+  const translate = (message?: string) => (message?.startsWith('error.') ? t(message) : message);
+  const errorBox = (message?: string) => (
+    <MessageBox
+      title={t('proposalUrl.errorTitle')}
+      role="alert"
+      borderColor={theme.palette.error.main}
+    >
+      {translate(message)}
+    </MessageBox>
+  );
+
   if (
     loadState.proposalId !== proposalId ||
     loadState.accountId !== accountId ||
@@ -162,17 +203,46 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
     (loadState.status === 'ready' && osdLoading) ||
     needsCycle
   ) {
-    return <div role="status">Loading proposal...</div>;
+    return (
+      <MessageBox
+        title={t('proposalUrl.loadingTitle')}
+        role="status"
+        borderColor={theme.palette.info.main}
+      >
+        Loading proposal...
+      </MessageBox>
+    );
+  }
+  if (!accountId) {
+    // Signing in from here returns to this proposal URL
+    return (
+      <MessageBox
+        title={t('proposalUrl.signInTitle')}
+        role="alert"
+        borderColor={theme.palette.info.main}
+        action={
+          <ButtonLogin
+            label={t('landingWelcome.button')}
+            toolTip={t('landingWelcome.tooltip')}
+            colorBG={theme.palette.secondary.main}
+            colorFG={theme.palette.secondary.contrastText}
+            loginRequest={buildLoginRequest()}
+            testId="proposalUrlLoginButton"
+          />
+        }
+      >
+        {translate(loadState.message)}
+      </MessageBox>
+    );
   }
   if (missingCyclePolicy) {
-    return <div role="alert">{`No observatory policy was found for cycle ${cycle}.`}</div>;
+    return errorBox(`No observatory policy was found for cycle ${cycle}.`);
   }
   if (loadState.status === 'ready' && osdError) {
-    return <div role="alert">{osdError.startsWith('error.') ? t(osdError) : osdError}</div>;
+    return errorBox(osdError);
   }
   if (loadState.status === 'error') {
-    const { message } = loadState;
-    return <div role="alert">{message?.startsWith('error.') ? t(message) : message}</div>;
+    return errorBox(loadState.message);
   }
   return children;
 }
