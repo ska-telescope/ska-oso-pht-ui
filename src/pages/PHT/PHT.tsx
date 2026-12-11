@@ -193,6 +193,9 @@ export default function PHT({
   // Puts the open proposal's ID in a proposal page's URL, so it can be shared or refreshed
   React.useEffect(() => {
     if (!prslId || !NAV.includes(location.pathname)) return;
+    // Wait until the app has caught up with the browser's address,
+    // or the ID would be added to the old page.
+    if (!window.location.pathname.endsWith(location.pathname)) return;
 
     const search = new URLSearchParams(location.search);
     if (search.has(PROPOSAL_ID_QUERY_PARAM)) return;
