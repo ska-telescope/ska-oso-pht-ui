@@ -19,6 +19,9 @@ import {
   REVIEW_TYPE,
   SKA_OSO_SERVICES_URL,
   SKA_SENSITIVITY_CALCULATOR_API_URL,
+  PROPOSAL_ID_QUERY_PARAM,
+  PAGE_CALIBRATION,
+  PAGE_OBSERVATION,
   PAGE_CALIBRATION_ENTRY,
   PAGE_OBSERVATION_ENTRY
 } from '@utils/constants.ts';
@@ -63,6 +66,7 @@ import { getProposalFormDefaults, useProposalForm } from '@/models/proposals/use
 import { useProposalDraftStorage } from '@/models/proposals/useProposalDraftStorage';
 import { FormProvider, useWatch } from 'react-hook-form';
 import { SensitivityService } from '@/services/sensitivityCalculator/useSensitivityService';
+import ProposalUrlLoader from '@/models/proposals/ProposalUrlLoader';
 
 // The height AppWrapper leaves above the page for its fixed header (its SPACER_HEADER)
 const HEADER_HEIGHT = 70;
@@ -92,10 +96,11 @@ const ROUTES = [
   { path: PATH[PAGE_CALIBRATION_ENTRY], element: <CalibrationEntry /> }
 ];
 
-// The pages that work on the open proposal: the proposal pages, the new-proposal page and the
-// entry pages for observations, data products and calibration
-const isEditorPath = (path: string) =>
-  NAV.includes(path) || [PATH[1], PATH[2], PATH[3], PATH[4], PATH[5]].includes(path);
+const ENTRY_PATHS = [PATH[2], PATH[3], PATH[4], PATH[5]];
+
+const isProposalPath = (path: string) => NAV.includes(path) || ENTRY_PATHS.includes(path);
+
+const isEditorPath = (path: string) => isProposalPath(path) || path === PATH[1];
 
 interface PHTPropTypes {
   themeMode: string;
@@ -138,12 +143,32 @@ export default function PHT({
   const { notifyError } = useNotify();
   const theme = useTheme();
   const previousPathRef = React.useRef(location.pathname);
+  // An entry page opened cold from a proposal URL (a refresh or a pasted link) has no state to
+  // edit, so it is replaced by its parent page. Only while the location is still the one the app
+  // started on, so navigating to an entry page within the app is unaffected.
+  const [startupLocationKey] = React.useState(location.key);
+  const entryParentPath = [PATH[2], PATH[4]].includes(location.pathname)
+    ? NAV[PAGE_OBSERVATION]
+    : location.pathname === PATH[PAGE_CALIBRATION_ENTRY]
+      ? NAV[PAGE_CALIBRATION]
+      : null;
+  const redirectEntryOnStartup =
+    location.key === startupLocationKey &&
+    location.state == null &&
+    new URLSearchParams(location.search).has(PROPOSAL_ID_QUERY_PARAM) &&
+    entryParentPath !== null;
 
   const belowLg = useMediaQuery((theme: any) => theme.breakpoints.down('lg'));
   const REQUIRED_WIDTH = useMediaQuery('(min-width:600px)');
 
   React.useEffect(() => {
-    if (location.pathname !== '/') {
+    // Any other page opened directly goes to the landing page, unless it is a proposal URL
+    const isProposalUrl =
+      new URLSearchParams(location.search).has(PROPOSAL_ID_QUERY_PARAM) &&
+      isProposalPath(location.pathname);
+    if (redirectEntryOnStartup && entryParentPath) {
+      navigate({ pathname: entryParentPath, search: location.search }, { replace: true });
+    } else if (location.pathname !== '/' && !isProposalUrl) {
       navigate(PATH[0]);
     }
   }, []);
@@ -158,11 +183,23 @@ export default function PHT({
   useProposalDraftStorage(formMethods);
   const { getValues, reset } = formMethods;
   const prslId = useWatch({ control: formMethods.control, name: 'prslId' });
-  // The pages that edit the proposal open in the form, outside which it isn't shown: the
-  // proposal pages and the entry pages for observations, data products and calibration
-  const isEditing =
-    NAV.includes(location.pathname) ||
-    [PATH[2], PATH[3], PATH[4], PATH[5]].includes(location.pathname);
+  const isEditing = isProposalPath(location.pathname);
+
+  // The proposal the URL names, or on a proposal page without one, the proposal open in the form
+  const proposalIdFromUrl =
+    new URLSearchParams(location.search).get(PROPOSAL_ID_QUERY_PARAM) ??
+    (NAV.includes(location.pathname) ? prslId : null);
+
+  // Puts the open proposal's ID in a proposal page's URL, so it can be shared or refreshed
+  React.useEffect(() => {
+    if (!prslId || !NAV.includes(location.pathname)) return;
+
+    const search = new URLSearchParams(location.search);
+    if (search.has(PROPOSAL_ID_QUERY_PARAM)) return;
+
+    search.set(PROPOSAL_ID_QUERY_PARAM, prslId);
+    navigate({ pathname: location.pathname, search: `?${search.toString()}` }, { replace: true });
+  }, [prslId, location.pathname, location.search, navigate]);
 
   // A target can end up linked with no matching targetObservation entry (e.g. an older
   // proposal affected by a past subarray-mapping bug), leaving the Observation page stuck on
@@ -365,6 +402,14 @@ export default function PHT({
     ];
   };
 
+  const routes = redirectEntryOnStartup ? null : (
+    <Routes>
+      {ROUTES.map((ROUTE) => (
+        <Route key={ROUTE.path} path={ROUTE.path} element={ROUTE.element} />
+      ))}
+    </Routes>
+  );
+
   return (
     <CssVarsProvider theme={theme}>
       <CssBaseline enableColorScheme />
@@ -408,11 +453,11 @@ export default function PHT({
             <FormProvider {...formMethods}>
               <SensitivityService />
               {REQUIRED_WIDTH ? (
-                <Routes>
-                  {ROUTES.map((ROUTE) => (
-                    <Route key={ROUTE.path} path={ROUTE.path} element={ROUTE.element} />
-                  ))}
-                </Routes>
+                proposalIdFromUrl ? (
+                  <ProposalUrlLoader proposalId={proposalIdFromUrl}>{routes}</ProposalUrlLoader>
+                ) : (
+                  routes
+                )
               ) : (
                 mediaSizeNotSupported()
               )}

@@ -8,6 +8,8 @@ import { type ApiResult, UNKNOWN_API_ERROR } from '@services/axios/apiResult/api
 import { useRefreshAuthToken } from '@services/axios/axiosAuthClient/axiosAuthClient';
 import { ProposalType } from './proposal';
 import { mapFormToPdm, mapPdmToForm } from './pdmMapper';
+import { unmarkNewProposal } from './newProposalRegistry';
+import { clearProposalDraft, loadProposalDraft } from '@/utils/storage/storage';
 import { withSvDefaults } from '@/utils/autoLinking/AutoLinking';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import type { Proposal as ProposalPDM } from '@/generated/models/proposal';
@@ -61,7 +63,16 @@ export async function saveValuesToOda(
   status: string = PROPOSAL_STATUS.DRAFT
 ): Promise<ApiResult<ProposalPDM>> {
   const { data: pdm, error } = formToPdm(values);
-  return pdm ? PutProposal(pdm, status) : { error: error ?? UNKNOWN_API_ERROR };
+  if (!pdm) return { error: error ?? UNKNOWN_API_ERROR };
+  // Snapshot now: the form can be edited while the save is in flight
+  const savedJson = JSON.stringify(values);
+  const result = await PutProposal(pdm, status);
+  // The stored draft is no longer needed, unless it holds edits made since this snapshot
+  if (result.data && values.prslId) {
+    const draft = loadProposalDraft(values.prslId);
+    if (draft && JSON.stringify(draft.values) === savedJson) clearProposalDraft(values.prslId);
+  }
+  return result;
 }
 
 /**
@@ -129,6 +140,7 @@ export function useProposalOda() {
       if (!pdm) {
         return { error: error ?? UNKNOWN_API_ERROR };
       }
+      unmarkNewProposal(values.prslId);
       // The backend has just made the caller a member of the new proposal. Awaited, so that the
       // next request (e.g. a page fetching on mount) carries a token that reflects it.
       await refreshAuthToken();

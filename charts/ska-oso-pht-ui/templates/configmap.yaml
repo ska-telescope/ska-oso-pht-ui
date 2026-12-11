@@ -16,6 +16,8 @@ data:
           application/javascript js mjs;
         }
 
+        sub_filter '<base href="/" />' '<base href="{{ printf "%s/" (include "ska-oso-pht-ui.ingress.path" . | trimSuffix "/") }}" />';
+
         location / {
             root   /usr/share/nginx/html;
             index  index.html index.htm;

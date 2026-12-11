@@ -88,6 +88,8 @@ make k8s-install-chart
 ```
 
 The `env.js` is generated at container startup by the nginx entrypoint script — no manual env configuration needed.
+The chart also sets the HTML base URL from the ingress path, so assets load when opening or
+refreshing a nested proposal URL.
 
 ---
 
