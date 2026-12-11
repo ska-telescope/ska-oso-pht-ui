@@ -8,7 +8,6 @@ import {
 import type { ApiResult } from '../apiResult';
 import { publicApi } from '../client';
 
-// The coordinate kinds a name can be resolved in, and the backend's reference frame for each
 const REFERENCE_FRAMES = {
   [REFERENCE_COORDINATE_KIND.ICRS]: ReferenceFrame.Equatorial,
   [REFERENCE_COORDINATE_KIND.GALACTIC]: ReferenceFrame.Galactic
@@ -36,21 +35,15 @@ const resolveErrorCode = (e: unknown): string => {
   return RESOLVE_ERROR_UNKNOWN;
 };
 
-// The backend's own description of the failure (FastAPI sends it as `detail`), if there is one
 const resolveErrorMessage = (e: unknown): string | undefined => {
   const detail = isAxiosError(e) ? e.response?.data?.detail : undefined;
   return typeof detail === 'string' && detail.trim() ? detail : undefined;
 };
 
-/** A failed resolve: an error code (see above) and the backend's message, when it sent one. */
 export type ResolveError = { error: string; message?: string };
 
-/**
- * Resolves a target name to its coordinates, in the given coordinate kind, and its radial motion.
- * The endpoint is public, so this works logged out.
- *
- * Unlike the other calls, a failure is an error code rather than a message (see ResolveError).
- */
+// Public endpoint, so this works logged out. Unlike the other calls, a failure is an error code
+// (above) rather than a message.
 export const resolveCoordinates = async (
   targetName: string,
   kind: keyof typeof REFERENCE_FRAMES

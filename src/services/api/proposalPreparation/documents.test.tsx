@@ -8,8 +8,6 @@ import {
   uploadToSignedUrl
 } from './documents';
 
-// The error handling common to every call is tested with callApi (apiResult.test.tsx)
-
 const { mockUploadUrl, mockDownloadUrl, mockDeleteUrl, mockPut, mockDelete } = vi.hoisted(() => ({
   mockUploadUrl: vi.fn(),
   mockDownloadUrl: vi.fn(),

@@ -32,7 +32,7 @@ export type MsalInstance = ReturnType<typeof useMsal>['instance'];
 // carry the *pre-creation* token and its stale `groups` claim, and the new SecurityService
 // permission checks (which read groups straight off the token, not a live lookup) would reject
 // actions on the thing the user just created. Best-effort: on failure the caller proceeds with
-// whatever token it already had, same as before this existed.
+// whatever token it already had.
 export type RefreshAuthToken = () => Promise<void>;
 
 // Concurrent requests all failing silent token acquisition at once (e.g. on initial page load)
@@ -160,8 +160,6 @@ export const createRequestInterceptor =
     throw new Error('No MSAL session found - redirecting to login.');
   };
 
-// See RefreshAuthToken's own comment above for why this exists at all. Best-effort: a failed
-// refresh just leaves the caller with whatever token it already had.
 export const createRefreshAuthToken =
   (instance: MsalInstance): RefreshAuthToken =>
   async () => {
@@ -171,10 +169,6 @@ export const createRefreshAuthToken =
     }
   };
 
-/**
- * The token refresh, for callers of the API layer after an action that grants new group
- * membership (see RefreshAuthToken).
- */
 export const useRefreshAuthToken = (): RefreshAuthToken => {
   const { instance } = useMsal();
   return React.useMemo(() => createRefreshAuthToken(instance), [instance]);

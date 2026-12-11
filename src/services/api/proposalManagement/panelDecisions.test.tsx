@@ -5,9 +5,6 @@ import { panelDecisionToPdm } from '@/models/panels/panelDecisions';
 import { UNKNOWN_API_ERROR } from '../apiResult';
 import { listPanelDecisions, updatePanelDecision } from './panelDecisions';
 
-// The error handling common to every call is tested with callApi (apiResult.test.tsx), and the
-// mapping with the decision mappers (models/panels).
-
 const { mockList, mockUpdate } = vi.hoisted(() => ({
   mockList: vi.fn(),
   mockUpdate: vi.fn()

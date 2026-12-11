@@ -8,12 +8,10 @@ import type {
 import { type ApiResult, callApi, UNKNOWN_API_ERROR } from '../apiResult';
 import { api } from '../client';
 
-/** The review panels, the latest version of each. */
 export const listPanels = (): Promise<ApiResult<Panel[]>> =>
   callApi(
     () => api.panels.getPanelsOsoApiV17PhtPanelsGet(),
     (data: PanelPDM[]) => {
-      // A list response that isn't a list is malformed, so it is an error rather than no panels
       if (!Array.isArray(data)) {
         throw new Error(UNKNOWN_API_ERROR);
       }
@@ -21,19 +19,18 @@ export const listPanels = (): Promise<ApiResult<Panel[]>> =>
     }
   );
 
-/** Saves the panel, in its own cycle or else the given one, returning the panel as stored. */
+// The panel's own cycle takes precedence over cycleId
 export const updatePanel = (panel: Panel, cycleId: string): Promise<ApiResult<Panel>> =>
   callApi(
     () => api.panels.updatePanelOsoApiV17PhtPanelsPanelIdPut(panel.id, panelToPdm(panel, cycleId)),
     panelFromPdm
   );
 
-/** Has the ODA create the cycle's panels, one for each science category. */
+// One panel per science category
 export const generatePanels = (): Promise<
   ApiResult<ResponseAutoCreatePanelOsoApiV17PhtPanelsGeneratePost>
 > => callApi(() => api.panels.autoCreatePanelOsoApiV17PhtPanelsGeneratePost());
 
-/** Has the ODA assign the cycle's submitted proposals to its panels. */
 export const assignToPanels = (
   cycleDescription: string
 ): Promise<ApiResult<ResponseAutoAssignToPanelOsoApiV17PhtPanelsAssignmentsPost>> =>

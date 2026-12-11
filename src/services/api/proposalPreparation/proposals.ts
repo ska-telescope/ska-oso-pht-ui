@@ -5,11 +5,6 @@ import { type ProposalSummary, proposalSummariesFromPdm } from '@/models/proposa
 import { type ApiResult, callApi, UNKNOWN_API_ERROR } from '../apiResult';
 import { api } from '../client';
 
-/*
- * The proposal lists.
- */
-
-// A list response that isn't a list is malformed, so it is an error rather than an empty list
 const summariesFromList = (data: ProposalPDM[]): ProposalSummary[] => {
   if (!Array.isArray(data)) {
     throw new Error(UNKNOWN_API_ERROR);
@@ -17,27 +12,20 @@ const summariesFromList = (data: ProposalPDM[]): ProposalSummary[] => {
   return proposalSummariesFromPdm(data);
 };
 
-/** The proposals the user is a member of, most recently updated first. */
 export const listMyProposals = (): Promise<ApiResult<ProposalSummary[]>> =>
   callApi(() => api.proposals.getProposalsForUserOsoApiV17PhtPrslsMineGet(), summariesFromList);
 
-/** The proposals the user can review (submitted or under review), most recently updated first. */
+// Submitted or under review
 export const listReviewableProposals = (): Promise<ApiResult<ProposalSummary[]>> =>
   callApi(
     () => api.proposals.getProposalsByStatusOsoApiV17PhtPrslsReviewableGet(),
     summariesFromList
   );
 
-/*
- * The proposal being edited. These calls take and give the PDM; the form's values are mapped to
- * and from it by useProposalOda (see models/proposals/pdmMapper).
- */
+// The editor's calls exchange the PDM; useProposalOda maps the form to and from it
 
-/**
- * The PDM with the given status. Submission also records when and by whom.
- * TODO: revisit submission requirements (submitted_on / submitted_by) once the proposal statuses
- *  have been refactored. For now the ODA needs them set on submission.
- */
+// TODO: revisit submission requirements (submitted_on / submitted_by) once the proposal statuses
+//  have been refactored. For now the ODA needs them set on submission.
 const withStatus = (pdm: ProposalPDM, status: string): ProposalPDM => ({
   ...pdm,
   status: status as ProposalPDM['status'],
@@ -47,11 +35,9 @@ const withStatus = (pdm: ProposalPDM, status: string): ProposalPDM => ({
   })
 });
 
-/** Fetches the proposal from the ODA in its PDM shape. */
 export const getProposal = (id: string): Promise<ApiResult<ProposalPDM>> =>
   callApi(() => api.proposals.getProposalOsoApiV17PhtPrslsPrslIdGet(id));
 
-/** Saves the proposal to the ODA, with the given status. */
 export const updateProposal = (
   pdm: ProposalPDM,
   status: string = PROPOSAL_STATUS.DRAFT
@@ -64,18 +50,13 @@ export const updateProposal = (
     );
   });
 
-/**
- * Creates a proposal in the ODA, as a draft. The PDM holds the new proposal's own ID, minted with
- * SKUID when it was started or cloned.
- *
- * The backend adds the caller as an accepted PI and returns the proposal as stored.
- */
+// The PDM already holds the new proposal's ID, minted with SKUID when it was started or cloned.
+// The backend adds the caller as an accepted PI.
 export const createProposal = (pdm: ProposalPDM): Promise<ApiResult<ProposalPDM>> =>
   callApi(() =>
     api.proposals.createProposalOsoApiV17PhtPrslsCreatePost(withStatus(pdm, PROPOSAL_STATUS.DRAFT))
   );
 
-/** Whether the ODA finds the proposal valid, and if not, why. */
 export interface ProposalValidation {
   valid: boolean;
   errors: string[];
@@ -87,11 +68,10 @@ interface ValidateResponseData {
   validation_errors?: string[];
 }
 
-/** Asks the ODA whether the proposal is valid, as it would be saved as a draft. */
 export const validateProposal = (pdm: ProposalPDM): Promise<ApiResult<ProposalValidation>> =>
   callApi(
     () =>
-      // Validated as a draft. submitted_on is null, as the ODA does not accept ''
+      // submitted_on is null, as the ODA does not accept ''
       api.proposals.validateProposalOsoApiV17PhtPrslsValidatePost({
         ...withStatus(pdm, PROPOSAL_STATUS.DRAFT),
         submitted_on: null,

@@ -7,8 +7,6 @@ import { MockProposalReviewListPdm } from '@/models/reviews/testing/mockProposal
 import { UNKNOWN_API_ERROR } from '../apiResult';
 import { createReview, listMyReviews, updateReview } from './reviews';
 
-// The error handling common to every call is tested with callApi (apiResult.test.tsx)
-
 const { mockList, mockCreate, mockUpdate } = vi.hoisted(() => ({
   mockList: vi.fn(),
   mockCreate: vi.fn(),

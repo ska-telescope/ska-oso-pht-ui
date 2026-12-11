@@ -11,11 +11,9 @@ export type ApiResult<T> = {
 
 export const UNKNOWN_API_ERROR = 'error.API_UNKNOWN_ERROR';
 
-// Maps anything thrown by a generated client call to an ApiResult, so callers never see a throw.
 export function handleApiError<T>(error: unknown): ApiResult<T> {
   if (isAxiosError(error)) {
     if (error.code === 'ERR_NETWORK') {
-      // The server isn't reachable and hasn't returned a response.
       return {
         error: `Server not reachable. Ensure the OSO Services instance at ${osoApiBasePath || window.location.origin} is running.`
       };
@@ -36,7 +34,6 @@ export function handleApiError<T>(error: unknown): ApiResult<T> {
       return { error: `Unprocessable Entity:\n ${JSON.stringify(detail, null, 2)}` };
     }
 
-    // Timeouts, ska-oso-services ErrorResponse bodies, bare status codes and the rest
     return { error: mapAxiosError(error).message };
   }
 
@@ -47,11 +44,8 @@ export function handleApiError<T>(error: unknown): ApiResult<T> {
   return { error: UNKNOWN_API_ERROR };
 }
 
-/**
- * Makes an API call and returns its result as an ApiResult, never throwing. The response data is
- * mapped to the app's model by `map`; a response without data, or one that can't be mapped, is an
- * error. `allowEmpty` is for calls that return nothing on success, such as a 204.
- */
+// A response with no data is an error unless allowEmpty (e.g. a 204). A mapper that throws gives an
+// error result.
 export async function callApi<R, T = R>(
   call: () => Promise<AxiosResponse<R>>,
   map: (data: R) => T = (data) => data as unknown as T,

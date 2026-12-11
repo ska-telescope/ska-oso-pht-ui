@@ -204,7 +204,6 @@ describe('silentRequest', () => {
 });
 
 describe('createRefreshAuthToken', () => {
-  // The MSAL instance as the app gets it from useMsal (mocked above)
   const instance = {
     acquireTokenSilent: mockAcquireTokenSilent,
     getAllAccounts: mockGetAllAccounts

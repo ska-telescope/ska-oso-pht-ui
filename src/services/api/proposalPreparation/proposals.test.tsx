@@ -15,10 +15,6 @@ import {
   validateProposal
 } from './proposals';
 
-// The error handling common to every call is tested with callApi (apiResult.test.tsx). These
-// tests cover what each call sends and how it reads the response. The form mapping, and the rules
-// for a new proposal, are tested with useProposalOda.
-
 const { mockMine, mockReviewable, mockGet, mockUpdate, mockCreate, mockValidate } = vi.hoisted(
   () => ({
     mockMine: vi.fn(),
@@ -104,7 +100,6 @@ describe('updateProposal', () => {
       expect(mockUpdate).toHaveBeenCalledExactlyOnceWith(pdm.prsl_id, {
         ...pdm,
         status,
-        // Only a submission records when and by whom
         ...(submitted && { submitted_on: new Date().toISOString(), submitted_by: getUserId() })
       });
     }

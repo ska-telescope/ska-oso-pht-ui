@@ -4,20 +4,9 @@ import { useMsal } from '@azure/msal-react';
 import { acquireAccessToken, createRequestInterceptor } from './auth';
 import { isLocalhost, setLocalTokenProvider } from './localAuthToken';
 
-/**
- * Registers a request interceptor on the global axios instance, which is what the generated
- * API clients in src/generated use, so their requests carry the MSAL bearer token.
- * Registered once on mount and ejected on unmount. The MSAL instance is held in a ref so that
- * it is read at request time rather than making the interceptor depend on its identity.
- *
- * On localhost it also registers the token provider that unauthenticated requests use to add a
- * bearer token, as the auth cookie isn't sent there (see localAuthToken).
- *
- * Registered in a layout effect so that it is in place before any child's mount effect
- * (which run later, as passive effects) makes its first request.
- *
- * Modelled on useAxiosInterceptor in ska-oso-odt-ui.
- */
+// A layout effect, so the interceptor is in place before any child's mount effect (a passive
+// effect, run later) makes its first request. The MSAL instance is in a ref so it is read at
+// request time instead of re-registering when it changes. Modelled on ska-oso-odt-ui's hook.
 export function useAxiosInterceptor() {
   const { instance } = useMsal();
   const instanceRef = useRef(instance);

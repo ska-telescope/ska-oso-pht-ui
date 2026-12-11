@@ -3,7 +3,6 @@ import { reviewDashboardFromPdm } from '@/models/reviews/reviewDashboard';
 import { type ApiResult, callApi, UNKNOWN_API_ERROR } from '../apiResult';
 import { api } from '../client';
 
-/** The review dashboard report, one row per proposal, panel and reviewer. */
 export const getReviewDashboard = (): Promise<ApiResult<ReviewDashboard[]>> =>
   callApi(
     () => api.report.getReportOsoApiV17PhtReportGet(),

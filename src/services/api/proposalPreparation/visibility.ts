@@ -1,10 +1,7 @@
 import { type ApiResult, callApi } from '../apiResult';
 import { publicApi } from '../client';
 
-/**
- * Fetches the visibility plot of the given equatorial coordinates for an array (LOW or MID), as
- * SVG markup. The endpoint is public, so this works logged out.
- */
+// Public endpoint, so this works logged out
 export const getVisibilitySvg = (
   ra: string,
   dec: string,

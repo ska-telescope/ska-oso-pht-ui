@@ -9,8 +9,6 @@ import {
   updateAccess
 } from './proposalAccess';
 
-// The error handling common to every call is tested with callApi (apiResult.test.tsx)
-
 const { mockForUser, mockForProposal, mockCreate, mockUpdate } = vi.hoisted(() => ({
   mockForUser: vi.fn(),
   mockForProposal: vi.fn(),

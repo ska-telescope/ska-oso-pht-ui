@@ -28,12 +28,8 @@ export const osoApiConfiguration = new Configuration({
   baseOptions: { timeout: getRequestTimeoutMs() }
 });
 
-/**
- * The generated clients for ska-oso-services, one per API section. They send their requests
- * through the global axios instance, where useAxiosInterceptor adds the user's token.
- *
- * Only the API layer (src/services/api) uses these.
- */
+// These send through the global axios instance, where useAxiosInterceptor adds the user's token.
+// Only the API layer uses them.
 export const api = {
   proposals: PPTAPIProposalPreparationApiFactory(osoApiConfiguration),
   access: PPTAPIProposalAccessManagementApiFactory(osoApiConfiguration),
@@ -46,12 +42,9 @@ export const api = {
   common: CommonOSOAPIEndpointsApiFactory(osoApiConfiguration)
 };
 
-/**
- * An axios instance for the endpoints open to the public (e.g. coordinates, visibility, the
- * Sensitivity Calculator), which have to work when no one is logged in. It doesn't go through
- * useAxiosInterceptor, which on the global axios would reject the request, or redirect to login,
- * without a session.
- */
+// For the public endpoints (coordinates, visibility, the Sensitivity Calculator), which must work
+// logged out. useAxiosInterceptor on the global axios would reject them, or redirect to login,
+// without a session.
 export const publicAxios = axios.create({
   headers: {
     Accept: 'application/json',
@@ -71,7 +64,6 @@ publicAxios.interceptors.request.use(async (config) => {
   return config;
 });
 
-/** The generated clients for the public endpoints, sending through publicAxios. */
 export const publicApi = {
   common: CommonOSOAPIEndpointsApiFactory(osoApiConfiguration, undefined, publicAxios)
 };

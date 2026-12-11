@@ -5,15 +5,11 @@ import { ODT_CONFIGURATION_FALLBACK } from '@/utils/osd/odtConfigurationFallback
 import { type ApiResult, callApi, handleApiError, UNKNOWN_API_ERROR } from '../apiResult';
 import { api } from '../client';
 
-/**
- * Fetches the OSD for all cycles, with the ODT configuration, mapped to the app's observatory
- * data. The cycles are required; without the ODT configuration the fallback one is used.
- */
+// The cycles are required; without the ODT configuration the fallback one is used
 export const getCycles = async (): Promise<ApiResult<ObservatoryData>> => {
   // TODO: The OSD related endpoints will be consolidated in oso-services in the future, after
   //   which the data should not need to come from two endpoints.
-  // Both requests are made together. callApi never throws, so neither can fail the other (as
-  // Promise.allSettled would also ensure).
+  // callApi never throws, so one failed request can't reject the other
   const [cycles, odtConfig] = await Promise.all([
     callApi(() => api.proposals.getAllOsdCyclesOsoApiV17PhtPrslsOsdCyclesGet()),
     callApi(() => api.odt.configurationGetOsoApiV17OdtConfigurationGet())

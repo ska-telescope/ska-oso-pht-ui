@@ -20,10 +20,6 @@ import { api } from '../client';
 export const CALIBRATOR_NOT_SUPPORTED_FOR_SSO = 'error.CALIBRATOR_NOT_SUPPORTED_FOR_SSO';
 export const CALIBRATOR_REQUIRES_INTEGRATION_TIME = 'error.CALIBRATOR_REQUIRES_INTEGRATION_TIME';
 
-/**
- * Finds the calibrators for a target observed by an observation. There is no lookup for a solar
- * system object, or before the observation has an integration time (the scan duration).
- */
 export const findCalibrators = async (
   observation: ObservationInput,
   target: TargetInput
@@ -51,7 +47,6 @@ export const findCalibrators = async (
         DEFAULT_CALIBRATOR_SELECTION
       ),
     (data) => {
-      // A response that isn't a list is malformed, so it fails rather than giving no calibrators
       if (!Array.isArray(data)) {
         throw new Error(UNKNOWN_API_ERROR);
       }

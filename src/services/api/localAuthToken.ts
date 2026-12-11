@@ -1,13 +1,6 @@
-/**
- * Helpers to inject an auth token into otherwise-unauthenticated requests when
- * running a local deployment (localhost). On a remote deployment the browser
- * sends the auth cookie automatically, but on localhost (e.g. via the vite
- * BACKEND_PROXY) that cookie is not included, so we fall back to a bearer token.
- *
- * A component that has access to MSAL (via useMsal) registers a token provider
- * through setLocalTokenProvider. The shared axiosClient request interceptor then
- * calls getLocalToken to attach the token - but only on localhost.
- */
+// On a remote deployment the browser sends the auth cookie, but on localhost (e.g. via the vite
+// BACKEND_PROXY) it isn't sent, so publicAxios (client.ts) attaches a bearer token instead. The
+// provider is registered by useAxiosInterceptor, which has access to MSAL.
 
 type TokenProvider = () => Promise<string | null>;
 

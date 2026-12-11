@@ -5,10 +5,6 @@ import { panelToPdm } from '@/models/panels/panels';
 import { UNKNOWN_API_ERROR } from '../apiResult';
 import { assignToPanels, generatePanels, listPanels, updatePanel } from './panels';
 
-// The error handling common to every call is tested with callApi (apiResult.test.tsx), and the
-// mapping with the panel mappers (models/panels). These tests cover what each call sends and
-// how it reads the response.
-
 const { mockList, mockUpdate, mockGenerate, mockAssign } = vi.hoisted(() => ({
   mockList: vi.fn(),
   mockUpdate: vi.fn(),

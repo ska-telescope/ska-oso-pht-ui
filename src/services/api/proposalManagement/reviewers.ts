@@ -9,7 +9,6 @@ interface ReviewersResponseData {
   tech_reviewers: ReviewerBackend[];
 }
 
-/** The science and technical reviewers, as one list sorted by name. */
 export const listReviewers = (): Promise<ApiResult<Reviewer[]>> =>
   callApi(
     () => api.reviewers.getReviewersOsoApiV17PhtReviewersGet(),

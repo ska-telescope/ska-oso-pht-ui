@@ -4,8 +4,6 @@ import { MockUserMSGraphList } from '@/models/proposals/testing/mockUserMSGraph'
 import { UNKNOWN_API_ERROR } from '../apiResult';
 import { findUserByEmail, sendInvite } from './users';
 
-// The error handling common to every call is tested with callApi (apiResult.test.tsx)
-
 const { mockFind, mockSend } = vi.hoisted(() => ({ mockFind: vi.fn(), mockSend: vi.fn() }));
 
 vi.mock('../client', () => ({

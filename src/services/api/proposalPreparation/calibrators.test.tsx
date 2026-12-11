@@ -22,8 +22,6 @@ import {
   findCalibrators
 } from './calibrators';
 
-// The error handling common to every call is tested with callApi (apiResult.test.tsx)
-
 const { mockGetCalibrators } = vi.hoisted(() => ({ mockGetCalibrators: vi.fn() }));
 
 vi.mock('../client', () => ({
