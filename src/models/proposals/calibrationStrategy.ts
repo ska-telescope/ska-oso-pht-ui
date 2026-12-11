@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import type { CalibrationStrategy, Calibrator } from '@/utils/types/calibrationStrategy';
 import {
   CalibrationWhen,
   CalibratorChoice,
@@ -36,12 +35,14 @@ export function getCalibrationStrategySchema() {
 }
 
 export type CalibrationStrategyType = z.input<ReturnType<typeof getCalibrationStrategySchema>>;
+export type CalibrationStrategyInput = CalibrationStrategyType[number];
+export type CalibratorInput = z.input<typeof calibratorSchema>;
 
 /*********************************************************** PDM mapping *********************************************************/
 
 /**************************** PDM → form *****************************/
 
-function fluxCalToCalibrator(data: FluxCal, index: number): Calibrator {
+function fluxCalToCalibrator(data: FluxCal, index: number): CalibratorInput {
   return {
     targetId: '',
     name: data.name,
@@ -55,7 +56,7 @@ function fluxCalToCalibrator(data: FluxCal, index: number): Calibrator {
 
 export const calibrationStrategyFromPdm = (
   inValue: CalibrationStrategyTransport[] | null | undefined
-): CalibrationStrategy[] => {
+): CalibrationStrategyType => {
   return inValue
     ? inValue.map((strategy) => ({
         observatoryDefined: strategy?.observatory_defined,
@@ -73,9 +74,7 @@ export const calibrationStrategyFromPdm = (
 
 /**************************** form → PDM *****************************/
 
-type CalibratorEntry = NonNullable<CalibrationStrategyType[number]['calibrators']>[number];
-
-function calibratorToFluxCal(calibrator: CalibratorEntry): FluxCal {
+function calibratorToFluxCal(calibrator: CalibratorInput): FluxCal {
   return {
     kind: 'flux',
     name: calibrator.name

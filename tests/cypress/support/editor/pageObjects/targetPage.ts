@@ -1,7 +1,7 @@
 import { enter, section, select, selectUnit } from '../fields';
 import type { PageObject, Target } from '../types';
 
-const velocityField = () => cy.findByRole('textbox', { name: 'Velocity' });
+const velocityField = () => cy.findByRole('spinbutton', { name: 'Velocity' });
 
 // Deletes the target with the given name from the target list, confirming the deletion
 export const deleteTarget = (name: string) => {
@@ -17,7 +17,7 @@ const addTarget = (target: Target) => {
   section('Radial Motion').findAllByRole('combobox').first().click();
   cy.findByRole('option', { name: target.velocityType }).click();
   if (target.velocityType === 'Redshift') {
-    enter(cy.findByRole('textbox', { name: 'Redshift' }), target.redshift);
+    enter(cy.findByRole('spinbutton', { name: 'Redshift' }), target.redshift);
   } else {
     selectUnit(velocityField(), target.velocity.unit);
     enter(velocityField(), target.velocity.value);

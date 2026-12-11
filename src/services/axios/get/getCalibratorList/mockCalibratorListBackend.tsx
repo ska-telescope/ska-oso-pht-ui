@@ -1,4 +1,4 @@
-import { CalibratorBackend } from '@/utils/types/calibrationStrategy';
+import type { CalibratorBackend } from './getCalibratorList';
 
 export const MockCalibratorBackendList: CalibratorBackend[] = [
   {

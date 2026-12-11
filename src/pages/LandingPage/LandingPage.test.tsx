@@ -11,15 +11,14 @@ const mockValidateFn = vi.hoisted(() => vi.fn(() => []));
 const mockNotifyError = vi.hoisted(() => vi.fn());
 const mockNotifySuccess = vi.hoisted(() => vi.fn());
 const mockNotifyWarning = vi.hoisted(() => vi.fn());
+import { newTarget, REFERENCE_COORDINATE_KIND } from '@/models/proposals/targets';
 import {
   NAV,
   PATH,
   PROPOSAL_ID_QUERY_PARAM,
   PROPOSAL_STATUS,
   PROPOSAL_TYPE,
-  REFERENCE_COORDINATE_TYPE_ICRS,
-  TMP_REVIEWER_ID,
-  VELOCITY_DEFINITION
+  TMP_REVIEWER_ID
 } from '@/utils/constants';
 import { ProposalAccess } from '@/utils/types/proposalAccess';
 import { PROPOSAL_ACCESS_PERMISSIONS, PROPOSAL_ROLE_PI } from '@/utils/aaa/aaaUtils';
@@ -238,7 +237,6 @@ describe('clone proposal', () => {
     proposalType: 'standard_proposal',
     proposalSubType: ['coordinated_proposal'],
     abstract: 'Detailed science abstract about the cosmos and beyond',
-    targets: [{ id: 'target-1', name: 'NGC 1275', ra: '03:19:48', dec: '+41:30:42' } as any],
     observations: [{ id: 'obs-1', telescope: 'SKA-LOW' } as any],
     investigators: originalInvestigators,
     dataProducts: [{ id: 'dp-1' } as any],
@@ -273,12 +271,13 @@ describe('clone proposal', () => {
     investigators: originalInvestigators,
     targets: [
       {
-        id: 'target-1',
+        ...newTarget('target-1', REFERENCE_COORDINATE_KIND.ICRS),
         name: 'NGC 1275',
-        kind: REFERENCE_COORDINATE_TYPE_ICRS.value,
-        raStr: '03:19:48',
-        decStr: '+41:30:42',
-        velocityDefinition: VELOCITY_DEFINITION.RADIO
+        referenceCoordinate: {
+          kind: REFERENCE_COORDINATE_KIND.ICRS,
+          raStr: '03:19:48',
+          decStr: '+41:30:42'
+        }
       }
     ],
     observations: [{ ...newSvObservation(OBSERVING_MODE.CONTINUUM, 15), id: 'obs-1' }],

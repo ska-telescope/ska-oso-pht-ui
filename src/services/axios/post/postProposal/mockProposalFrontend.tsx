@@ -18,7 +18,6 @@ export const MockProposalFrontend: Proposal = {
   scienceCategory: null,
   scienceSubCategory: [1],
   sciencePDF: null,
-  targets: [],
   observations: [],
   groupObservations: [],
   targetObservation: [],

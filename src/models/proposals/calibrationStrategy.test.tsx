@@ -1,4 +1,4 @@
-import { describe, expect, expectTypeOf, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { mapPdmToForm } from './pdmMapper';
 import {
   MockProposalBackend,
@@ -6,9 +6,7 @@ import {
 } from '@services/axios/get/getProposal/mockProposalBackend.tsx';
 import { ProposalBackend } from '@utils/types/proposal.tsx';
 import { MockSlicesPdm } from './testing/mockSlicesPdm';
-import { CalibrationStrategy } from '@utils/types/calibrationStrategy';
 import {
-  CalibrationStrategyType,
   calibrationStrategyFromPdm,
   calibrationStrategyToPdm,
   getCalibrationStrategySchema
@@ -58,10 +56,6 @@ describe('calibration strategy schema', () => {
   test('rejects an unknown selection strategy', () => {
     const calibrators = [{ ...strategy.calibrators[0], selectionStrategy: 'random' }];
     expect(schema.safeParse([{ ...strategy, calibrators }]).success).toBe(false);
-  });
-
-  test('legacy calibration can seed the form', () => {
-    expectTypeOf<CalibrationStrategy[]>().toExtend<CalibrationStrategyType>();
   });
 });
 

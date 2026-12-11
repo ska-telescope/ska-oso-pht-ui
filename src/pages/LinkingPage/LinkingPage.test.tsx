@@ -6,6 +6,7 @@ import LinkingPage from './LinkingPage';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
 import { FormProvider, useForm, useFormContext, UseFormReturn } from 'react-hook-form';
 import { ProposalType } from '@/models/proposals/proposal';
+import { newTarget, REFERENCE_COORDINATE_KIND } from '@/models/proposals/targets';
 import TestProposalFormProvider from '@/models/proposals/testing/TestProposalFormProvider';
 import completeMockStore from '@/utils/MockStore';
 import { PROPOSAL_TYPE, SENSITIVITY_STATE, STATUS_ERROR } from '@/utils/constants';
@@ -76,12 +77,13 @@ const linkingProposal: Partial<ProposalType> = {
   dataProducts: [{ ...newDataProduct(DATA_PRODUCT_KIND.CONTINUUM_IMAGE, 'obs-1'), id: 'sdp-1' }],
   targets: [
     {
-      id: 't1',
+      ...newTarget('t1', REFERENCE_COORDINATE_KIND.ICRS),
       name: 'M2',
-      kind: 0,
-      velocityDefinition: 'RADIO',
-      raStr: '21:33:27.020',
-      decStr: '-00:49:23.700'
+      referenceCoordinate: {
+        kind: REFERENCE_COORDINATE_KIND.ICRS,
+        raStr: '21:33:27.020',
+        decStr: '-00:49:23.700'
+      }
     }
   ],
   targetObservation: [],

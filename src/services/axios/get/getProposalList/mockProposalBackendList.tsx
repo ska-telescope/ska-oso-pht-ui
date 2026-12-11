@@ -4,7 +4,6 @@ import {
   PROPOSAL_STATUS,
   PROPOSAL_TYPE,
   PROPOSAL_SUBTYPE,
-  REFERENCE_COORDINATE_TYPE_ICRS,
   SA_AA2,
   TYPE_CONTINUUM,
   TYPE_ZOOM_LONG
@@ -52,13 +51,13 @@ const target = (targetId: string, raStr: string, decStr: string): TargetTranspor
     target_id: targetId,
     name: targetId,
     reference_coordinate: {
-      kind: REFERENCE_COORDINATE_TYPE_ICRS.label,
+      kind: 'icrs',
       ra_str: raStr,
       dec_str: decStr,
       epoch: 2000
     },
     radial_velocity: {
-      quantity: { value: 0, unit: 'km/s' },
+      quantity: { value: 0, unit: 'km / s' },
       definition: 'RADIO',
       reference_frame: 'LSRK',
       redshift: 0

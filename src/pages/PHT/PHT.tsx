@@ -1,5 +1,4 @@
 import React from 'react';
-import Target from '@/utils/types/target';
 import { Routes, Route, useLocation, useNavigate } from 'react-router';
 import {
   AlertColorTypes,
@@ -194,6 +193,9 @@ export default function PHT({
   // Puts the open proposal's ID in a proposal page's URL, so it can be shared or refreshed
   React.useEffect(() => {
     if (!prslId || !NAV.includes(location.pathname)) return;
+    // Wait until the app has caught up with the browser's address,
+    // or the ID would be added to the old page.
+    if (!window.location.pathname.endsWith(location.pathname)) return;
 
     const search = new URLSearchParams(location.search);
     if (search.has(PROPOSAL_ID_QUERY_PARAM)) return;
@@ -209,7 +211,7 @@ export default function PHT({
   // first added. autoLink depends on OSD/cycle-policy data that may not have resolved yet when
   // the proposal is fetched, so this does not latch until autoLink actually becomes true.
   React.useEffect(() => {
-    const target = formMethods.getValues('targets')?.[0] as Target | undefined;
+    const target = formMethods.getValues('targets')?.[0];
     if (
       !prslId ||
       autoRepairAttemptedForIdRef.current === prslId ||

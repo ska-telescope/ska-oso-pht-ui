@@ -51,6 +51,17 @@ describe('<TargetPage />>', () => {
     wrapper(<TargetPage />);
   });
 
+  test('shows how the targets are given, except for science verification', () => {
+    const { container, unmount } = wrapper(<TargetPage />);
+    expect(container.querySelector('#listOfTargets')).toBeInTheDocument();
+    unmount();
+
+    const sv = wrapper(<TargetPage />, {
+      proposalType: { type: PROPOSAL_TYPE.SCIENCE_VERIFICATION, subTypes: [] }
+    });
+    expect(sv.container.querySelector('#listOfTargets')).not.toBeInTheDocument();
+  });
+
   test('updates the statuses of the pages that depend on the target when there is none', () => {
     const updateAppContent1 = vi.fn();
     vi.spyOn(storageObject, 'useStore').mockReturnValue({

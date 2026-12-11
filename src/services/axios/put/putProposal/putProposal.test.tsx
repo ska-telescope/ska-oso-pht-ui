@@ -1,17 +1,13 @@
 import { describe, test, expect } from 'vitest';
 import { calibrationStrategyToPdm } from '@/models/proposals/calibrationStrategy';
-import { referenceCoordinateToPdm } from '@/models/proposals/targets';
+import { REFERENCE_COORDINATE_KIND, referenceCoordinateToPdm } from '@/models/proposals/targets';
 import type { Proposal as ProposalPDM } from '@/generated/models/proposal';
 import { getUserId } from '@utils/aaa/aaaUtils.tsx';
 import '@testing-library/jest-dom';
-import {
-  PROPOSAL_STATUS,
-  REFERENCE_COORDINATE_TYPE_GALACTIC,
-  REFERENCE_COORDINATE_TYPE_ICRS
-} from '@utils/constants.ts';
+import { PROPOSAL_STATUS } from '@utils/constants.ts';
 import { MockProposalBackend } from './mockProposalBackend.tsx';
 import PutProposal from './putProposal.tsx';
-import { CalibrationStrategy } from '@utils/types/calibrationStrategy.tsx';
+import type { CalibrationStrategyType } from '@/models/proposals/calibrationStrategy';
 import { AxiosError } from 'axios';
 
 const { mockUpdateProposal } = vi.hoisted(() => ({ mockUpdateProposal: vi.fn() }));
@@ -117,7 +113,7 @@ describe('PutProposal Service', () => {
 
 describe('calibrationStrategyToPdm', () => {
   test('should map calibration strategies with calibrators', () => {
-    const input: CalibrationStrategy[] = [
+    const input: CalibrationStrategyType = [
       {
         observatoryDefined: true,
         id: '1',
@@ -169,7 +165,7 @@ describe('calibrationStrategyToPdm', () => {
   });
 
   test('should return null calibrators when input strategy has none', () => {
-    const input: CalibrationStrategy[] = [
+    const input: CalibrationStrategyType = [
       {
         observatoryDefined: false,
         id: '2',
@@ -194,39 +190,25 @@ describe('calibrationStrategyToPdm', () => {
 });
 
 describe('referenceCoordinateToPdm', () => {
-  test('maps galactic coordinates, leaving the unused fields to the PDM', () => {
-    const galactic = {
-      kind: REFERENCE_COORDINATE_TYPE_GALACTIC.value,
-      l: 123.4,
-      b: 56.7,
-      pmL: 1.1,
-      pmB: 2.2,
-      epoch: 'J2000',
-      parallax: 0.5
-    };
-    const result = referenceCoordinateToPdm(galactic);
-    expect(result).toEqual({
-      kind: REFERENCE_COORDINATE_TYPE_GALACTIC.label,
-      l: 123.4,
-      b: 56.7
-    });
+  test('maps galactic coordinates', () => {
+    expect(
+      referenceCoordinateToPdm({ kind: REFERENCE_COORDINATE_KIND.GALACTIC, l: 123.4, b: 56.7 })
+    ).toEqual({ kind: 'galactic', l: 123.4, b: 56.7 });
   });
 
-  test('maps ICRS coordinates, leaving the unused fields to the PDM', () => {
-    const icrs = {
-      kind: REFERENCE_COORDINATE_TYPE_ICRS.value,
-      raStr: '12:34:56.7',
-      decStr: '-12:34:56.7',
-      pmRa: 0.1,
-      pmDec: 0.2,
-      epoch: 'J2000',
-      parallax: 0.3
-    };
-    const result = referenceCoordinateToPdm(icrs);
-    expect(result).toEqual({
-      kind: REFERENCE_COORDINATE_TYPE_ICRS.label,
-      ra_str: '12:34:56.7',
-      dec_str: '-12:34:56.7'
-    });
+  test('maps ICRS coordinates', () => {
+    expect(
+      referenceCoordinateToPdm({
+        kind: REFERENCE_COORDINATE_KIND.ICRS,
+        raStr: '12:34:56.7',
+        decStr: '-12:34:56.7'
+      })
+    ).toEqual({ kind: 'icrs', ra_str: '12:34:56.7', dec_str: '-12:34:56.7' });
+  });
+
+  test('maps a solar system object by its name', () => {
+    expect(
+      referenceCoordinateToPdm({ kind: REFERENCE_COORDINATE_KIND.SPECIAL, name: 'Mars' })
+    ).toEqual({ kind: 'special', name: 'Mars' });
   });
 });

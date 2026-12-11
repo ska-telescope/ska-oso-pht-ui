@@ -50,12 +50,11 @@
     "warning": "Please wait whilst the review is stored."
   },
   "addTarget": {
-    "error": "Failed to add target - check for duplicate",
-    "valueError": "Please provide a target name",
+    "duplicateName": "Target with this name already exists",
     "label": "Add Target",
     "toolTip": "Will add the target to the list associated with this proposal",
     "clearToolTip": "Clear all entered target form values",
-    "galacticDisabled": "Galactic targets are not yet supported, full integration imminient",
+    "galacticDisabled": "Galactic targets are not yet supported, full integration imminent",
     "success": "Target is successfully added",
     "warning": "Saving the target"
   },
@@ -1472,7 +1471,7 @@
   "uploadCsvBtn": {
     "label": "Upload CSV File",
     "uploadSuccessMsg": "All targets in file have been uploaded into the proposal",
-    "uploadErrorPartialMsg": "Partially uploaded - some rows contain empty values which will be omitted",
+    "uploadErrorPartialMsg": "Partially uploaded - these lines are not valid targets, or repeat a target's name, and were left out: {{lines}}",
     "uploadErrorEquatorialNotValidMsg": "ICRS schema not valid",
     "uploadErrorGalacticNotValidMsg": "Galactic schema not valid",
     "uploadErrorUnknownParserMsg": "Unknown error in file parser - "

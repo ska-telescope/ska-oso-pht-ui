@@ -1,8 +1,9 @@
+import React from 'react';
 import { render, screen, waitFor, act } from '@testing-library/react';
 import { beforeEach, describe, expect, test, it, vi } from 'vitest';
 import '@testing-library/jest-dom';
 import { StoreProvider } from '@utils/storage/store';
-import { MemoryRouter } from 'react-router';
+import { BrowserRouter, NavigateFunction, NavigateOptions, To, useNavigate } from 'react-router';
 import PHT from './PHT';
 import {
   NAV,
@@ -19,25 +20,12 @@ import { linkTarget } from '@/utils/autoLinking/AutoLinking';
 import * as proposalForm from '@/models/proposals/useProposalForm';
 import { ProposalType } from '@/models/proposals/proposal';
 
-const mockNavigate = vi.fn();
 const mockSetHelp = vi.fn();
-const mockPathname = { current: PATH[0] };
-const mockSearch = { current: '' };
-const mockLocationState: { current: unknown } = { current: null };
 const mockOpenProposal: { current: Partial<ProposalType> } = { current: { prslId: 'prp-123' } };
 const mockApplicationContent5 = { current: { message: '', level: '', delay: 0 } as any };
 
-vi.mock('react-router', () => ({
-  useNavigate: () => mockNavigate,
-  useLocation: () => ({
-    pathname: mockPathname.current,
-    search: mockSearch.current,
-    state: mockLocationState.current
-  }),
-  MemoryRouter: ({ children }: React.PropsWithChildren) => <>{children}</>,
-  Routes: () => null,
-  Route: () => null
-}));
+// Undo setupTests.ts router mocks for these tests
+vi.mock('react-router', async () => await vi.importActual('react-router'));
 
 vi.mock('@ska-telescope/ska-login-page', () => ({
   isLoggedIn: () => true
@@ -99,32 +87,6 @@ vi.mock('@ska-telescope/ska-gui-components', async (importOriginal) => {
   };
 });
 
-const wrapper = (component: React.ReactElement) => {
-  return render(
-    <MemoryRouter>
-      <StoreProvider>
-        <ThemeA11yProvider>
-          <SKAThemeProvider themeMode={THEME_LIGHT} accessibilityMode={0}>
-            {component}
-          </SKAThemeProvider>
-        </ThemeA11yProvider>
-      </StoreProvider>
-    </MemoryRouter>
-  );
-};
-
-const noop = () => {};
-const fullProps = {
-  themeMode: '',
-  setThemeMode: noop,
-  accessibilityMode: 0,
-  setAccessibilityMode: noop,
-  buttonVariant: '',
-  setButtonVariant: noop,
-  flatten: false,
-  setFlatten: noop
-};
-
 const { mockProposal } = vi.hoisted(() => ({
   mockProposal: {
     prslId: 'prp-123',
@@ -140,6 +102,8 @@ const { mockProposal } = vi.hoisted(() => ({
 const realUseProposalForm = proposalForm.useProposalForm;
 let formSpy: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
+  // Start tests on the landing page
+  window.history.replaceState(null, '', PATH[0]);
   formSpy = vi.spyOn(proposalForm, 'useProposalForm').mockImplementation((osd) =>
     realUseProposalForm(osd, {
       ...proposalForm.getProposalFormDefaults(),
@@ -172,31 +136,35 @@ const defaultProps = {
   setFlatten: () => {}
 };
 
-const renderPHT = () => {
-  const view = wrapper(<PHT {...defaultProps} />);
-  const rerenderPHT = () => {
-    view.rerender(
-      <MemoryRouter>
-        <StoreProvider>
-          <ThemeA11yProvider>
-            <SKAThemeProvider themeMode={THEME_LIGHT} accessibilityMode={0}>
-              <PHT {...defaultProps} />
-            </SKAThemeProvider>
-          </ThemeA11yProvider>
-        </StoreProvider>
-      </MemoryRouter>
-    );
-  };
+// Gives the tests the router's navigate, as a page inside the app would use
+let navigate: NavigateFunction;
+function NavigateCapture() {
+  const routerNavigate = useNavigate();
+  React.useEffect(() => {
+    navigate = routerNavigate;
+  }, [routerNavigate]);
+  return null;
+}
 
-  return { ...view, rerenderPHT };
-};
+const renderPHT = () =>
+  render(
+    <BrowserRouter>
+      <StoreProvider>
+        <ThemeA11yProvider>
+          <SKAThemeProvider themeMode={THEME_LIGHT} accessibilityMode={0}>
+            <PHT {...defaultProps} />
+            <NavigateCapture />
+          </SKAThemeProvider>
+        </ThemeA11yProvider>
+      </StoreProvider>
+    </BrowserRouter>
+  );
+
+const goTo = (to: To, options?: NavigateOptions) => act(async () => navigate(to, options));
 
 describe('<PHT />', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockPathname.current = PATH[0];
-    mockSearch.current = '';
-    mockLocationState.current = null;
     mockOpenProposal.current = { prslId: 'prp-123' };
     mockApplicationContent5.current = { message: '', level: '', delay: 0 };
   });
@@ -206,32 +174,35 @@ describe('<PHT />', () => {
   });
 
   test('adds the loaded proposal ID to editor URLs', async () => {
-    const { rerenderPHT } = renderPHT();
-    mockPathname.current = NAV[0];
-    rerenderPHT();
+    renderPHT();
+    await goTo(NAV[0]);
 
-    await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith(
-        {
-          pathname: NAV[0],
-          search: `?${PROPOSAL_ID_QUERY_PARAM}=prp-123`
-        },
-        { replace: true }
-      );
+    expect(window.location.pathname).toBe(NAV[0]);
+    expect(window.location.search).toBe(`?${PROPOSAL_ID_QUERY_PARAM}=prp-123`);
+  });
+
+  test('stays on the page navigated to when a new proposal opens at the same time', async () => {
+    mockOpenProposal.current = {};
+    renderPHT();
+    // Creating a proposal starts on the title page, with no proposal open yet
+    await act(async () => navigate(NAV[0]));
+
+    // As the Create button does: the new proposal opens in the form, then the team page opens
+    await act(async () => {
+      currentForm().reset({ ...proposalForm.getProposalFormDefaults(), prslId: 'prp-new' });
+      navigate(NAV[1]);
     });
+
+    expect(window.location.pathname).toBe(NAV[1]);
+    expect(window.location.search).toBe(`?${PROPOSAL_ID_QUERY_PARAM}=prp-new`);
   });
 
   test('keeps a different proposal ID requested in the URL', async () => {
-    const { rerenderPHT } = renderPHT();
-    mockPathname.current = NAV[0];
-    mockSearch.current = `?${PROPOSAL_ID_QUERY_PARAM}=prp-other`;
-    rerenderPHT();
+    renderPHT();
+    await goTo(`${NAV[0]}?${PROPOSAL_ID_QUERY_PARAM}=prp-other`);
 
-    await waitFor(() => expect(mockSetHelp).toHaveBeenCalled());
-    expect(mockNavigate).not.toHaveBeenCalledWith(
-      expect.objectContaining({ search: expect.any(String) }),
-      expect.anything()
-    );
+    expect(window.location.pathname).toBe(NAV[0]);
+    expect(window.location.search).toBe(`?${PROPOSAL_ID_QUERY_PARAM}=prp-other`);
   });
 
   test('renders the footer notification when a notification message is present', () => {
@@ -247,13 +218,9 @@ describe('<PHT />', () => {
   });
 
   test('auto-saves when navigating between proposal pages', async () => {
-    const { rerenderPHT } = renderPHT();
-
-    mockPathname.current = NAV[1];
-    rerenderPHT();
-
-    mockPathname.current = NAV[2];
-    rerenderPHT();
+    renderPHT();
+    await goTo(NAV[1]);
+    await goTo(NAV[2]);
 
     await waitFor(() => {
       expect(saveValuesToOda).toHaveBeenCalledWith(
@@ -279,13 +246,9 @@ describe('<PHT />', () => {
   });
 
   test('auto-saves when navigating from proposal page to home', async () => {
-    const { rerenderPHT } = renderPHT();
-
-    mockPathname.current = NAV[3];
-    rerenderPHT();
-
-    mockPathname.current = PATH[0];
-    rerenderPHT();
+    renderPHT();
+    await goTo(NAV[3]);
+    await goTo(PATH[0]);
 
     await waitFor(() => {
       expect(saveValuesToOda).toHaveBeenCalledWith(
@@ -312,39 +275,27 @@ describe('<PHT />', () => {
   });
 
   test('does not save a draft when going home straight after a submit', async () => {
-    const { rerenderPHT } = renderPHT();
-
-    mockPathname.current = NAV[3];
-    rerenderPHT();
-
-    mockPathname.current = PATH[0];
-    mockLocationState.current = { skipDraftSave: true };
-    rerenderPHT();
+    renderPHT();
+    await goTo(NAV[3]);
+    await goTo(PATH[0], { state: { skipDraftSave: true } });
 
     expect(saveValuesToOda).not.toHaveBeenCalled();
     expect(currentForm().getValues()).toEqual(proposalForm.getProposalFormDefaults());
   });
 
   test('closes the proposal without saving when leaving the editor for PMT', async () => {
-    const { rerenderPHT } = renderPHT();
-
-    mockPathname.current = NAV[3];
-    rerenderPHT();
-
-    mockPathname.current = PMT[0];
-    rerenderPHT();
+    renderPHT();
+    await goTo(NAV[3]);
+    await goTo(PMT[0]);
 
     expect(currentForm().getValues()).toEqual(proposalForm.getProposalFormDefaults());
     expect(saveValuesToOda).not.toHaveBeenCalled();
   });
 
-  test('keeps the proposal open when moving between editor pages', () => {
-    const { rerenderPHT } = renderPHT();
-
-    mockPathname.current = PATH[1];
-    rerenderPHT();
-    mockPathname.current = NAV[0];
-    rerenderPHT();
+  test('keeps the proposal open when moving between editor pages', async () => {
+    renderPHT();
+    await goTo(PATH[1]);
+    await goTo(NAV[0]);
 
     expect(currentForm().getValues('prslId')).toBe('prp-123');
   });
@@ -353,14 +304,13 @@ describe('<PHT />', () => {
     'saves the current RHF abstract on navigation without blur: %s',
     async (abstract) => {
       mockOpenProposal.current = { prslId: 'prp-123', abstract: 'Saved summary' };
-      mockPathname.current = NAV[2];
-      const { rerenderPHT } = renderPHT();
+      renderPHT();
+      await goTo(NAV[2]);
       act(() => {
         currentForm().setValue('abstract', abstract);
       });
 
-      mockPathname.current = NAV[1];
-      rerenderPHT();
+      await goTo(NAV[1]);
 
       await waitFor(() => {
         expect(saveValuesToOda).toHaveBeenCalledWith(
@@ -383,7 +333,7 @@ describe('<PHT /> auto-repair for a linked target with no observation', () => {
 
   it('re-links the target as soon as the proposal loads, regardless of the current page', async () => {
     await act(async () => {
-      wrapper(<PHT {...fullProps} />);
+      renderPHT();
     });
 
     await waitFor(() => {
@@ -409,7 +359,7 @@ describe('<PHT /> auto-repair for a linked target with no observation', () => {
     ];
 
     await act(async () => {
-      wrapper(<PHT {...fullProps} />);
+      renderPHT();
     });
 
     expect(linkTarget).not.toHaveBeenCalled();
