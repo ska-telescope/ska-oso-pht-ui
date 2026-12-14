@@ -59,11 +59,15 @@ export function fitsProposalForm(values: unknown): boolean {
   try {
     const result = getProposalSchema().safeParse(values);
     // Only check for form-shape related errors
-    return result.success || !result.error.issues.some((issue) => (
-      issue.code === 'invalid_union' ||
-      (issue.code === 'invalid_type' &&
-        (issue.path.length === 0 || valueAt(values, issue.path) !== null))
-    ));
+    return (
+      result.success ||
+      !result.error.issues.some(
+        (issue) =>
+          issue.code === 'invalid_union' ||
+          (issue.code === 'invalid_type' &&
+            (issue.path.length === 0 || valueAt(values, issue.path) !== null))
+      )
+    );
   } catch {
     return false;
   }
