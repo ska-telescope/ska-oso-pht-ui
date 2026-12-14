@@ -6,10 +6,10 @@ import { BorderedSection } from '@ska-telescope/ska-gui-components';
 import { ButtonLogin } from '@ska-telescope/ska-login-page';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { storageObject } from '@/utils/storage/store';
-import { loadProposalDraft } from '@/utils/storage/storage';
+import { clearProposalDraft, loadProposalDraft } from '@/utils/storage/storage';
 import { useProposalOda } from './useProposalOda';
 import { getProposalFormDefaults } from './useProposalForm';
-import { ProposalType } from './proposal';
+import { fitsProposalForm, ProposalType } from './proposal';
 import { isNewProposal } from './newProposalRegistry';
 import { GetProposal } from '@/services/axios/get/getProposal/getProposal';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
@@ -17,6 +17,7 @@ import { useValidateProposal } from '@/utils/validation/validation';
 import { useOSDAPI } from '@/services/axios/use/useOSDAPI/useOSDAPI';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import { buildLoginRequest } from '@/utils/authConfig';
+import { useNotify } from '@/utils/notify/useNotify';
 
 type MessageBoxProps = React.PropsWithChildren<{
   title: string;
@@ -58,6 +59,7 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
   const accountId = accounts[0]?.localAccountId ?? '';
   const { updateAppContent1 } = storageObject.useStore();
   const validateProposal = useValidateProposal();
+  const { notifyWarning } = useNotify();
   const form = useFormContext<ProposalType>();
   const currentProposalId = useWatch({ control: form.control, name: 'prslId' });
   const { loadFromOda } = useProposalOda();
@@ -69,6 +71,8 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
     currentProposalId,
     form,
     loadFromOda,
+    notifyWarning,
+    t,
     updateAppContent1,
     validateProposal
   });
@@ -83,6 +87,8 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
       currentProposalId,
       form,
       loadFromOda,
+      notifyWarning,
+      t,
       updateAppContent1,
       validateProposal
     };
@@ -145,10 +151,18 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
       // Apply any edits stored locally that were not saved (e.g. lost to a refresh) over the
       // server copy, keeping the server copy as the form's defaults so the edits count as dirty.
       // TODO: with concurrent editors a stale draft overwrites newer server changes; compare the
-      // draft's savedAt with the proposal's last-modified time before restoring.
+      //  draft's savedAt with the proposal's last-modified time before restoring.
       const draft = loadProposalDraft(proposalId);
-      const values = draft ? { ...loadedValues, ...draft.values } : loadedValues;
-      if (draft) latestRef.current.form.reset(values, { keepDefaultValues: true });
+      const draftValues = draft && { ...loadedValues, ...draft.values };
+      // A draft kept by an older version of the tool may no longer fit the form, so the edits in it
+      // are dropped and the server copy is used
+      const draftFits = !!draftValues && fitsProposalForm(draftValues);
+      if (draft && !draftFits) {
+        clearProposalDraft(proposalId);
+        latestRef.current.notifyWarning(latestRef.current.t('proposalUrl.draftIncompatible'));
+      }
+      const values = draftFits ? draftValues : loadedValues;
+      if (draftFits) latestRef.current.form.reset(values, { keepDefaultValues: true });
 
       // The statuses of the proposal's pages, which the page indicators show
       latestRef.current.updateAppContent1(latestRef.current.validateProposal(values));

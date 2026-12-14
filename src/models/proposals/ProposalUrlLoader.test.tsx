@@ -6,7 +6,8 @@ import ProposalUrlLoader from './ProposalUrlLoader';
 import TestProposalFormProvider from './testing/TestProposalFormProvider';
 import { getProposalFormDefaults } from './useProposalForm';
 import { ProposalType } from './proposal';
-import { saveProposalDraft } from '@/utils/storage/storage';
+import { newTarget, REFERENCE_COORDINATE_KIND } from './targets';
+import { saveProposalDraft, STORAGE_KEYS } from '@/utils/storage/storage';
 
 const mocks = vi.hoisted(() => ({
   getProposal: vi.fn(),
@@ -17,7 +18,8 @@ const mocks = vi.hoisted(() => ({
   osd: { policies: [] as { cycleInformation: { cycleId: string } }[], selected: 'cycle-1' },
   osdLoading: false,
   osdError: '',
-  setCycle: vi.fn()
+  setCycle: vi.fn(),
+  notifyWarning: vi.fn()
 }));
 
 vi.mock('@/services/axios/use/useOSDAPI/useOSDAPI', () => ({
@@ -54,6 +56,10 @@ vi.mock('@ska-telescope/ska-login-page', () => ({
 
 vi.mock('@azure/msal-react', () => ({
   useMsal: () => ({ accounts: mocks.accounts })
+}));
+
+vi.mock('@/utils/notify/useNotify', () => ({
+  useNotify: () => ({ notifyWarning: mocks.notifyWarning })
 }));
 
 vi.mock('@/utils/storage/store', () => ({
@@ -122,6 +128,47 @@ describe('ProposalUrlLoader', () => {
     expect(mocks.validate).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Unsaved title' })
     );
+    expect(mocks.notifyWarning).not.toHaveBeenCalled();
+  });
+
+  test('ignores a stored draft whose targets are in an older format', async () => {
+    const loaded = {
+      ...getProposalFormDefaults(),
+      prslId: 'proposal-1',
+      targets: [{ ...newTarget('target-1', REFERENCE_COORDINATE_KIND.ICRS), name: 'HL Tau' }]
+    };
+    mocks.loadFromOda.mockResolvedValue({ data: loaded });
+    window.localStorage.setItem(
+      STORAGE_KEYS.proposalDraft('proposal-1'),
+      JSON.stringify({
+        savedAt: '2026-11-20T08:31:40.643Z',
+        values: {
+          ...loaded,
+          targets: [
+            {
+              id: 'target-1',
+              name: 'HL Tau',
+              kind: 0,
+              raStr: '04:31:38.4',
+              decStr: '+18:13:57.0',
+              velocityDefinition: 'RADIO',
+              referenceFrame: 'LSRK',
+              velType: 0,
+              vel: '0',
+              velUnit: 0
+            }
+          ]
+        }
+      })
+    );
+    renderLoader('proposal-1');
+    await waitFor(() =>
+      expect(mocks.validate).toHaveBeenCalledWith(
+        expect.objectContaining({ targets: loaded.targets })
+      )
+    );
+    expect(mocks.notifyWarning).toHaveBeenCalledWith('proposalUrl.draftIncompatible');
+    expect(window.localStorage.getItem(STORAGE_KEYS.proposalDraft('proposal-1'))).toBeNull();
   });
 
   test('does not render a proposal rejected by the backend', async () => {
@@ -130,9 +177,10 @@ describe('ProposalUrlLoader', () => {
     renderLoader('proposal-1', { prslId: 'previous-proposal' });
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Forbidden');
-    expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
+    expect(screen.queryByText('Editor')).not.toBeInTheDocument();
     expect(mocks.loadFromOda).toHaveBeenCalledWith('proposal-1', expect.any(Function));
-    expect(screen.getByTestId('current-proposal-id')).toBeEmptyDOMElement();
+    expect(screen.queryByText('previous-proposal')).not.toBeInTheDocument();
+    expect(screen.queryByText('proposal-1')).not.toBeInTheDocument();
   });
 
   test('does not load or render a proposal without a signed-in account', async () => {

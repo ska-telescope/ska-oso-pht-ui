@@ -53,6 +53,29 @@ export function getProposalSchema(osd: ObservationOsd = {}) {
 export type ProposalType = z.input<ReturnType<typeof getProposalSchema>>;
 
 /**
+ * Check that Proposal saved in the local storage still matches the current form shape
+ */
+export function fitsProposalForm(values: unknown): boolean {
+  try {
+    const result = getProposalSchema().safeParse(values);
+    // Only check for form-shape related errors
+    return result.success || !result.error.issues.some((issue) => (
+      issue.code === 'invalid_union' ||
+      (issue.code === 'invalid_type' &&
+        (issue.path.length === 0 || valueAt(values, issue.path) !== null))
+    ));
+  } catch {
+    return false;
+  }
+}
+
+const valueAt = (values: unknown, path: PropertyKey[]): unknown =>
+  path.reduce<unknown>(
+    (value, key) => (value as Record<PropertyKey, unknown> | undefined)?.[key],
+    values
+  );
+
+/**
  * The form's resolver. The form is typed as the schema's input, and its handleSubmit output is not
  * used, so the resolver is cast to the input once here.
  */
