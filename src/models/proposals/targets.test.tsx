@@ -215,17 +215,23 @@ describe('targets PDM mapping', () => {
     expect(target.referenceFrame).toBe('LSRK');
   });
 
-  test("loads a target's field pattern type, or the PDM default when it has none", () => {
-    const [withPattern, withoutPattern] = targetsFromPdm(MockSlicesPdm.observation_info.targets);
-    expect(withPattern.fieldPatternType).toBe('SinglePointParameters');
-    expect(withoutPattern.fieldPatternType).toBe('SinglePointParameters');
-    const [mosaic] = targetsFromPdm([
+  test('loads a single point target, or one with no field pattern, as a pointed mosaic', () => {
+    const [singlePoint, withoutPattern] = targetsFromPdm(MockSlicesPdm.observation_info.targets);
+    expect(MockSlicesPdm.observation_info.targets![0].pointing_pattern?.active).toBe(
+      'SinglePointParameters'
+    );
+    expect(singlePoint.fieldPatternType).toBe('PointedMosaicParameters');
+    expect(withoutPattern.fieldPatternType).toBe('PointedMosaicParameters');
+  });
+
+  test("keeps any other target's field pattern type", () => {
+    const [fivePoint] = targetsFromPdm([
       {
         ...MockSlicesPdm.observation_info.targets![0],
         pointing_pattern: { active: 'FivePointParameters' }
       }
     ]);
-    expect(mosaic.fieldPatternType).toBe('FivePointParameters');
+    expect(fivePoint.fieldPatternType).toBe('FivePointParameters');
   });
 
   test('gives a new target a pointed mosaic', () => {

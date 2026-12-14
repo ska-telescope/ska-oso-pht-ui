@@ -291,6 +291,12 @@ const radialMotionFromPdm = (
         }
       };
 
+// SinglePointParameters is deprecated - convert automatically to PointerMosaicParameters
+const fieldPatternTypeFromPdm = (active?: PointingKind): PointingKind =>
+  !active || active === PointingKind.SinglePointParameters
+    ? PointingKind.PointedMosaicParameters
+    : active;
+
 const targetFromPdm = (e: TargetTransport): TargetInput => ({
   id: e.target_id as string,
   name: e.name as string,
@@ -300,8 +306,7 @@ const targetFromPdm = (e: TargetTransport): TargetInput => ({
   velocityDefinition: e.radial_velocity?.definition ?? RadialVelocityDefinition.Radio,
   // Optional in the PDM, so a target without one gets the PDM default
   referenceFrame: e.radial_velocity?.reference_frame ?? RadialVelocityReferenceFrame.Lsrk,
-  // Optional in the PDM, so a target without one gets the PDM default
-  fieldPatternType: e.pointing_pattern?.active ?? PointingKind.SinglePointParameters
+  fieldPatternType: fieldPatternTypeFromPdm(e.pointing_pattern?.active)
 });
 
 export const targetsFromPdm = (inRec: TargetTransport[] = []): TargetInput[] =>
