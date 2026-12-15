@@ -48,7 +48,7 @@ describe('SV Target page', () => {
     targetRow(target.name).findByRole('button', { name: 'Edit the target' }).click();
     cy.findByRole('dialog').within(() => {
       enter(cy.findByRole('textbox', { name: 'Name' }), 'Edited target');
-      enter(cy.findByRole('textbox', { name: 'Redshift' }), '1.5');
+      enter(cy.findByRole('spinbutton', { name: 'Redshift' }), '1.5');
       cy.findByRole('button', { name: 'Confirm' }).click();
     });
 

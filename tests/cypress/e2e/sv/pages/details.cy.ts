@@ -38,6 +38,9 @@ describe('SV Details page', () => {
 
     it(`changing the observing mode from ${observingMode} to ${to} resets the observation and data product to the defaults of ${to}`, () => {
       createProposal(standardUser, SV_CYCLE, proposal);
+      cy.get<string>('@proposalId').then((proposalId) => {
+        cy.location('search').should('include', `proposalId=${encodeURIComponent(proposalId)}`);
+      });
       // New proposals are continuum
       if (observingMode !== 'Continuum') {
         selectObservingMode(observingMode);

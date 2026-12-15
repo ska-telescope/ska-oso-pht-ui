@@ -3,6 +3,7 @@ import TestProposalFormProvider from '@/models/proposals/testing/TestProposalFor
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useFormContext, UseFormReturn } from 'react-hook-form';
 import { ProposalType } from '@/models/proposals/proposal';
+import { newTarget, REFERENCE_COORDINATE_KIND } from '@/models/proposals/targets';
 import '@testing-library/jest-dom';
 import { storageObject, StoreProvider } from '@utils/storage/store';
 import ObservationPage from './ObservationPage';
@@ -150,7 +151,7 @@ describe('<ObservationPage />', () => {
       calibrators: null,
       notes: null
     });
-    const target = { id: 't1', name: 'M2', kind: 0, velocityDefinition: 'RADIO' } as const;
+    const target = { ...newTarget('t1', REFERENCE_COORDINATE_KIND.ICRS), name: 'M2' };
     renderWithProposal({
       proposalType: { type: PROPOSAL_TYPE.STANDARD, subTypes: [] },
       observations: [

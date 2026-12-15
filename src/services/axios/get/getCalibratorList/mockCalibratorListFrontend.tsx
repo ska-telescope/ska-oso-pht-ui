@@ -1,6 +1,6 @@
-import { Calibrator } from '@/utils/types/calibrationStrategy';
+import type { CalibratorInput } from '@/models/proposals/calibrationStrategy';
 
-export const MockCalibratorFrontendList: Calibrator[] = [
+export const MockCalibratorFrontendList: CalibratorInput[] = [
   {
     calibrationIntent: 'flux',
     durationSeconds: 600,

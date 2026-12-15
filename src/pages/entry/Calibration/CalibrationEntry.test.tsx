@@ -8,6 +8,7 @@ import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CalibrationEntry from './CalibrationEntry';
 import { MemoryRouter } from 'react-router';
 import { newSvObservation, OBSERVING_MODE } from '@/models/proposals/observations';
+import { newTarget, REFERENCE_COORDINATE_KIND } from '@/models/proposals/targets';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
 
 // ----------------------
@@ -56,7 +57,7 @@ const keepForm = (form: UseFormReturn<ProposalType>) => {
 };
 
 const proposal = {
-  targets: [{ id: 'T1', name: 'Target A' }],
+  targets: [{ ...newTarget('T1', REFERENCE_COORDINATE_KIND.ICRS), name: 'Target A' }],
   targetObservation: [{ targetId: 'T1', observationId: 'obs-1' }],
   calibrationStrategy: [
     {

@@ -22,7 +22,7 @@ import {
   ObservationInput,
   OBSERVING_MODE
 } from '@/models/proposals/observations';
-import { Calibrator } from '../types/calibrationStrategy';
+import type { CalibratorInput } from '@/models/proposals/calibrationStrategy';
 import { PstMode } from '@/generated/models';
 import {
   linkTarget,
@@ -35,7 +35,7 @@ import { mockTarget } from './mockTarget';
 
 // The calibrator lookup goes to the backend. The tests hold it open where it matters.
 const mockLookupCalibrators = vi.hoisted(() =>
-  vi.fn(async (): Promise<Calibrator[] | null> => null)
+  vi.fn(async (): Promise<CalibratorInput[] | null> => null)
 );
 vi.mock('@/models/proposals/calibrationOperations', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/models/proposals/calibrationOperations')>()),
@@ -229,7 +229,7 @@ describe('setObservingMode()', () => {
   });
 
   describe('while the calibrator lookup runs', () => {
-    const calibrators = [{ id: 'cal-1' }] as unknown as Calibrator[];
+    const calibrators = [{ id: 'cal-1' }] as unknown as CalibratorInput[];
     let finishLookup: () => void;
 
     beforeEach(() => {
