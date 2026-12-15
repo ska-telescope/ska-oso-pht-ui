@@ -92,11 +92,7 @@ export default function SensCalcModalMultiple({
         const sensitivity = e.row.sensitivity;
         const values = sensitivity.state === SENSITIVITY_STATE.DONE ? sensitivity[part] : undefined;
         const shown = values?.[key];
-        return (
-          <div data-testid={`field-${part}${label}`}>
-            {values ? (shown ? presentation(shown) : notAvailable) : ''}
-          </div>
-        );
+        return <div>{values ? (shown ? presentation(shown) : notAvailable) : ''}</div>;
       }
     }));
 
@@ -107,7 +103,7 @@ export default function SensCalcModalMultiple({
     AutoResizeColumnHeadersHeight: true,
     renderHeader: () => headerDisplay('integrationTime'),
     renderCell: (e: { row: SensCalcRow }) => (
-      <div data-testid="field-integrationTime">
+      <div>
         {e.row.sensitivity.state === SENSITIVITY_STATE.DONE &&
           presentation({
             value: observation.integrationTime.value ?? '',

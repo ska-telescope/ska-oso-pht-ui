@@ -67,17 +67,17 @@ vi.mock('@ska-telescope/ska-gui-components', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   return {
     ...actual,
-    AppWrapper: () => <div data-testid="app-wrapper" />
+    AppWrapper: () => <div>App wrapper</div>
   };
 });
 
 vi.mock('../LandingPage/LandingPage', () => ({
-  default: () => <div data-testid="landing-page-stub" />
+  default: () => <div>Landing page</div>
 }));
 
 const LocationProbe = () => {
   const { pathname, search } = useLocation();
-  return <div data-testid="location">{`${pathname}${search}`}</div>;
+  return <input aria-label="Current location" readOnly value={`${pathname}${search}`} />;
 };
 
 const renderAt = (entry: string) =>
@@ -108,8 +108,8 @@ describe('<PHT /> startup URL', () => {
     const url = `${path}?${PROPOSAL_ID_QUERY_PARAM}=prp-123`;
     renderAt(url);
 
-    expect(await screen.findByTestId('app-wrapper')).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(url);
+    expect(await screen.findByText('App wrapper')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Current location' })).toHaveValue(url);
   });
 
   test.each([
@@ -119,8 +119,8 @@ describe('<PHT /> startup URL', () => {
   ])('returns a shared entry URL at %s to %s', async (entryPath, parentPath) => {
     renderAt(`${entryPath}?${PROPOSAL_ID_QUERY_PARAM}=prp-123`);
 
-    expect(await screen.findByTestId('app-wrapper')).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(
+    expect(await screen.findByText('App wrapper')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Current location' })).toHaveValue(
       `${parentPath}?${PROPOSAL_ID_QUERY_PARAM}=prp-123`
     );
   });
@@ -128,7 +128,7 @@ describe('<PHT /> startup URL', () => {
   test('still starts other pages from home', async () => {
     renderAt(NAV[2]);
 
-    expect(await screen.findByTestId('app-wrapper')).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+    expect(await screen.findByText('App wrapper')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Current location' })).toHaveValue('/');
   });
 });
