@@ -9,6 +9,9 @@ export default defineConfig({
     environment: 'happy-dom',
     include: ['**/*.test.tsx'],
     setupFiles: ['src/setupTests.ts'],
+    // The page tests that type into a whole form take about 2s with coverage on, and CI runners
+    // can be several times slower, so the 5s default fails them at random
+    testTimeout: 15000,
 
     includeTaskLocation: true,
     reporters: ['junit', 'default'],
