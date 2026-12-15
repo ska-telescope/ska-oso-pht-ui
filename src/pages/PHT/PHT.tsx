@@ -62,8 +62,7 @@ import {
   onCalibratorLookupFailed
 } from '@/models/proposals/calibratorLookupFailures';
 import { linkTarget } from '@/utils/autoLinking/AutoLinking';
-import useAxiosAuthClient from '@/services/axios/axiosAuthClient/axiosAuthClient';
-import useAxiosInterceptor from '@/services/axios/useAxiosInterceptor/useAxiosInterceptor';
+import useAxiosInterceptor from '@/services/api/useAxiosInterceptor';
 import { Experimental_CssVarsProvider as CssVarsProvider } from '@mui/material/styles';
 import { useTheme } from '@mui/material/styles';
 import { getProposalFormDefaults, useProposalForm } from '@/models/proposals/useProposalForm';
@@ -141,7 +140,6 @@ export default function PHT({
   } = useOSDAccessors();
   const navigate = useNavigate();
   const location = useLocation();
-  const { axiosClient: authClient } = useAxiosAuthClient();
   useAxiosInterceptor();
   const { setHelp } = useHelp();
   const { notifyError } = useNotify();
@@ -242,12 +240,7 @@ export default function PHT({
       return;
     }
     autoRepairAttemptedForIdRef.current = prslId;
-    void linkTarget(
-      target,
-      formMethods,
-      authClient,
-      osdLOW?.basicCapabilities?.minElevationDeg ?? null
-    );
+    void linkTarget(target, formMethods, osdLOW?.basicCapabilities?.minElevationDeg ?? null);
   }, [prslId, autoLink]);
 
   React.useEffect(() => {

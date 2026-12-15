@@ -10,7 +10,6 @@ import {
   calibrationNotesFor,
   withCalibrationFor
 } from '@/models/proposals/calibrationOperations';
-import useAxiosAuthClient from '@services/axios/axiosAuthClient/axiosAuthClient.ts';
 import {
   AlertColorTypes,
   BorderedSection,
@@ -54,7 +53,6 @@ export default function LinkingPage() {
 
   const { t } = useScopedTranslation();
 
-  const { axiosClient: authAxiosClient } = useAxiosAuthClient();
   const { osdLOW, osdMID } = useOSDAccessors();
   const { application, updateAppContent1 } = storageObject.useStore();
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
@@ -165,7 +163,7 @@ export default function LinkingPage() {
 
     const observation = form.getValues('observations').find((o) => o.id === observationId);
     if (!observation) return;
-    const calibration = await buildCalibrationStrategy(authAxiosClient, {
+    const calibration = await buildCalibrationStrategy({
       observation,
       target: remainingTarget,
       notes: calibrationNotesFor(getCalibration(), observationId)
@@ -213,7 +211,7 @@ export default function LinkingPage() {
     // The link is recorded before the calibrators are looked up, so a change made meanwhile (an
     // unlink, say) sees it, and any lookup that change starts is for a target still linked
     form.setValue('targetObservation', [...getLinks(), targetObs]);
-    const calibration = await buildCalibrationStrategy(authAxiosClient, { observation, target });
+    const calibration = await buildCalibrationStrategy({ observation, target });
     // As on unlinking, only while this is the latest lookup for the observation and the target is
     // still linked: otherwise a newer lookup sets the calibration, or there is none to set. Other
     // observations keep their calibration.

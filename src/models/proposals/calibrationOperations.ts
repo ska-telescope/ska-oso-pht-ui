@@ -1,7 +1,8 @@
-import GetCalibratorList, {
-  CALIBRATOR_LOOKUP_NOT_POSSIBLE
-} from '@services/axios/get/getCalibratorList/getCalibratorList';
-import { AxiosAuthClient } from '@services/axios/axiosAuthClient/axiosAuthClient';
+import {
+  CALIBRATOR_LOOKUP_NOT_POSSIBLE,
+  findCalibrators
+} from '@/services/api/proposalPreparation/calibrators';
+import type { ApiResult } from '@/services/api/apiResult';
 import { generateCalibrationId } from '@/utils/helpers';
 import type { CalibrationStrategyInput, CalibratorInput } from './calibrationStrategy';
 import type { ObservationInput } from './observations';
@@ -21,8 +22,8 @@ const LOOKUP_NOT_POSSIBLE: string[] = Object.values(CALIBRATOR_LOOKUP_NOT_POSSIB
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const hasFailed = (response: CalibratorInput[] | string) =>
-  typeof response === 'string' && !LOOKUP_NOT_POSSIBLE.includes(response);
+const hasFailed = ({ error }: ApiResult<CalibratorInput[]>) =>
+  error !== undefined && !LOOKUP_NOT_POSSIBLE.includes(error);
 
 // The latest lookup started for each observation. Lookups can finish out of order, so one that a
 // newer lookup for its observation has replaced is neither used nor reported: the newer one,
@@ -38,7 +39,6 @@ let lookupCount = 0;
  * then leave the calibration to it.
  */
 export const lookupCalibrators = async (
-  authAxiosClient: AxiosAuthClient,
   observation: ObservationInput,
   target: TargetInput
 ): Promise<CalibratorInput[] | null | undefined> => {
@@ -50,11 +50,11 @@ export const lookupCalibrators = async (
   if (target.referenceCoordinate.kind === REFERENCE_COORDINATE_KIND.SPECIAL) {
     return null;
   }
-  let response = await GetCalibratorList(authAxiosClient, observation, target);
+  let response = await findCalibrators(observation, target);
   if (hasFailed(response) && isLatest()) {
     await wait(CALIBRATOR_RETRY_DELAY_MS);
     if (isLatest()) {
-      response = await GetCalibratorList(authAxiosClient, observation, target);
+      response = await findCalibrators(observation, target);
     }
   }
   if (!isLatest()) {
@@ -63,26 +63,23 @@ export const lookupCalibrators = async (
   if (hasFailed(response)) {
     reportCalibratorLookupFailure({ observationId: observation.id, targetId: target.id });
   }
-  return typeof response === 'string' ? null : response;
+  return response.data ?? null;
 };
 
 /**
  * A new observatory-defined calibration strategy for an observation of a target, with its
  * calibrators looked up. None when a newer lookup for the observation has started meanwhile.
  */
-export const buildCalibrationStrategy = async (
-  authAxiosClient: AxiosAuthClient,
-  {
-    observation,
-    target,
-    notes = null
-  }: {
-    observation: ObservationInput;
-    target: TargetInput;
-    notes?: string | null;
-  }
-): Promise<CalibrationStrategyInput | null> => {
-  const calibrators = await lookupCalibrators(authAxiosClient, observation, target);
+export const buildCalibrationStrategy = async ({
+  observation,
+  target,
+  notes = null
+}: {
+  observation: ObservationInput;
+  target: TargetInput;
+  notes?: string | null;
+}): Promise<CalibrationStrategyInput | null> => {
+  const calibrators = await lookupCalibrators(observation, target);
   return calibrators === undefined
     ? null
     : {

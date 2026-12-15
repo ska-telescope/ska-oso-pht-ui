@@ -10,16 +10,16 @@ import { newTarget, REFERENCE_COORDINATE_KIND } from '@/models/proposals/targets
 import TestProposalFormProvider from '@/models/proposals/testing/TestProposalFormProvider';
 import completeMockStore from '@/utils/MockStore';
 import { PROPOSAL_TYPE, SENSITIVITY_STATE, STATUS_ERROR } from '@/utils/constants';
-import GetCalibratorList from '@services/axios/get/getCalibratorList/getCalibratorList';
+import { findCalibrators } from '@/services/api/proposalPreparation/calibrators';
 import SensCalcModalMultiple from '@/components/alerts/sensCalcModal/multiple/SensCalcModalMultiple';
 import { getProposalFormDefaults } from '@/models/proposals/useProposalForm';
 import { newSvObservation, OBSERVING_MODE } from '@/models/proposals/observations';
 import { DATA_PRODUCT_KIND, newDataProduct } from '@/models/proposals/dataProducts';
 
 vi.mock('@ska-telescope/ska-login-page', () => ({ isLoggedIn: () => true }));
-vi.mock('@services/axios/get/getCalibratorList/getCalibratorList', async (importOriginal) => ({
+vi.mock('@/services/api/proposalPreparation/calibrators', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  default: vi.fn(async () => [])
+  findCalibrators: vi.fn(async () => ({ data: [] }))
 }));
 // The results dialog, to see what the page passes it
 vi.mock('@/components/alerts/sensCalcModal/multiple/SensCalcModalMultiple', () => ({
@@ -196,8 +196,8 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
       );
     });
     const calibratorsForM3 = [{ name: 'calibrator for M3' }];
-    vi.mocked(GetCalibratorList).mockClear();
-    vi.mocked(GetCalibratorList).mockResolvedValueOnce(calibratorsForM3 as never);
+    vi.mocked(findCalibrators).mockClear();
+    vi.mocked(findCalibrators).mockResolvedValueOnce({ data: calibratorsForM3 as never });
 
     // Unlinking M2 (the first target) leaves M3 linked, so the calibrators are chosen for M3
     const [m2TickBox] = await screen.findAllByTestId('linkedTickBox');
@@ -212,8 +212,7 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
       ]);
     });
     expect(formProbe.getValues('targetObservation')).toEqual([secondLink]);
-    expect(GetCalibratorList).toHaveBeenCalledWith(
-      expect.anything(),
+    expect(findCalibrators).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'obs-1' }),
       expect.objectContaining({ id: 't2' })
     );
@@ -236,10 +235,8 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
         secondLink
       ]);
     });
-    let resolveCalibrators: (
-      value: Awaited<ReturnType<typeof GetCalibratorList>>
-    ) => void = () => {};
-    vi.mocked(GetCalibratorList).mockImplementationOnce(
+    let resolveCalibrators: (value: Awaited<ReturnType<typeof findCalibrators>>) => void = () => {};
+    vi.mocked(findCalibrators).mockImplementationOnce(
       () => new Promise((resolve) => (resolveCalibrators = resolve))
     );
     // Unlinking M2 looks the calibrators up again for M3
@@ -259,7 +256,7 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
       formProbe.setValue('targetObservation', [{ ...secondLink, targetId: 't3' }]);
       formProbe.setValue('calibrationStrategy', [calibrationForM4]);
     });
-    await act(async () => resolveCalibrators([{ name: 'calibrator for M3' }] as never));
+    await act(async () => resolveCalibrators({ data: [{ name: 'calibrator for M3' }] } as never));
 
     expect(formProbe.getValues('calibrationStrategy')).toEqual([calibrationForM4]);
   });
@@ -281,11 +278,11 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
         { observationId: 'obs-1', targetId: 't3', dataProductsSDPId: 'sdp-1' }
       ]);
     });
-    type CalibratorListType = Awaited<ReturnType<typeof GetCalibratorList>>;
+    type CalibratorListType = Awaited<ReturnType<typeof findCalibrators>>;
     const resolvers: ((value: CalibratorListType) => void)[] = [];
     const pendingLookup = () =>
       new Promise<CalibratorListType>((resolve) => resolvers.push(resolve));
-    vi.mocked(GetCalibratorList)
+    vi.mocked(findCalibrators)
       .mockImplementationOnce(pendingLookup)
       .mockImplementationOnce(pendingLookup);
 
@@ -298,13 +295,13 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
     await waitFor(() => expect(resolvers).toHaveLength(2));
 
     const newer = [{ name: 'newer calibrator for M3' }];
-    await act(async () => resolvers[1](newer as never));
+    await act(async () => resolvers[1]({ data: newer } as never));
     await waitFor(() =>
       expect(formProbe.getValues('calibrationStrategy')).toEqual([
         expect.objectContaining({ calibrators: newer })
       ])
     );
-    await act(async () => resolvers[0]([{ name: 'older calibrator for M3' }] as never));
+    await act(async () => resolvers[0]({ data: [{ name: 'older calibrator for M3' }] } as never));
 
     expect(formProbe.getValues('calibrationStrategy')).toEqual([
       expect.objectContaining({ calibrators: newer })
@@ -317,11 +314,11 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
     act(() =>
       formProbe.setValue('targets', [firstTarget, { ...firstTarget, id: 't2', name: 'M3' }])
     );
-    type CalibratorListType = Awaited<ReturnType<typeof GetCalibratorList>>;
+    type CalibratorListType = Awaited<ReturnType<typeof findCalibrators>>;
     const resolvers: ((value: CalibratorListType) => void)[] = [];
     const pendingLookup = () =>
       new Promise<CalibratorListType>((resolve) => resolvers.push(resolve));
-    vi.mocked(GetCalibratorList)
+    vi.mocked(findCalibrators)
       .mockImplementationOnce(pendingLookup)
       .mockImplementationOnce(pendingLookup);
     const tickBox = async (index: number) =>
@@ -336,8 +333,8 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
     await waitFor(() => expect(resolvers).toHaveLength(2));
 
     const forM3 = [{ name: 'calibrator for M3' }];
-    await act(async () => resolvers[1](forM3 as never));
-    await act(async () => resolvers[0]([{ name: 'calibrator for M2' }] as never));
+    await act(async () => resolvers[1]({ data: forM3 } as never));
+    await act(async () => resolvers[0]({ data: [{ name: 'calibrator for M2' }] } as never));
 
     await waitFor(() =>
       expect(formProbe.getValues('targetObservation')).toEqual(
@@ -377,12 +374,12 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
         }
       ]);
     });
-    type CalibratorListType = Awaited<ReturnType<typeof GetCalibratorList>>;
+    type CalibratorListType = Awaited<ReturnType<typeof findCalibrators>>;
     const resolvers: ((value: CalibratorListType) => void)[] = [];
     const pendingLookup = () =>
       new Promise<CalibratorListType>((resolve) => resolvers.push(resolve));
     // Linking M2, and each unlink while another target is still linked, looks the calibrators up
-    vi.mocked(GetCalibratorList)
+    vi.mocked(findCalibrators)
       .mockImplementationOnce(pendingLookup)
       .mockImplementationOnce(pendingLookup)
       .mockImplementationOnce(pendingLookup);
@@ -399,7 +396,9 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
     fireEvent.click(await tickBox(1));
     await waitFor(() => expect(formProbe.getValues('targetObservation')).toHaveLength(1));
     await act(async () =>
-      resolvers.forEach((resolve, index) => resolve([{ name: `calibrator ${index}` }] as never))
+      resolvers.forEach((resolve, index) =>
+        resolve({ data: [{ name: `calibrator ${index}` }] } as never)
+      )
     );
 
     expect(formProbe.getValues('targetObservation')).toEqual([
@@ -415,10 +414,8 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
 
   test('adds no calibration for a target unlinked before its calibrators are found', async () => {
     renderLinking();
-    let resolveCalibrators: (
-      value: Awaited<ReturnType<typeof GetCalibratorList>>
-    ) => void = () => {};
-    vi.mocked(GetCalibratorList).mockImplementationOnce(
+    let resolveCalibrators: (value: Awaited<ReturnType<typeof findCalibrators>>) => void = () => {};
+    vi.mocked(findCalibrators).mockImplementationOnce(
       () => new Promise((resolve) => (resolveCalibrators = resolve))
     );
 
@@ -426,7 +423,7 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
     await waitFor(() => expect(formProbe.getValues('targetObservation')).toHaveLength(1));
     fireEvent.click(within(await screen.findByTestId('linkedTickBox')).getByRole('checkbox'));
     await waitFor(() => expect(formProbe.getValues('targetObservation')).toEqual([]));
-    await act(async () => resolveCalibrators([{ name: 'calibrator for M2' }] as never));
+    await act(async () => resolveCalibrators({ data: [{ name: 'calibrator for M2' }] } as never));
 
     expect(formProbe.getValues('calibrationStrategy')).toEqual([]);
   });
@@ -450,10 +447,8 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
         formProbe.getValues('calibrationStrategy').map((c) => ({ ...c, notes: 'old notes' }))
       );
     });
-    let resolveCalibrators: (
-      value: Awaited<ReturnType<typeof GetCalibratorList>>
-    ) => void = () => {};
-    vi.mocked(GetCalibratorList).mockImplementationOnce(
+    let resolveCalibrators: (value: Awaited<ReturnType<typeof findCalibrators>>) => void = () => {};
+    vi.mocked(findCalibrators).mockImplementationOnce(
       () => new Promise((resolve) => (resolveCalibrators = resolve))
     );
     const [m2TickBox] = await screen.findAllByTestId('linkedTickBox');
@@ -468,7 +463,7 @@ describe('<LinkingPage /> manual linking', { timeout: 15000 }, () => {
       )
     );
     const calibratorsForM3 = [{ name: 'calibrator for M3' }];
-    await act(async () => resolveCalibrators(calibratorsForM3 as never));
+    await act(async () => resolveCalibrators({ data: calibratorsForM3 as never }));
 
     await waitFor(() => {
       expect(formProbe.getValues('calibrationStrategy')).toEqual([

@@ -4,36 +4,40 @@ import '@testing-library/jest-dom';
 import { StoreProvider } from '@utils/storage/store';
 import ReviewDecisionListPage from './PanelReviewDecisionList';
 import { mockScienceReview } from '@/components/table/tableReviewDecision/mockRankedProposalDecision';
-import getPanelDecisionList from '@services/axios/get/getPanelDecisionList/getPanelDecisionList';
+import {
+  listPanelDecisions,
+  updatePanelDecision
+} from '@/services/api/proposalManagement/panelDecisions';
 import { RECOMMENDATION, RECOMMENDATION_STATUS_IN_PROGRESS } from '@/utils/constants';
 import { PanelDecision } from '@/utils/types/panelDecision';
-import PutPanelDecision from '@/services/axios/put/putPanelDecision/putPanelDecision';
 
 const proposal = (id: string, title: string) => ({ id, title, status: 'under review' });
 const reviewOf = (prslId: string, rank: number) => ({ ...mockScienceReview(rank), prslId });
 const decisionFor = (proposalId: string) => ({ id: `decision-${proposalId}`, proposalId });
 
-vi.mock('@/services/axios/get/getProposalsReviewable/getProposalsReviewable', () => ({
-  default: vi.fn(async () => [
-    proposal('prsl-low', 'Low score'),
-    proposal('prsl-none', 'Not reviewed'),
-    proposal('prsl-high', 'High score')
-  ])
+vi.mock('@/services/api/proposalPreparation/proposals', () => ({
+  listReviewableProposals: vi.fn(async () => ({
+    data: [
+      proposal('prsl-low', 'Low score'),
+      proposal('prsl-none', 'Not reviewed'),
+      proposal('prsl-high', 'High score')
+    ]
+  }))
 }));
-vi.mock('@services/axios/get/getProposalReviewList/getProposalReviewList', () => ({
-  default: vi.fn(async () => [reviewOf('prsl-low', 2), reviewOf('prsl-high', 5)])
+vi.mock('@/services/api/proposalManagement/reviews', () => ({
+  listMyReviews: vi.fn(async () => ({ data: [reviewOf('prsl-low', 2), reviewOf('prsl-high', 5)] })),
+  createReview: vi.fn(async () => ({}))
 }));
-vi.mock('@services/axios/get/getPanelDecisionList/getPanelDecisionList', () => ({
-  default: vi.fn(async () => [
-    decisionFor('prsl-low'),
-    decisionFor('prsl-none'),
-    decisionFor('prsl-high')
-  ])
+vi.mock('@/services/api/proposalManagement/panelDecisions', () => ({
+  listPanelDecisions: vi.fn(async () => ({
+    data: [decisionFor('prsl-low'), decisionFor('prsl-none'), decisionFor('prsl-high')]
+  })),
+  updatePanelDecision: vi.fn(async () => ({}))
 }));
 
-vi.mock('@/services/axios/put/putPanelDecision/putPanelDecision', () => ({
-  default: vi.fn(async () => ({}))
-}));
+// A refresh of the decisions that succeeds with the given ones, or fails
+const refreshed = (decisions: PanelDecision[]) => ({ data: decisions });
+const refreshFailed = async () => ({ error: 'refresh failed' });
 
 const wrapper = (component: React.ReactElement) => {
   return render(<StoreProvider>{component}</StoreProvider>);
@@ -63,11 +67,11 @@ describe('<ReviewDecisionListPage />', () => {
     wrapper(<ReviewDecisionListPage />);
     await waitFor(() => expect(screen.getAllByTestId(/^row-/)).toHaveLength(3));
     const row = (id: string) => within(screen.getByTestId(`row-${id}`));
-    type DecisionListType = Awaited<ReturnType<typeof getPanelDecisionList>>;
+    type DecisionListType = PanelDecision[];
     const refreshes: ((decisions: DecisionListType) => void)[] = [];
     const pendingRefresh = () =>
-      new Promise<DecisionListType>((resolve) => refreshes.push(resolve));
-    vi.mocked(getPanelDecisionList)
+      new Promise<DecisionListType>((resolve) => refreshes.push(resolve)).then(refreshed);
+    vi.mocked(listPanelDecisions)
       .mockImplementationOnce(pendingRefresh)
       .mockImplementationOnce(pendingRefresh);
     const choose = (id: string, recommendation: string) => {
@@ -107,11 +111,11 @@ describe('<ReviewDecisionListPage />', () => {
     wrapper(<ReviewDecisionListPage />);
     await waitFor(() => expect(screen.getAllByTestId(/^row-/)).toHaveLength(3));
     const row = (id: string) => within(screen.getByTestId(`row-${id}`));
-    type DecisionListType = Awaited<ReturnType<typeof getPanelDecisionList>>;
+    type DecisionListType = PanelDecision[];
     const refreshes: ((decisions: DecisionListType) => void)[] = [];
     const pendingRefresh = () =>
-      new Promise<DecisionListType>((resolve) => refreshes.push(resolve));
-    vi.mocked(getPanelDecisionList)
+      new Promise<DecisionListType>((resolve) => refreshes.push(resolve)).then(refreshed);
+    vi.mocked(listPanelDecisions)
       .mockImplementationOnce(pendingRefresh)
       .mockImplementationOnce(pendingRefresh);
     const choose = (id: string, recommendation: string) => {
@@ -141,16 +145,16 @@ describe('<ReviewDecisionListPage />', () => {
     wrapper(<ReviewDecisionListPage />);
     await waitFor(() => expect(screen.getAllByTestId(/^row-/)).toHaveLength(3));
     const row = within(screen.getByTestId('row-prsl-high'));
-    type DecisionListType = Awaited<ReturnType<typeof getPanelDecisionList>>;
+    type DecisionListType = PanelDecision[];
     let finishRefresh: (decisions: DecisionListType) => void = () => {};
-    vi.mocked(getPanelDecisionList).mockImplementationOnce(
-      () => new Promise((resolve) => (finishRefresh = resolve))
+    vi.mocked(listPanelDecisions).mockImplementationOnce(() =>
+      new Promise<DecisionListType>((resolve) => (finishRefresh = resolve)).then(refreshed)
     );
     const submit = () => row.getByRole('button', { name: 'decisionSubmit.help' });
 
     fireEvent.mouseDown(row.getByRole('combobox'));
     fireEvent.click(screen.getByRole('option', { name: RECOMMENDATION[0] }));
-    await waitFor(() => expect(PutPanelDecision).toHaveBeenCalled());
+    await waitFor(() => expect(updatePanelDecision).toHaveBeenCalled());
 
     expect(submit()).toBeDisabled();
     await act(async () =>
@@ -169,11 +173,13 @@ describe('<ReviewDecisionListPage />', () => {
     wrapper(<ReviewDecisionListPage />);
     await waitFor(() => expect(screen.getAllByTestId(/^row-/)).toHaveLength(3));
     const row = (id: string) => within(screen.getByTestId(`row-${id}`));
-    type DecisionListType = Awaited<ReturnType<typeof getPanelDecisionList>>;
+    type DecisionListType = PanelDecision[];
     let finishOtherRefresh: (decisions: DecisionListType) => void = () => {};
-    vi.mocked(getPanelDecisionList)
-      .mockImplementationOnce(() => new Promise((resolve) => (finishOtherRefresh = resolve)))
-      .mockImplementationOnce(async () => 'refresh failed');
+    vi.mocked(listPanelDecisions)
+      .mockImplementationOnce(() =>
+        new Promise<DecisionListType>((resolve) => (finishOtherRefresh = resolve)).then(refreshed)
+      )
+      .mockImplementationOnce(refreshFailed);
     const choose = (id: string, recommendation: string) => {
       fireEvent.mouseDown(row(id).getByRole('combobox'));
       fireEvent.click(screen.getByRole('option', { name: recommendation }));
@@ -185,17 +191,17 @@ describe('<ReviewDecisionListPage />', () => {
         status: RECOMMENDATION_STATUS_IN_PROGRESS
       }) as PanelDecision;
     const highSubmit = () => row('prsl-high').getByRole('button', { name: 'decisionSubmit.help' });
-    const refreshesBefore = vi.mocked(getPanelDecisionList).mock.calls.length;
+    const refreshesBefore = vi.mocked(listPanelDecisions).mock.calls.length;
     const refreshesStarted = (count: number) =>
-      waitFor(() => expect(getPanelDecisionList).toHaveBeenCalledTimes(refreshesBefore + count));
+      waitFor(() => expect(listPanelDecisions).toHaveBeenCalledTimes(refreshesBefore + count));
 
     // The low proposal's choice is saved, and its refresh starts
     choose('prsl-low', RECOMMENDATION[1]);
     await refreshesStarted(1);
     // The high proposal's choice is being saved while that refresh brings an older recommendation
-    type SaveResponseType = Awaited<ReturnType<typeof PutPanelDecision>>;
+    type SaveResponseType = Awaited<ReturnType<typeof updatePanelDecision>>;
     let finishSave: (response: SaveResponseType) => void = () => {};
-    vi.mocked(PutPanelDecision).mockImplementationOnce(
+    vi.mocked(updatePanelDecision).mockImplementationOnce(
       () => new Promise((resolve) => (finishSave = resolve))
     );
     choose('prsl-high', RECOMMENDATION[0]);
@@ -214,12 +220,11 @@ describe('<ReviewDecisionListPage />', () => {
     expect(highSubmit()).toBeDisabled();
 
     // The refresh is retried, and the retry establishes the saved recommendation
-    vi.mocked(getPanelDecisionList).mockImplementationOnce(async () => [
-      decision('prsl-high', RECOMMENDATION[0]),
-      decision('prsl-low', RECOMMENDATION[1])
-    ]);
+    vi.mocked(listPanelDecisions).mockImplementationOnce(async () =>
+      refreshed([decision('prsl-high', RECOMMENDATION[0]), decision('prsl-low', RECOMMENDATION[1])])
+    );
     await act(() => vi.advanceTimersByTimeAsync(1000));
-    expect(getPanelDecisionList).toHaveBeenCalledTimes(refreshesBefore + 3);
+    expect(listPanelDecisions).toHaveBeenCalledTimes(refreshesBefore + 3);
     expect(highSubmit()).toBeEnabled();
     expect(row('prsl-high').getByRole('combobox')).toHaveTextContent(RECOMMENDATION[0]);
   });
@@ -229,22 +234,21 @@ describe('<ReviewDecisionListPage />', () => {
     await waitFor(() => expect(screen.getAllByTestId(/^row-/)).toHaveLength(3));
     const row = within(screen.getByTestId('row-prsl-high'));
     const submit = () => row.getByRole('button', { name: 'decisionSubmit.help' });
-    const refreshesBefore = vi.mocked(getPanelDecisionList).mock.calls.length;
-    const failedRefresh = async () => 'refresh failed';
-    vi.mocked(getPanelDecisionList)
-      .mockImplementationOnce(failedRefresh)
-      .mockImplementationOnce(failedRefresh)
-      .mockImplementationOnce(failedRefresh)
-      .mockImplementationOnce(failedRefresh);
+    const refreshesBefore = vi.mocked(listPanelDecisions).mock.calls.length;
+    vi.mocked(listPanelDecisions)
+      .mockImplementationOnce(refreshFailed)
+      .mockImplementationOnce(refreshFailed)
+      .mockImplementationOnce(refreshFailed)
+      .mockImplementationOnce(refreshFailed);
     vi.useFakeTimers({ shouldAdvanceTime: true });
 
     fireEvent.mouseDown(row.getByRole('combobox'));
     fireEvent.click(screen.getByRole('option', { name: RECOMMENDATION[0] }));
-    await waitFor(() => expect(PutPanelDecision).toHaveBeenCalled());
+    await waitFor(() => expect(updatePanelDecision).toHaveBeenCalled());
     await act(() => vi.advanceTimersByTimeAsync(60000));
 
     // The refresh and its three retries
-    expect(getPanelDecisionList).toHaveBeenCalledTimes(refreshesBefore + 4);
+    expect(listPanelDecisions).toHaveBeenCalledTimes(refreshesBefore + 4);
     expect(row.getByRole('combobox')).toHaveTextContent(RECOMMENDATION[0]);
     expect(submit()).toBeDisabled();
   });
@@ -256,13 +260,12 @@ describe('<ReviewDecisionListPage />', () => {
         recommendation,
         status: RECOMMENDATION_STATUS_IN_PROGRESS
       }) as PanelDecision;
-    vi.mocked(getPanelDecisionList).mockImplementationOnce(
-      async () =>
-        [
-          decision('prsl-high', RECOMMENDATION[2]),
-          decisionFor('prsl-low'),
-          decisionFor('prsl-none')
-        ] as PanelDecision[]
+    vi.mocked(listPanelDecisions).mockImplementationOnce(async () =>
+      refreshed([
+        decision('prsl-high', RECOMMENDATION[2]),
+        decisionFor('prsl-low'),
+        decisionFor('prsl-none')
+      ] as PanelDecision[])
     );
     wrapper(<ReviewDecisionListPage />);
     await waitFor(() => expect(screen.getAllByTestId(/^row-/)).toHaveLength(3));
@@ -270,15 +273,15 @@ describe('<ReviewDecisionListPage />', () => {
     const submit = () => row().getByRole('button', { name: 'decisionSubmit.help' });
     const search = (term: string) =>
       fireEvent.change(screen.getByRole('textbox'), { target: { value: term } });
-    type DecisionListType = Awaited<ReturnType<typeof getPanelDecisionList>>;
+    type DecisionListType = PanelDecision[];
     let finishRefresh: (decisions: DecisionListType) => void = () => {};
-    vi.mocked(getPanelDecisionList).mockImplementationOnce(
-      () => new Promise((resolve) => (finishRefresh = resolve))
+    vi.mocked(listPanelDecisions).mockImplementationOnce(() =>
+      new Promise<DecisionListType>((resolve) => (finishRefresh = resolve)).then(refreshed)
     );
 
     fireEvent.mouseDown(row().getByRole('combobox'));
     fireEvent.click(screen.getByRole('option', { name: RECOMMENDATION[0] }));
-    await waitFor(() => expect(PutPanelDecision).toHaveBeenCalled());
+    await waitFor(() => expect(updatePanelDecision).toHaveBeenCalled());
     // The row is removed by a search, and shown again, before the refresh after the save
     search('Low');
     expect(screen.queryByTestId('row-prsl-high')).not.toBeInTheDocument();

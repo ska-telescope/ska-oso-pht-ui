@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { MockCalibratorBackendList } from '@services/axios/get/getCalibratorList/mockCalibratorListBackend.tsx';
-import { AxiosAuthClient } from '@services/axios/axiosAuthClient/axiosAuthClient';
+import { MockCalibratorBackendList } from './testing/mockCalibratorsPdm';
 import * as helpers from '@/utils/helpers';
 import type { CalibrationStrategyInput } from './calibrationStrategy';
 import { mockTarget } from '@/utils/autoLinking/mockTarget';
@@ -17,8 +16,11 @@ import { onCalibratorLookupFailed } from './calibratorLookupFailures';
 
 const mockObservation = { ...newSvObservation(OBSERVING_MODE.CONTINUUM, 15), id: 'obs-123' };
 
-const authClient = { post: vi.fn() };
-const client = authClient as unknown as AxiosAuthClient;
+const { mockGetCalibrators } = vi.hoisted(() => ({ mockGetCalibrators: vi.fn() }));
+vi.mock('@/services/api/client', () => ({
+  osoApiBasePath: '',
+  api: { proposals: { getCalibratorsOsoApiV17PhtCalibratorsPost: mockGetCalibrators } }
+}));
 
 const strategy = (
   observationIdRef: string,
@@ -38,9 +40,9 @@ describe('buildCalibrationStrategy', () => {
   });
 
   test('creates an observatory-defined strategy with the calibrators looked up', async () => {
-    authClient.post.mockResolvedValue({ data: MockCalibratorBackendList });
+    mockGetCalibrators.mockResolvedValue({ data: MockCalibratorBackendList });
 
-    const calibration = await buildCalibrationStrategy(client, {
+    const calibration = await buildCalibrationStrategy({
       observation: mockObservation,
       target: mockTarget
     });
@@ -49,9 +51,9 @@ describe('buildCalibrationStrategy', () => {
   });
 
   test('keeps the notes it is given', async () => {
-    authClient.post.mockResolvedValue({ data: MockCalibratorBackendList });
+    mockGetCalibrators.mockResolvedValue({ data: MockCalibratorBackendList });
 
-    const calibration = await buildCalibrationStrategy(client, {
+    const calibration = await buildCalibrationStrategy({
       observation: mockObservation,
       target: mockTarget,
       notes: 'Keep these'
@@ -61,7 +63,7 @@ describe('buildCalibrationStrategy', () => {
   });
 
   test('looks up no calibrators for a solar system object', async () => {
-    const calibration = await buildCalibrationStrategy(client, {
+    const calibration = await buildCalibrationStrategy({
       observation: mockObservation,
       target: {
         ...mockTarget,
@@ -71,14 +73,14 @@ describe('buildCalibrationStrategy', () => {
     });
 
     expect(calibration).toEqual(expect.objectContaining({ calibrators: null }));
-    expect(authClient.post).not.toHaveBeenCalled();
+    expect(mockGetCalibrators).not.toHaveBeenCalled();
   });
 
   test('has no calibrators when the lookup fails', async () => {
     vi.useFakeTimers();
-    authClient.post.mockRejectedValue(new Error('unavailable'));
+    mockGetCalibrators.mockRejectedValue(new Error('unavailable'));
 
-    const pending = buildCalibrationStrategy(client, {
+    const pending = buildCalibrationStrategy({
       observation: mockObservation,
       target: mockTarget
     });
@@ -91,7 +93,7 @@ describe('buildCalibrationStrategy', () => {
 });
 
 describe('lookupCalibrators', () => {
-  const lookup = () => lookupCalibrators(client, mockObservation, mockTarget);
+  const lookup = () => lookupCalibrators(mockObservation, mockTarget);
   const failed = vi.fn();
   let unsubscribe = () => {};
 
@@ -113,23 +115,23 @@ describe('lookupCalibrators', () => {
   };
 
   test('retries once when the lookup fails, and uses the calibrators it then finds', async () => {
-    authClient.post
+    mockGetCalibrators
       .mockRejectedValueOnce(new Error('unavailable'))
       .mockResolvedValueOnce({ data: MockCalibratorBackendList });
 
     const calibrators = await settle(lookup());
 
-    expect(authClient.post).toHaveBeenCalledTimes(2);
+    expect(mockGetCalibrators).toHaveBeenCalledTimes(2);
     expect(calibrators).toEqual(mockCalibration.calibrators);
     expect(failed).not.toHaveBeenCalled();
   });
 
   test('reports the failure when the retry fails too', async () => {
-    authClient.post.mockRejectedValue(new Error('unavailable'));
+    mockGetCalibrators.mockRejectedValue(new Error('unavailable'));
 
     const calibrators = await settle(lookup());
 
-    expect(authClient.post).toHaveBeenCalledTimes(2);
+    expect(mockGetCalibrators).toHaveBeenCalledTimes(2);
     expect(calibrators).toBeNull();
     expect(failed).toHaveBeenCalledExactlyOnceWith({
       observationId: mockObservation.id,
@@ -138,7 +140,7 @@ describe('lookupCalibrators', () => {
   });
 
   test('neither uses nor reports a failed lookup that a newer one for the observation has replaced', async () => {
-    authClient.post
+    mockGetCalibrators
       .mockRejectedValueOnce(new Error('unavailable')) // older lookup
       .mockResolvedValueOnce({ data: MockCalibratorBackendList }) // newer lookup
       .mockRejectedValue(new Error('unavailable')); // any retry
@@ -149,13 +151,13 @@ describe('lookupCalibrators', () => {
 
     expect(olderCalibrators).toBeUndefined();
     expect(newerCalibrators).toEqual(mockCalibration.calibrators);
-    expect(authClient.post).toHaveBeenCalledTimes(2);
+    expect(mockGetCalibrators).toHaveBeenCalledTimes(2);
     expect(failed).not.toHaveBeenCalled();
   });
 
   test('does not use a lookup that finishes after a newer one for the observation', async () => {
     let finishOlder: (value: unknown) => void = () => {};
-    authClient.post
+    mockGetCalibrators
       .mockReturnValueOnce(new Promise((resolve) => (finishOlder = resolve))) // older lookup
       .mockResolvedValueOnce({ data: MockCalibratorBackendList }); // newer lookup
 
@@ -169,10 +171,10 @@ describe('lookupCalibrators', () => {
 
   test('does not use an earlier lookup once the target is changed to a solar system object', async () => {
     let finishOlder: (value: unknown) => void = () => {};
-    authClient.post.mockReturnValueOnce(new Promise((resolve) => (finishOlder = resolve)));
+    mockGetCalibrators.mockReturnValueOnce(new Promise((resolve) => (finishOlder = resolve)));
 
     const older = lookup();
-    const solarSystem = lookupCalibrators(client, mockObservation, {
+    const solarSystem = lookupCalibrators(mockObservation, {
       ...mockTarget,
       referenceCoordinate: { kind: REFERENCE_COORDINATE_KIND.SPECIAL, name: 'Mars' }
     });
@@ -183,10 +185,10 @@ describe('lookupCalibrators', () => {
   });
 
   test('keeps the lookups for different observations apart', async () => {
-    authClient.post.mockResolvedValue({ data: MockCalibratorBackendList });
+    mockGetCalibrators.mockResolvedValue({ data: MockCalibratorBackendList });
 
     const first = lookup();
-    const other = lookupCalibrators(client, { ...mockObservation, id: 'obs-other' }, mockTarget);
+    const other = lookupCalibrators({ ...mockObservation, id: 'obs-other' }, mockTarget);
 
     expect(await settle(first)).toEqual(mockCalibration.calibrators);
     expect(await settle(other)).toEqual(mockCalibration.calibrators);
@@ -194,14 +196,14 @@ describe('lookupCalibrators', () => {
 
   test('neither asks nor reports a failure when the target has no valid coordinates', async () => {
     const calibrators = await settle(
-      lookupCalibrators(client, mockObservation, {
+      lookupCalibrators(mockObservation, {
         ...mockTarget,
         referenceCoordinate: { kind: REFERENCE_COORDINATE_KIND.ICRS, raStr: '', decStr: '' }
       })
     );
 
     expect(calibrators).toBeNull();
-    expect(authClient.post).not.toHaveBeenCalled();
+    expect(mockGetCalibrators).not.toHaveBeenCalled();
     expect(failed).not.toHaveBeenCalled();
   });
 
@@ -211,10 +213,10 @@ describe('lookupCalibrators', () => {
       integrationTime: { ...mockObservation.integrationTime, value: null }
     };
 
-    const calibrators = await settle(lookupCalibrators(client, noIntegrationTime, mockTarget));
+    const calibrators = await settle(lookupCalibrators(noIntegrationTime, mockTarget));
 
     expect(calibrators).toBeNull();
-    expect(authClient.post).not.toHaveBeenCalled();
+    expect(mockGetCalibrators).not.toHaveBeenCalled();
     expect(failed).not.toHaveBeenCalled();
   });
 });
