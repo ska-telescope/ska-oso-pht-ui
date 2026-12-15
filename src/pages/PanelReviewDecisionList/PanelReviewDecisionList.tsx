@@ -2,22 +2,22 @@ import React from 'react';
 import { Grid } from '@mui/material';
 import { AlertColorTypes, SearchEntry } from '@ska-telescope/ska-gui-components';
 import { Spacer, SPACER_VERTICAL } from '@ska-telescope/ska-gui-components';
-import GetProposalReviewList from '@services/axios/get/getProposalReviewList/getProposalReviewList';
-import getPanelDecisionList from '@services/axios/get/getPanelDecisionList/getPanelDecisionList';
-import getProposalsReviewable from '@/services/axios/get/getProposalsReviewable/getProposalsReviewable';
-import Proposal from '@/utils/types/proposal';
+import { listReviewableProposals } from '@/services/api/proposalPreparation/proposals';
+import { UNKNOWN_API_ERROR } from '@/services/api/apiResult';
+import type { ProposalSummary } from '@/models/proposals/proposalSummary';
 import { FOOTER_SPACER, PROPOSAL_STATUS } from '@/utils/constants';
 import { BANNER_PMT_SPACER } from '@/utils/constants';
 import PageBannerPMT from '@/components/layout/pageBannerPMT/PageBannerPMT';
 import TableReviewDecision from '@/components/table/tableReviewDecision/TableReviewDecision';
 import { ProposalReview, ScienceReview } from '@/utils/types/proposalReview';
 import { PanelDecision } from '@/utils/types/panelDecision';
-import useAxiosAuthClient from '@/services/axios/axiosAuthClient/axiosAuthClient';
-import PostProposalReview from '@/services/axios/post/postProposalReview/postProposalReview';
+import { createReview, listMyReviews } from '@/services/api/proposalManagement/reviews';
 import { useNotify } from '@/utils/notify/useNotify';
-import { getUserId } from '@/utils/aaa/aaaUtils';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
-import PutPanelDecision from '@/services/axios/put/putPanelDecision/putPanelDecision';
+import {
+  listPanelDecisions,
+  updatePanelDecision
+} from '@/services/api/proposalManagement/panelDecisions';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import { rankProposals } from '@/utils/rankProposals/rankProposals';
 import { ProposalDecisionType, ProposalDecisionUpdateType } from '@/utils/types/proposalDecision';
@@ -31,12 +31,10 @@ export default function ReviewDecisionListPage() {
 
   const [searchTerm, setSearchTerm] = React.useState('');
   const [reset, setReset] = React.useState(false);
-  const [proposals, setProposals] = React.useState<Proposal[]>([]);
+  const [proposals, setProposals] = React.useState<ProposalSummary[]>([]);
   const [proposalReviews, setProposalReviews] = React.useState<ProposalReview[]>([]);
   const [reviewDecisions, setReviewDecisions] = React.useState<PanelDecision[]>([]);
-  const { axiosClient: authClient } = useAxiosAuthClient();
   const { osdCycleId } = useOSDAccessors();
-  const userId = getUserId();
 
   // A proposal with no decision yet sends nulls for the fields PanelDecision types as strings
   const getReviewDecision = (item: ProposalDecisionUpdateType) => {
@@ -45,8 +43,6 @@ export default function ReviewDecisionListPage() {
       panelId: item.decisions?.panelId ?? null,
       cycle: osdCycleId,
       proposalId: item.id,
-      decidedOn: new Date().toISOString(),
-      decidedBy: userId,
       recommendation: item.decisions?.recommendation ?? null,
       rank: item.decisions?.rank ?? 0,
       status: item.decisions?.status ?? null
@@ -54,16 +50,16 @@ export default function ReviewDecisionListPage() {
   };
 
   const updateReview = async (review: ProposalReview) => {
-    const response = await PostProposalReview(authClient, review, osdCycleId);
-    if (typeof response === 'object' && response?.error) {
-      notifyError(response.error, AlertColorTypes.Error);
+    const { error } = await createReview(review, osdCycleId);
+    if (error) {
+      notifyError(error, AlertColorTypes.Error);
     }
   };
 
   const updateDecisionAction = async (item: ProposalDecisionUpdateType) => {
-    const response = await PutPanelDecision(authClient, getReviewDecision(item));
-    if ('error' in response) {
-      notifyError(response.error, AlertColorTypes.Error);
+    const { error } = await updatePanelDecision(getReviewDecision(item));
+    if (error) {
+      notifyError(error, AlertColorTypes.Error);
     } else {
       notifySuccess(t('addReview.success'), AlertColorTypes.Success);
     }
@@ -85,13 +81,13 @@ export default function ReviewDecisionListPage() {
     const refresh = refreshCountRef.current;
     const isLatest = () => refresh === refreshCountRef.current;
     const show = async (retryDelays: number[]): Promise<void> => {
-      const response = await getPanelDecisionList(authClient, osdCycleId);
+      const { data: decisions, error } = await listPanelDecisions(osdCycleId);
       if (!isLatest()) return;
-      if (typeof response !== 'string') {
-        setReviewDecisions(response);
+      if (decisions) {
+        setReviewDecisions(decisions);
         setRefreshShown(refresh);
       } else if (retryDelays.length === 0) {
-        notifyError(response);
+        notifyError(error ?? UNKNOWN_API_ERROR);
       } else {
         const [delay, ...laterDelays] = retryDelays;
         await new Promise((resolve) => setTimeout(resolve, delay));
@@ -108,23 +104,20 @@ export default function ReviewDecisionListPage() {
 
   React.useEffect(() => {
     const fetchProposalData = async () => {
-      const response = await getProposalsReviewable(authClient);
+      const { data: list, error } = await listReviewableProposals();
 
-      if (typeof response === 'string') {
-        notifyError(response);
+      if (list) {
+        setProposals(list.filter((proposal) => proposal.status !== PROPOSAL_STATUS.SUBMITTED));
       } else {
-        const filtered = response.filter(
-          (proposal: any) => proposal.status !== PROPOSAL_STATUS.SUBMITTED
-        );
-        setProposals(filtered);
+        notifyError(error ?? UNKNOWN_API_ERROR);
       }
     };
     const fetchProposalReviewData = async () => {
-      const response = await GetProposalReviewList(authClient);
-      if (typeof response === 'string') {
-        notifyError(response);
+      const { data: reviews, error } = await listMyReviews();
+      if (reviews) {
+        setProposalReviews(reviews);
       } else {
-        setProposalReviews(response);
+        notifyError(error ?? UNKNOWN_API_ERROR);
       }
     };
     fetchProposalData();

@@ -10,7 +10,6 @@ import {
 } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import useAxiosAuthClient from '@services/axios/axiosAuthClient/axiosAuthClient.ts';
 import AddButton from '@/components/button/Add/Add';
 import CancelButton from '@/components/button/Cancel/Cancel';
 import AlertDialog from '@/components/alerts/alertDialog/AlertDialog';
@@ -51,7 +50,6 @@ interface TargetEntryProps {
 export default function TargetEntry({ target = undefined, onClose = () => {} }: TargetEntryProps) {
   const { t } = useScopedTranslation();
   const { autoLink, osdCyclePolicy, osdLOW } = useOSDAccessors();
-  const { axiosClient: authAxiosClient } = useAxiosAuthClient();
   const { notifySuccess } = useNotify();
 
   const form = useFormContext<ProposalType>();
@@ -98,12 +96,7 @@ export default function TargetEntry({ target = undefined, onClose = () => {} }: 
     }
 
     if (autoLink) {
-      await linkTarget(
-        committed,
-        form,
-        authAxiosClient,
-        osdLOW?.basicCapabilities?.minElevationDeg ?? null
-      );
+      await linkTarget(committed, form, osdLOW?.basicCapabilities?.minElevationDeg ?? null);
     } else {
       form.setValue('targets', [...current, committed]);
       notifySuccess(t('addTarget.success'), NOTIFICATION_DELAY_IN_SECONDS);

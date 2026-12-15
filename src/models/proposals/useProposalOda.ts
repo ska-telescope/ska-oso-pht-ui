@@ -1,11 +1,15 @@
 import React from 'react';
 import { useFormContext, UseFormReturn } from 'react-hook-form';
 import { PROPOSAL_STATUS, SENSITIVITY_STATE, TEAM_STATUS_TYPE_OPTIONS } from '@utils/constants.ts';
-import { GetProposal } from '@services/axios/get/getProposal/getProposal';
-import PutProposal from '@services/axios/put/putProposal/putProposal';
-import PostProposal from '@services/axios/post/postProposal/postProposal';
-import { type ApiResult, UNKNOWN_API_ERROR } from '@services/axios/apiResult/apiResult';
-import { useRefreshAuthToken } from '@services/axios/axiosAuthClient/axiosAuthClient';
+import {
+  createProposal,
+  getProposal,
+  type ProposalValidation,
+  updateProposal,
+  validateProposal
+} from '@/services/api/proposalPreparation/proposals';
+import { type ApiResult, UNKNOWN_API_ERROR } from '@/services/api/apiResult';
+import { useRefreshAuthToken } from '@/services/api/auth';
 import { ProposalType } from './proposal';
 import { mapFormToPdm, mapPdmToForm } from './pdmMapper';
 import { unmarkNewProposal } from './newProposalRegistry';
@@ -66,7 +70,7 @@ export async function saveValuesToOda(
   if (!pdm) return { error: error ?? UNKNOWN_API_ERROR };
   // Snapshot now: the form can be edited while the save is in flight
   const savedJson = JSON.stringify(values);
-  const result = await PutProposal(pdm, status);
+  const result = await updateProposal(pdm, status);
   // The stored draft is no longer needed, unless it holds edits made since this snapshot
   if (result.data && values.prslId) {
     const draft = loadProposalDraft(values.prslId);
@@ -115,7 +119,7 @@ export function useProposalOda() {
       id: string,
       isStillWanted: () => boolean = () => true
     ): Promise<ApiResult<ProposalType> | null> => {
-      const { data: pdm, error } = await GetProposal(id);
+      const { data: pdm, error } = await getProposal(id);
       if (!isStillWanted()) {
         return null;
       }
@@ -136,7 +140,7 @@ export function useProposalOda() {
       if (!newPdm) {
         return { error: mapError ?? UNKNOWN_API_ERROR };
       }
-      const { data: pdm, error } = await PostProposal(newPdm);
+      const { data: pdm, error } = await createProposal(newPdm);
       if (!pdm) {
         return { error: error ?? UNKNOWN_API_ERROR };
       }
@@ -149,5 +153,13 @@ export function useProposalOda() {
     [resetFormFromPdm, refreshAuthToken]
   );
 
-  return { loadFromOda, saveToOda, createInOda };
+  const validateInOda = React.useCallback(async (): Promise<ApiResult<ProposalValidation>> => {
+    if (!form) {
+      return { error: UNKNOWN_API_ERROR };
+    }
+    const { data: pdm, error } = formToPdm(form.getValues());
+    return pdm ? validateProposal(pdm) : { error: error ?? UNKNOWN_API_ERROR };
+  }, [form]);
+
+  return { loadFromOda, saveToOda, createInOda, validateInOda };
 }

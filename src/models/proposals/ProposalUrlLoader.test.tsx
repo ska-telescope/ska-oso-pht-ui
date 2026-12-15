@@ -20,7 +20,7 @@ const mocks = vi.hoisted(() => ({
   setCycle: vi.fn()
 }));
 
-vi.mock('@/services/axios/use/useOSDAPI/useOSDAPI', () => ({
+vi.mock('@/utils/osd/useOSDAPI/useOSDAPI', () => ({
   useOSDAPI: (setError: (error: string) => void) => {
     if (mocks.osdError) setTimeout(() => setError(mocks.osdError));
     return { osdData: null, loading: mocks.osdLoading };
@@ -64,8 +64,8 @@ vi.mock('@/utils/storage/store', () => ({
   }
 }));
 
-vi.mock('@/services/axios/get/getProposal/getProposal', () => ({
-  GetProposal: mocks.getProposal
+vi.mock('@/services/api/proposalPreparation/proposals', () => ({
+  getProposal: mocks.getProposal
 }));
 
 vi.mock('./useProposalOda', () => ({
