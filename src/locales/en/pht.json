@@ -1734,6 +1734,7 @@
   "proposalUrl": {
     "loadingTitle": "Opening proposal",
     "signInTitle": "Sign in to open this proposal",
-    "errorTitle": "Unable to open proposal"
+    "errorTitle": "Unable to open proposal",
+    "draftIncompatible": "Local changes are no longer compatible with the application, reverting to the last saved version"
   }
 }
