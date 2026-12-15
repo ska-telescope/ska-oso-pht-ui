@@ -13,8 +13,8 @@ import {
 
 vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', async () => {
   const { MockObservatoryDataFrontend } = await vi.importActual<
-    typeof import('@services/axios/get/getObservatoryData/mockObservatoryDataFrontend')
-  >('@services/axios/get/getObservatoryData/mockObservatoryDataFrontend');
+    typeof import('@/utils/osd/testing/mockObservatoryDataFrontend')
+  >('@/utils/osd/testing/mockObservatoryDataFrontend');
   const capabilities = MockObservatoryDataFrontend.capabilities;
   return { useOSDAccessors: () => ({ osdLOW: capabilities.low, osdMID: capabilities.mid }) };
 });
