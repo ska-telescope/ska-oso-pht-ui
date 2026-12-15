@@ -7,10 +7,12 @@ import {
   ControlledSelect,
   ControlledTextField
 } from '@ska-telescope/ska-gui-components/controlled';
-import GetCoordinates, {
+import {
+  resolveCoordinates,
   RESOLVE_ERROR_UNKNOWN,
-  ResolveError
-} from '@services/axios/get/getCoordinates/getCoordinates';
+  type ResolveError,
+  type ResolvedTarget
+} from '@/services/api/proposalPreparation/coordinates';
 import ResolveButton from '@/components/button/Resolve/Resolve';
 import {
   SKY_DIRECTION_AXIS,
@@ -123,7 +125,7 @@ export default function TargetView({
 
   /**
    * Invalidates any pending coordinate-resolution response so it can't overwrite newer edits when
-   * it arrives - the underlying GetCoordinates request itself is not aborted. Any edit does this.
+   * it arrives - the underlying resolve request itself is not aborted. Any edit does this.
    */
   const invalidatePendingResolve = () => {
     resolveRevisionRef.current += 1;
@@ -200,41 +202,39 @@ export default function TargetView({
      * Applies a coordinate-resolve response to the form, unless it's been superseded.
      */
     const processCoordinatesResults = (
-      response: any,
+      { data: resolved, ...failure }: Awaited<ReturnType<typeof resolveCoordinates>>,
       requestRevision: number,
       requestId: string
     ) => {
       if (!isCurrent(requestRevision, requestId)) {
         return;
       }
+      if (!resolved) {
+        showResolveError(failure as ResolveError);
+        return;
+      }
 
-      if (response && !response.error) {
-        invalidatePendingResolve();
-        if (response.reference_coordinate.kind === 'galactic') {
-          setResolved(`${path}.referenceCoordinate.l`, response.reference_coordinate.l);
-          setResolved(`${path}.referenceCoordinate.b`, response.reference_coordinate.b);
-        } else {
-          setResolved(`${path}.referenceCoordinate.raStr`, response.reference_coordinate.ra_str);
-          setResolved(`${path}.referenceCoordinate.decStr`, response.reference_coordinate.dec_str);
-        }
+      invalidatePendingResolve();
+      applyResolved(resolved);
+    };
 
-        const velocity = response.radial_velocity?.quantity?.value;
-        const redshift = response.radial_velocity?.redshift;
+    /** Sets the coordinates and radial motion found by resolving the name. */
+    const applyResolved = ({
+      referenceCoordinate: coord,
+      radialMotion: motion
+    }: ResolvedTarget) => {
+      setResolved(`${path}.referenceCoordinate`, coord);
 
-        if (redshift && redshift !== 0) {
-          setResolved(`${path}.radialMotion`, { type: RADIAL_MOTION_TYPE.REDSHIFT, redshift });
-        } else {
-          const unit =
-            radialMotion.type === RADIAL_MOTION_TYPE.VELOCITY
-              ? radialMotion.velocity.unit
-              : 'km / s';
-          setResolved(`${path}.radialMotion`, {
-            type: RADIAL_MOTION_TYPE.VELOCITY,
-            velocity: { value: velocity ?? 0, unit }
-          });
-        }
+      if (motion.type === RADIAL_MOTION_TYPE.REDSHIFT) {
+        setResolved(`${path}.radialMotion`, motion);
       } else {
-        showResolveError(response);
+        // Keeps the unit already chosen: the resolver's isn't checked against the form's units
+        const unit =
+          radialMotion.type === RADIAL_MOTION_TYPE.VELOCITY ? radialMotion.velocity.unit : 'km / s';
+        setResolved(`${path}.radialMotion`, {
+          type: RADIAL_MOTION_TYPE.VELOCITY,
+          velocity: { value: motion.velocity.value, unit }
+        });
       }
     };
 
@@ -253,7 +253,7 @@ export default function TargetView({
       setResolvingId(requestId);
 
       try {
-        const response = await GetCoordinates(requestName, kind);
+        const response = await resolveCoordinates(requestName, kind);
         processCoordinatesResults(response, requestRevision, requestId);
       } catch {
         if (isCurrent(requestRevision, requestId)) {

@@ -252,7 +252,7 @@ export const newTarget = (id: string, kind: ReferenceCoordinateKind): TargetInpu
 
 /**************************** PDM → form *****************************/
 
-const referenceCoordinateFromPdm = (
+export const referenceCoordinateFromPdm = (
   coord: TargetTransport['reference_coordinate']
 ): ReferenceCoordinateInput => {
   switch (coord?.kind) {
@@ -278,7 +278,7 @@ const referenceCoordinateFromPdm = (
 // The PDM keeps both a velocity and a redshift, so which one was entered comes from the data (as the
 // ODT does): a redshift when it is set, otherwise a velocity. The unit is the PDM's, which the
 // schema checks.
-const radialMotionFromPdm = (
+export const radialMotionFromPdm = (
   radialVelocity: TargetTransport['radial_velocity']
 ): RadialMotionInput =>
   radialVelocity?.redshift

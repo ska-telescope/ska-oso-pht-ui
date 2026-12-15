@@ -10,7 +10,7 @@ import TargetEntry, { getEntrySchema } from './TargetEntry';
 import { useFormContext, UseFormReturn } from 'react-hook-form';
 import { ProposalType } from '@/models/proposals/proposal';
 import { linkTarget } from '@/utils/autoLinking/AutoLinking';
-import GetCoordinates from '@services/axios/get/getCoordinates/getCoordinates';
+import { resolveCoordinates } from '@/services/api/proposalPreparation/coordinates';
 import phtTranslations from '@/locales/en/pht.json';
 import { newTarget, REFERENCE_COORDINATE_KIND, TargetInput } from '@/models/proposals/targets';
 import { PROPOSAL_TYPE } from '@/utils/constants';
@@ -53,8 +53,8 @@ vi.mock('@/utils/autoLinking/AutoLinking', () => ({
   linkTarget: vi.fn()
 }));
 
-vi.mock('@services/axios/get/getCoordinates/getCoordinates', () => ({
-  default: vi.fn(),
+vi.mock('@/services/api/proposalPreparation/coordinates', () => ({
+  resolveCoordinates: vi.fn(),
   RESOLVE_ERROR_UNKNOWN: 'API_UNKNOWN_ERROR'
 }));
 
@@ -213,7 +213,7 @@ describe('<TargetEntry /> resolving and clearing', { timeout: 10000 }, () => {
   });
 
   it('shows a loading state and disables editing while coordinates are resolving', async () => {
-    const mockedGetCoordinates = vi.mocked(GetCoordinates);
+    const mockedGetCoordinates = vi.mocked(resolveCoordinates);
     mockedGetCoordinates.mockReturnValue(new Promise(() => {}) as never);
 
     const user = userEvent.setup();
@@ -235,7 +235,7 @@ describe('<TargetEntry /> resolving and clearing', { timeout: 10000 }, () => {
 
   it('drops a lookup still running when the entry is cleared', async () => {
     let resolveLookup: ((value: unknown) => void) | undefined;
-    vi.mocked(GetCoordinates).mockReturnValue(
+    vi.mocked(resolveCoordinates).mockReturnValue(
       new Promise((resolve) => {
         resolveLookup = resolve;
       }) as never
@@ -255,13 +255,35 @@ describe('<TargetEntry /> resolving and clearing', { timeout: 10000 }, () => {
 
     await act(async () => {
       resolveLookup?.({
-        reference_coordinate: { kind: 'icrs', ra_str: '01:02:03', dec_str: '04:05:06' },
-        radial_velocity: { quantity: { value: 5 }, redshift: 0 }
+        data: {
+          referenceCoordinate: { kind: 'icrs', raStr: '01:02:03', decStr: '04:05:06' },
+          radialMotion: { type: 'velocity', velocity: { value: 5, unit: 'km / s' } }
+        }
       });
     });
 
     expect(raInput()).toHaveValue('');
     expect(decInput()).toHaveValue('');
+  });
+
+  it('fills in the coordinates and velocity found for the name', async () => {
+    vi.mocked(resolveCoordinates).mockResolvedValue({
+      data: {
+        referenceCoordinate: { kind: 'icrs', raStr: '01:02:03', decStr: '04:05:06' },
+        radialMotion: { type: 'velocity', velocity: { value: 5, unit: 'km / s' } }
+      }
+    });
+    const user = userEvent.setup();
+    await act(async () => {
+      wrapper(<TargetEntry />);
+    });
+
+    await user.type(nameInput(), 'M31');
+    await user.click(resolveButton());
+
+    await waitFor(() => expect(raInput()).toHaveValue('01:02:03'));
+    expect(decInput()).toHaveValue('04:05:06');
+    expect(velocityInput()).toHaveValue(5);
   });
 
   it('ignores stale resolution responses after the form changes', async () => {
@@ -270,7 +292,7 @@ describe('<TargetEntry /> resolving and clearing', { timeout: 10000 }, () => {
       resolvePromiseResolver = resolve;
     });
 
-    vi.mocked(GetCoordinates).mockReturnValue(deferredResponse as never);
+    vi.mocked(resolveCoordinates).mockReturnValue(deferredResponse as never);
 
     const user = userEvent.setup();
 
@@ -288,8 +310,10 @@ describe('<TargetEntry /> resolving and clearing', { timeout: 10000 }, () => {
 
     await act(async () => {
       resolvePromiseResolver?.({
-        reference_coordinate: { kind: 'icrs', ra_str: '01:02:03', dec_str: '04:05:06' },
-        radial_velocity: { quantity: { value: 5 }, redshift: 0 }
+        data: {
+          referenceCoordinate: { kind: 'icrs', raStr: '01:02:03', decStr: '04:05:06' },
+          radialMotion: { type: 'velocity', velocity: { value: 5, unit: 'km / s' } }
+        }
       });
     });
 
@@ -478,7 +502,7 @@ describe('<TargetEntry /> auto-linking route', () => {
 
 describe('<TargetEntry /> resolve errors', () => {
   const resolveFails = async (response: unknown) => {
-    vi.mocked(GetCoordinates).mockResolvedValue(response as never);
+    vi.mocked(resolveCoordinates).mockResolvedValue(response as never);
     const user = userEvent.setup();
     wrapper(<TargetEntry />);
     await user.type(nameInput(), 'Unknown object');
@@ -509,7 +533,7 @@ describe('<TargetEntry /> resolve errors', () => {
   }, 15000);
 
   it('shows a generic error when the lookup throws', async () => {
-    vi.mocked(GetCoordinates).mockRejectedValue(new Error('boom'));
+    vi.mocked(resolveCoordinates).mockRejectedValue(new Error('boom'));
     const user = userEvent.setup();
     wrapper(<TargetEntry />);
     await user.type(nameInput(), 'Unknown object');

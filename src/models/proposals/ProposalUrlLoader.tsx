@@ -11,10 +11,10 @@ import { useProposalOda } from './useProposalOda';
 import { getProposalFormDefaults } from './useProposalForm';
 import { ProposalType } from './proposal';
 import { isNewProposal } from './newProposalRegistry';
-import { GetProposal } from '@/services/axios/get/getProposal/getProposal';
+import { getProposal } from '@/services/api/proposalPreparation/proposals';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import { useValidateProposal } from '@/utils/validation/validation';
-import { useOSDAPI } from '@/services/axios/use/useOSDAPI/useOSDAPI';
+import { useOSDAPI } from '@/utils/osd/useOSDAPI/useOSDAPI';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import { buildLoginRequest } from '@/utils/authConfig';
 
@@ -110,7 +110,7 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
       const alreadyLoaded = latestRef.current.currentProposalId === proposalId;
       if (alreadyLoaded) {
         if (!isNewProposal(proposalId)) {
-          const result = await GetProposal(proposalId);
+          const result = await getProposal(proposalId);
           if (!active) return;
           if (!result.data || result.data.prsl_id !== proposalId) {
             clearCurrentProposal();

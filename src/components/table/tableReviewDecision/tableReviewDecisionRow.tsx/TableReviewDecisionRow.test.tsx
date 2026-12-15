@@ -37,8 +37,6 @@ describe('TableReviewDecisionRow', () => {
     proposalId: mockItem.id,
     rank: 0,
     recommendation: RECOMMENDATION[0],
-    decidedBy: '',
-    decidedOn: '',
     status: RECOMMENDATION_STATUS_IN_PROGRESS
   };
 
