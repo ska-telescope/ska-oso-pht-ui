@@ -41,7 +41,7 @@ describe('GridReviewPanels', () => {
 
     wrapper(<GridReviewPanels onRowClick={vi.fn()} />);
 
-    expect(screen.getByTestId('helpPanelId')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
     await waitFor(() => expect(generatePanels).toHaveBeenCalled());
   });
 
@@ -50,8 +50,9 @@ describe('GridReviewPanels', () => {
 
     wrapper(<GridReviewPanels onRowClick={vi.fn()} />);
 
-    const grid = await screen.findByTestId('dataGridId');
-    const names = Array.from(grid.querySelectorAll('[role="row"]'))
+    await screen.findByText('Alpha');
+    const names = screen
+      .getAllByRole('row')
       .map((row) => row.textContent)
       .filter((text) => text === 'Alpha' || text === 'Beta');
     expect(names).toEqual(['Alpha', 'Beta']);
@@ -64,7 +65,7 @@ describe('GridReviewPanels', () => {
     wrapper(<GridReviewPanels onRowClick={vi.fn()} />);
 
     await waitFor(() => expect(listPanels).toHaveBeenCalled());
-    expect(screen.getByTestId('helpPanelId')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(generatePanels).not.toHaveBeenCalled();
   });
 });

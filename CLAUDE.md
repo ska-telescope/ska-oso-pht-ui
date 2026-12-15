@@ -33,6 +33,12 @@ export const updatePanel = (panel: Panel, cycleId: string): Promise<ApiResult<Pa
 Calls to ska-oso-services go through `src/services/api`, following
 `docs/src/developer/ApiLayer.rst`.
 
+## Tests
+
+Query elements the way a user finds them: `getByRole`, `getByLabelText`, `getByText`. Don't
+use `getByTestId` or the other test id queries, and don't add `data-testid`/`testId` props to
+make something testable.
+
 ## Checks
 
 - `yarn run prettier:fix`, then `yarn lint` (not `yarn -s lint`, which fails on this Yarn
