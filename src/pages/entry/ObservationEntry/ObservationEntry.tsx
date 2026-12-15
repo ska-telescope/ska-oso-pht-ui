@@ -58,7 +58,7 @@ export default function ObservationEntry() {
   const proposalForm = useFormContext<ProposalType>();
   const { axiosClient: authAxiosClient } = useAxiosAuthClient();
 
-  // Rebuilt when the OSD changes, as the proposal form's is
+  // Checks against the current OSD; only rebuild the schema when it changes
   const resolver = React.useMemo(
     () => zodResolver(getEntrySchema({ low: osdLOW, mid: osdMID })) as Resolver<ObservationsForm>,
     [osdLOW, osdMID]

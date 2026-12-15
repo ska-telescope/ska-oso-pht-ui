@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { PstMode } from '@/generated/models';
 import { BAND_1_STR, BAND_LOW_STR, SA_AA2 } from '@/utils/constants';
 import { MockObservatoryDataFrontend } from '@services/axios/get/getObservatoryData/mockObservatoryDataFrontend';
-import { Calibrator } from '@/utils/types/calibrationStrategy';
+import type { CalibratorInput } from './calibrationStrategy';
 import type { ProposalFormAccess, ProposalType } from './proposal';
 import { getProposalFormDefaults } from './useProposalForm';
 import {
@@ -21,7 +21,7 @@ import {
 
 // The calibrator lookup goes to the backend. The tests hold it open where it matters.
 const mockLookupCalibrators = vi.hoisted(() =>
-  vi.fn(async (): Promise<Calibrator[] | null> => null)
+  vi.fn(async (): Promise<CalibratorInput[] | null> => null)
 );
 vi.mock('./calibrationOperations', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./calibrationOperations')>()),
@@ -124,7 +124,7 @@ describe('replacePstDataProduct', () => {
 });
 
 describe('refreshCalibrators', () => {
-  const calibrators = [{ id: 'cal-1' }] as unknown as Calibrator[];
+  const calibrators = [{ id: 'cal-1' }] as unknown as CalibratorInput[];
   const target = { id: 'target-1', name: 'M2', kind: 0 } as never;
   const linked = () => {
     const observation = observationIn(BAND_LOW_STR);

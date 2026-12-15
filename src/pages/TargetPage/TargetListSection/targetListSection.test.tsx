@@ -3,11 +3,17 @@ import TestProposalFormProvider from '@/models/proposals/testing/TestProposalFor
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useFormContext, UseFormReturn } from 'react-hook-form';
 import { ProposalType } from '@/models/proposals/proposal';
-import { VELOCITY_TYPE } from '@utils/constants.ts';
+import {
+  newTarget,
+  RADIAL_MOTION_TYPE,
+  REFERENCE_COORDINATE_KIND,
+  type TargetInput
+} from '@/models/proposals/targets';
 import '@testing-library/jest-dom';
 import { StoreProvider } from '@utils/storage/store';
 import TargetListSection from './targetListSection';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
+import { PROPOSAL_TYPE } from '@/utils/constants';
 
 // Exposes the global form, which holds the targets, links and calibration
 let formProbe: UseFormReturn<ProposalType>;
@@ -19,34 +25,36 @@ const keepForm = (form: UseFormReturn<ProposalType>) => {
   formProbe = form;
 };
 
-const tree = (component: React.ReactElement | null) => (
+const tree = (component: React.ReactElement | null, values: Partial<ProposalType> = {}) => (
   <StoreProvider>
-    <TestProposalFormProvider values={mockProposal}>
+    <TestProposalFormProvider values={{ ...mockProposal, ...values }}>
       <FormProbe onForm={keepForm} />
       <ThemeA11yProvider>{component}</ThemeA11yProvider>
     </TestProposalFormProvider>
   </StoreProvider>
 );
 
-const wrapper = (component: React.ReactElement) => render(tree(component));
+const wrapper = (component: React.ReactElement, values?: Partial<ProposalType>) =>
+  render(tree(component, values));
 
 // The icon's test ID is on a wrapper around its button
 const clickIcon = (testId: string, index: number) =>
   fireEvent.click(within(screen.getAllByTestId(testId)[index]).getByRole('button'));
 
+// A valid target, so the edit dialog's fields have no errors and it can be confirmed
+const target1: TargetInput = {
+  ...newTarget('1', REFERENCE_COORDINATE_KIND.ICRS),
+  name: 'Target1',
+  referenceCoordinate: {
+    kind: REFERENCE_COORDINATE_KIND.ICRS,
+    raStr: '12:00:00.000',
+    decStr: '-45:00:00.000'
+  },
+  radialMotion: { type: RADIAL_MOTION_TYPE.REDSHIFT, redshift: 0.01 }
+};
+
 const mockProposal: Pick<ProposalType, 'targets' | 'targetObservation' | 'calibrationStrategy'> = {
-  targets: [
-    {
-      id: '1',
-      kind: 0,
-      name: 'Target1',
-      raStr: '12:00',
-      decStr: '-45:00',
-      vel: '1000',
-      redshift: '0.01',
-      velType: 'velocity'
-    }
-  ] as unknown as ProposalType['targets'],
+  targets: [target1],
   targetObservation: [{ targetId: '1' }] as ProposalType['targetObservation'],
   calibrationStrategy: []
 };
@@ -85,6 +93,21 @@ describe('<TargetListSection />', () => {
     expect(screen.getByRole('button', { name: 'addTarget.label' })).toBeInTheDocument();
   });
 
+  it('shows the import and spatial imaging tabs', () => {
+    wrapper(<TargetListSection />);
+    expect(screen.getByRole('tab', { name: 'importFromFile.label' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'spatialImaging.label' })).toBeInTheDocument();
+  });
+
+  it('hides the import and spatial imaging tabs for science verification', () => {
+    wrapper(<TargetListSection />, {
+      proposalType: { type: PROPOSAL_TYPE.SCIENCE_VERIFICATION, subTypes: [] }
+    });
+    expect(screen.getByRole('tab', { name: 'addTarget.label' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'importFromFile.label' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'spatialImaging.label' })).not.toBeInTheDocument();
+  });
+
   it('switches tabs correctly', () => {
     wrapper(<TargetListSection />);
   });
@@ -93,20 +116,13 @@ describe('<TargetListSection />', () => {
     wrapper(<TargetListSection />);
 
     expect(screen.getByText('Target1')).toBeInTheDocument();
-    expect(screen.getByText('12:00')).toBeInTheDocument();
-    expect(screen.getByText('-45:00')).toBeInTheDocument();
+    expect(screen.getByText('12:00:00.000')).toBeInTheDocument();
+    expect(screen.getByText('-45:00:00.000')).toBeInTheDocument();
     expect(screen.getByText('0.01')).toBeInTheDocument();
   });
 
   describe('changing targets through the form', () => {
-    // Valid coordinates, so the edit dialog's fields have no errors and it can be confirmed
-    const target1 = {
-      ...mockProposal.targets[0],
-      raStr: '12:00:00.000',
-      decStr: '-45:00:00.000',
-      velType: VELOCITY_TYPE.VELOCITY
-    };
-    const target2 = { ...target1, id: '2', name: 'Target2' };
+    const target2: TargetInput = { ...target1, id: '2', name: 'Target2' };
     const strategy = (observationIdRef: string) => ({
       observatoryDefined: true,
       id: `cal-${observationIdRef}`,
@@ -146,7 +162,7 @@ describe('<TargetListSection />', () => {
       expect(formProbe.getValues('calibrationStrategy')).toEqual([strategy('o2')]);
     });
 
-    it('applies only the fields changed in the edit dialog', async () => {
+    it('applies the edit to the target', async () => {
       wrapper(<TargetListSection />);
 
       clickIcon('editIcon', 0);
@@ -158,16 +174,7 @@ describe('<TargetListSection />', () => {
       await waitFor(() => {
         expect(formProbe.getValues('targets')[0].name).toBe('Renamed');
       });
-      // The dialog is opened with the grid row, whose display columns are kept, as before; the
-      // redshift is cleared for a velocity target
-      expect(formProbe.getValues('targets')[0]).toEqual({
-        ...target1,
-        coord1: target1.raStr,
-        coord2: target1.decStr,
-        name: 'Renamed',
-        redshift: ''
-      });
-      expect(formProbe.getValues('targets')[1]).toEqual(target2);
+      expect(formProbe.getValues('targets')).toEqual([{ ...target1, name: 'Renamed' }, target2]);
     });
 
     it('does not let an invalid edit be confirmed', async () => {
@@ -181,6 +188,18 @@ describe('<TargetListSection />', () => {
       const confirm = within(dialog).getByRole('button', { name: 'confirmBtn.label' });
       await waitFor(() => expect(confirm).toBeDisabled());
       expect(formProbe.getValues('targets')).toEqual([target1, target2]);
+    });
+
+    it("does not let an edit take another target's name", async () => {
+      wrapper(<TargetListSection />);
+
+      clickIcon('editIcon', 0);
+      const dialog = await screen.findByRole('dialog');
+      const nameInput = within(dialog).getByRole('textbox', { name: 'name.label' });
+      fireEvent.change(nameInput, { target: { value: 'target2' } });
+
+      const confirm = within(dialog).getByRole('button', { name: 'confirmBtn.label' });
+      await waitFor(() => expect(confirm).toBeDisabled());
     });
 
     it('keeps the changes after leaving the page and coming back', async () => {

@@ -2,11 +2,10 @@ import { ProposalSubTypeType, ProposalTypeType } from '../constants';
 import { DocumentPDF } from './document';
 import GroupObservation from './groupObservation';
 import Observation from './observation';
-import Target from './target';
 import TargetObservation from './targetObservation';
 import Investigator from './investigator';
 import { Metadata } from './metadata';
-import { CalibrationStrategy } from './calibrationStrategy';
+import type { CalibrationStrategyType } from '@/models/proposals/calibrationStrategy';
 import type { DataProductInput } from '@/models/proposals/dataProducts';
 import type { Proposal as ProposalPDM } from '@/generated/models/proposal';
 
@@ -34,11 +33,10 @@ export type Proposal = {
   sciencePDF: DocumentPDF | null;
   scienceLoadStatus?: number;
   targetOption?: number;
-  targets?: Target[];
   observations?: Observation[];
   groupObservations?: GroupObservation[];
   targetObservation?: TargetObservation[];
-  calibrationStrategy: CalibrationStrategy[];
+  calibrationStrategy: CalibrationStrategyType;
   technicalPDF: DocumentPDF | null;
   technicalLoadStatus?: number;
   // The form's data products. The store holds a copy for readers not yet moved to the form

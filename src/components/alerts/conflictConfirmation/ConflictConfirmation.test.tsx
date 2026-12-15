@@ -43,7 +43,6 @@ describe('<ConflictConfirmation />', () => {
           sciencePDF: null,
           scienceLoadStatus: undefined,
           targetOption: undefined,
-          targets: undefined,
           observations: undefined,
           groupObservations: undefined,
           targetObservation: undefined,

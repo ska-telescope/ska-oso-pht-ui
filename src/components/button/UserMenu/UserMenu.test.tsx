@@ -138,4 +138,22 @@ describe('UserMenu', () => {
     fireEvent.click(loginButton);
     expect(mockNavigate).toHaveBeenCalledWith('/');
   });
+
+  it('stays on a proposal URL when login button is clicked, so sign-in returns to it', () => {
+    vi.mocked(useMsal).mockReturnValue({
+      accounts: [],
+      instance: mockInstance,
+      inProgress: 'none',
+      logger: new Logger({ loggerCallback: () => {} })
+    });
+    window.history.pushState({}, '', '/title?proposalId=prsl-1');
+
+    try {
+      wrapper(<ButtonUserMenu />);
+      fireEvent.click(screen.getByTestId('login-button-inner'));
+      expect(mockNavigate).not.toHaveBeenCalled();
+    } finally {
+      window.history.pushState({}, '', '/');
+    }
+  });
 });
