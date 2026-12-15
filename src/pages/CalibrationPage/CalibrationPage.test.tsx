@@ -6,6 +6,8 @@ import { StoreProvider } from '@utils/storage/store';
 import { MockCalibratorFrontendList } from '@services/axios/get/getCalibratorList/mockCalibratorListFrontend.tsx';
 import { MockProposalFrontend } from '@/services/axios/put/putProposal/mockProposalFrontend';
 import { ProposalType } from '@/models/proposals/proposal';
+import { targetsFromPdm } from '@/models/proposals/targets';
+import { MockProposalBackend } from '@/services/axios/put/putProposal/mockProposalBackend';
 import CalibrationPage from './CalibrationPage';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
 
@@ -55,7 +57,7 @@ vi.mock('../entry/Calibration/CalibrationEntry', () => ({
 
 const renderWithProposal = (values: Partial<ProposalType>) =>
   wrapper(<CalibrationPage />, {
-    targets: MockProposalFrontend.targets as ProposalType['targets'],
+    targets: targetsFromPdm(MockProposalBackend.observation_info?.targets),
     targetObservation: MockProposalFrontend.targetObservation,
     calibrationStrategy: MockProposalFrontend.calibrationStrategy,
     ...values

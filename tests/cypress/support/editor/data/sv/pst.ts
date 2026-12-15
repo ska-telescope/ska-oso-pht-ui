@@ -17,7 +17,7 @@ export const buildSvPstProposal = (): ProposalFixture => ({
     ra: '05:23:48.6600',
     dec: '-71:25:52.600',
     velocityType: 'Velocity',
-    velocity: { value: '0', unit: 'km/s' }
+    velocity: { value: '0', unit: 'km / s' }
   },
 
   observation: {

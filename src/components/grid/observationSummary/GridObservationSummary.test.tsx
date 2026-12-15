@@ -13,7 +13,8 @@ import {
 import type { ProposalType } from '@/models/proposals/proposal';
 import { getProposalFormDefaults } from '@/models/proposals/useProposalForm';
 import type { Sensitivity } from '@/models/proposals/targetObservation';
-import { SENSITIVITY_STATE, VELOCITY_DEFINITION } from '@/utils/constants';
+import { newTarget, REFERENCE_COORDINATE_KIND } from '@/models/proposals/targets';
+import { SENSITIVITY_STATE } from '@/utils/constants';
 
 vi.mock('@/services/i18n/useScopedTranslation', () => ({
   useScopedTranslation: () => ({ t: (key: string) => key })
@@ -24,10 +25,8 @@ const observation = (id: string, mode: ObservingMode = OBSERVING_MODE.CONTINUUM)
   id
 });
 const target = (id: string, name: string) => ({
-  id,
-  name,
-  kind: 1,
-  velocityDefinition: VELOCITY_DEFINITION.RADIO
+  ...newTarget(id, REFERENCE_COORDINATE_KIND.ICRS),
+  name
 });
 const proposal = (observations: ObservationInput[]): ProposalType => ({
   ...getProposalFormDefaults(),

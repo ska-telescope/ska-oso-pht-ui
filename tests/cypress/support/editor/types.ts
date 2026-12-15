@@ -8,7 +8,8 @@ export type ObservingMode = 'Continuum' | 'Continuum-Spectral' | 'Spectral' | 'P
 
 type TargetVelocity =
   | { velocityType: 'Redshift'; redshift: string }
-  | { velocityType: 'Velocity'; velocity: { value: string; unit: string } };
+  // The unit as the PDM names it, which the unit dropdown shows
+  | { velocityType: 'Velocity'; velocity: { value: string; unit: 'km / s' | 'm / s' } };
 
 export type Target = {
   name: string;

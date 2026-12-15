@@ -6,7 +6,7 @@ import { useTheme } from '@mui/material/styles';
 import { ButtonLogin, ButtonUser, ButtonLogout, getUserInfo } from '@ska-telescope/ska-login-page';
 import { ButtonColorTypes, ButtonVariantTypes } from '@ska-telescope/ska-gui-components';
 import { useNavigate } from 'react-router';
-import { PMT, PATH, PAGE_PANEL_MANAGEMENT } from '@/utils/constants';
+import { PMT, PATH, PAGE_PANEL_MANAGEMENT, PROPOSAL_ID_QUERY_PARAM } from '@/utils/constants';
 import {
   isReviewerAdmin,
   isReviewerChair,
@@ -87,6 +87,9 @@ export default function ButtonUserMenu({
     const loginButton = loginButtonRef.current?.querySelector('button');
     if (loginButton) {
       const handleLoginClick = () => {
+        // A proposal URL (e.g. a shared link) is kept, so sign-in returns to the proposal: MSAL
+        // returns to the URL that loginRedirect was called from
+        if (new URLSearchParams(window.location.search).has(PROPOSAL_ID_QUERY_PARAM)) return;
         navigate(PATH[0]); // Navigate to home page
       };
       loginButton.addEventListener('click', handleLoginClick);
