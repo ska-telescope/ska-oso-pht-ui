@@ -257,13 +257,33 @@ describe('<TargetEntry /> resolving and clearing', { timeout: 10000 }, () => {
       resolveLookup?.({
         data: {
           referenceCoordinate: { kind: 'icrs', raStr: '01:02:03', decStr: '04:05:06' },
-          radialMotion: { type: 'velocity', value: 5 }
+          radialMotion: { type: 'velocity', velocity: { value: 5, unit: 'km / s' } }
         }
       });
     });
 
     expect(raInput()).toHaveValue('');
     expect(decInput()).toHaveValue('');
+  });
+
+  it('fills in the coordinates and velocity found for the name', async () => {
+    vi.mocked(resolveCoordinates).mockResolvedValue({
+      data: {
+        referenceCoordinate: { kind: 'icrs', raStr: '01:02:03', decStr: '04:05:06' },
+        radialMotion: { type: 'velocity', velocity: { value: 5, unit: 'km / s' } }
+      }
+    });
+    const user = userEvent.setup();
+    await act(async () => {
+      wrapper(<TargetEntry />);
+    });
+
+    await user.type(nameInput(), 'M31');
+    await user.click(resolveButton());
+
+    await waitFor(() => expect(raInput()).toHaveValue('01:02:03'));
+    expect(decInput()).toHaveValue('04:05:06');
+    expect(velocityInput()).toHaveValue(5);
   });
 
   it('ignores stale resolution responses after the form changes', async () => {
@@ -292,7 +312,7 @@ describe('<TargetEntry /> resolving and clearing', { timeout: 10000 }, () => {
       resolvePromiseResolver?.({
         data: {
           referenceCoordinate: { kind: 'icrs', raStr: '01:02:03', decStr: '04:05:06' },
-          radialMotion: { type: 'velocity', value: 5 }
+          radialMotion: { type: 'velocity', velocity: { value: 5, unit: 'km / s' } }
         }
       });
     });

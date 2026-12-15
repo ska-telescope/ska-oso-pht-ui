@@ -252,7 +252,7 @@ export const newTarget = (id: string, kind: ReferenceCoordinateKind): TargetInpu
 
 /**************************** PDM → form *****************************/
 
-const referenceCoordinateFromPdm = (
+export const referenceCoordinateFromPdm = (
   coord: TargetTransport['reference_coordinate']
 ): ReferenceCoordinateInput => {
   switch (coord?.kind) {
@@ -278,7 +278,7 @@ const referenceCoordinateFromPdm = (
 // The PDM keeps both a velocity and a redshift, so which one was entered comes from the data (as the
 // ODT does): a redshift when it is set, otherwise a velocity. The unit is the PDM's, which the
 // schema checks.
-const radialMotionFromPdm = (
+export const radialMotionFromPdm = (
   radialVelocity: TargetTransport['radial_velocity']
 ): RadialMotionInput =>
   radialVelocity?.redshift
@@ -290,45 +290,6 @@ const radialMotionFromPdm = (
           unit: (radialVelocity?.quantity?.unit ?? 'km / s') as VelocityUnit
         }
       };
-
-// A velocity is a value only: its unit is left to the target's form
-export type ResolvedTarget = {
-  referenceCoordinate:
-    | { kind: typeof REFERENCE_COORDINATE_KIND.GALACTIC; l: number; b: number }
-    | { kind: typeof REFERENCE_COORDINATE_KIND.ICRS; raStr: string; decStr: string };
-  radialMotion:
-    | { type: typeof RADIAL_MOTION_TYPE.REDSHIFT; redshift: number }
-    | { type: typeof RADIAL_MOTION_TYPE.VELOCITY; value: number };
-};
-
-// Coordinates other than galactic are read as ICRS. The radial motion is a redshift when the
-// resolvers give a non-zero one, otherwise the velocity (0 when there is none). Throws when there
-// are no coordinates.
-export const resolvedTargetFromPdm = (target: TargetTransport): ResolvedTarget => {
-  const coord = target.reference_coordinate;
-  if (!coord) {
-    throw new Error('The resolved target has no coordinates');
-  }
-  const referenceCoordinate: ResolvedTarget['referenceCoordinate'] =
-    coord.kind === 'galactic'
-      ? {
-          kind: REFERENCE_COORDINATE_KIND.GALACTIC,
-          l: (coord as GalacticCoordinates).l,
-          b: (coord as GalacticCoordinates).b
-        }
-      : {
-          kind: REFERENCE_COORDINATE_KIND.ICRS,
-          raStr: (coord as ICRSCoordinates).ra_str as string,
-          decStr: (coord as ICRSCoordinates).dec_str as string
-        };
-
-  const redshift = target.radial_velocity?.redshift;
-  const radialMotion: ResolvedTarget['radialMotion'] = redshift
-    ? { type: RADIAL_MOTION_TYPE.REDSHIFT, redshift }
-    : { type: RADIAL_MOTION_TYPE.VELOCITY, value: target.radial_velocity?.quantity?.value ?? 0 };
-
-  return { referenceCoordinate, radialMotion };
-};
 
 const targetFromPdm = (e: TargetTransport): TargetInput => ({
   id: e.target_id as string,

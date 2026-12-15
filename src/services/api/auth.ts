@@ -66,7 +66,7 @@ export const mapAxiosError = (error: AxiosError): Error => {
   return new Error(`An error occurred: ${error.message}`);
 };
 
-export type MsalAccount = ReturnType<MsalInstance['getAllAccounts']>[number];
+type MsalAccount = ReturnType<MsalInstance['getAllAccounts']>[number];
 
 // Shared by the request interceptor below and by the localhost token provider (see
 // useAxiosInterceptor) - both just need a silently-acquired access token for the current account.

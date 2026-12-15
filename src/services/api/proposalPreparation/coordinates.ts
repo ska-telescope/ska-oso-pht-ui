@@ -1,9 +1,10 @@
 import { isAxiosError } from 'axios';
 import { ReferenceFrame } from '@/generated/models';
 import {
+  radialMotionFromPdm,
   REFERENCE_COORDINATE_KIND,
-  type ResolvedTarget,
-  resolvedTargetFromPdm
+  referenceCoordinateFromPdm,
+  type TargetInput
 } from '@/models/proposals/targets';
 import type { ApiResult } from '../apiResult';
 import { publicApi } from '../client';
@@ -42,6 +43,8 @@ const resolveErrorMessage = (e: unknown): string | undefined => {
 
 export type ResolveError = { error: string; message?: string };
 
+export type ResolvedTarget = Pick<TargetInput, 'referenceCoordinate' | 'radialMotion'>;
+
 // Public endpoint, so this works logged out. Unlike the other calls, a failure is an error code
 // (above) rather than a message.
 export const resolveCoordinates = async (
@@ -57,7 +60,12 @@ export const resolveCoordinates = async (
     if (!response?.data) {
       return { error: RESOLVE_ERROR_UNKNOWN };
     }
-    return { data: resolvedTargetFromPdm(response.data) };
+    return {
+      data: {
+        referenceCoordinate: referenceCoordinateFromPdm(response.data.reference_coordinate),
+        radialMotion: radialMotionFromPdm(response.data.radial_velocity)
+      }
+    };
   } catch (e) {
     const message = resolveErrorMessage(e);
     return { error: resolveErrorCode(e), ...(message && { message }) };

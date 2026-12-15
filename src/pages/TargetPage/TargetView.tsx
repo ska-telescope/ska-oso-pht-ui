@@ -10,7 +10,8 @@ import {
 import {
   resolveCoordinates,
   RESOLVE_ERROR_UNKNOWN,
-  type ResolveError
+  type ResolveError,
+  type ResolvedTarget
 } from '@/services/api/proposalPreparation/coordinates';
 import ResolveButton from '@/components/button/Resolve/Resolve';
 import {
@@ -31,7 +32,6 @@ import {
   REFERENCE_COORDINATE_KIND,
   newTarget,
   ReferenceCoordinateKind,
-  type ResolvedTarget,
   TargetInput
 } from '@/models/proposals/targets';
 import { PointingKind } from '@/generated/models';
@@ -223,23 +223,17 @@ export default function TargetView({
       referenceCoordinate: coord,
       radialMotion: motion
     }: ResolvedTarget) => {
-      if (coord.kind === REFERENCE_COORDINATE_KIND.GALACTIC) {
-        setResolved(`${path}.referenceCoordinate.l`, coord.l);
-        setResolved(`${path}.referenceCoordinate.b`, coord.b);
-      } else {
-        setResolved(`${path}.referenceCoordinate.raStr`, coord.raStr);
-        setResolved(`${path}.referenceCoordinate.decStr`, coord.decStr);
-      }
+      setResolved(`${path}.referenceCoordinate`, coord);
 
       if (motion.type === RADIAL_MOTION_TYPE.REDSHIFT) {
         setResolved(`${path}.radialMotion`, motion);
       } else {
-        // A velocity keeps the unit already chosen, if there is one
+        // Keeps the unit already chosen: the resolver's isn't checked against the form's units
         const unit =
           radialMotion.type === RADIAL_MOTION_TYPE.VELOCITY ? radialMotion.velocity.unit : 'km / s';
         setResolved(`${path}.radialMotion`, {
           type: RADIAL_MOTION_TYPE.VELOCITY,
-          velocity: { value: motion.value, unit }
+          velocity: { value: motion.velocity.value, unit }
         });
       }
     };

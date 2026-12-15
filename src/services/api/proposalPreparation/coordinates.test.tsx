@@ -58,7 +58,10 @@ describe('resolveCoordinates', () => {
           raStr: '00:42:44.330',
           decStr: '+41:16:07.50'
         },
-        radialMotion: { type: RADIAL_MOTION_TYPE.VELOCITY, value: -300 }
+        radialMotion: {
+          type: RADIAL_MOTION_TYPE.VELOCITY,
+          velocity: { value: -300, unit: 'km/s' }
+        }
       }
     });
   });

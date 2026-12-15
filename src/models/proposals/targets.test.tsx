@@ -4,7 +4,6 @@ import {
   MockProposalBackendZoom
 } from '@/models/proposals/testing/mockProposalBackend';
 import type { Proposal as ProposalPDM } from '@/generated/models/proposal';
-import type { Target as TargetPDM } from '@/generated/models';
 import { MockSlicesPdm } from './testing/mockSlicesPdm';
 import {
   getTargetSchema,
@@ -12,8 +11,9 @@ import {
   newTarget,
   RADIAL_MOTION_TYPE,
   REFERENCE_COORDINATE_KIND,
+  radialMotionFromPdm,
+  referenceCoordinateFromPdm,
   referenceCoordinateToPdm,
-  resolvedTargetFromPdm,
   TargetInput,
   targetsFromPdm,
   targetsToPdm,
@@ -342,56 +342,16 @@ describe('validateDeclination', () => {
   });
 });
 
-describe('resolvedTargetFromPdm', () => {
-  const icrs = { kind: 'icrs', ra_str: '00:42:44.330', dec_str: '+41:16:07.50' };
-
-  test('gives the ICRS coordinates and the velocity', () => {
-    const target = {
-      reference_coordinate: icrs,
-      radial_velocity: { quantity: { value: -300 }, redshift: 0 }
-    } as TargetPDM;
-    expect(resolvedTargetFromPdm(target)).toEqual({
-      referenceCoordinate: {
-        kind: REFERENCE_COORDINATE_KIND.ICRS,
-        raStr: '00:42:44.330',
-        decStr: '+41:16:07.50'
-      },
-      radialMotion: { type: RADIAL_MOTION_TYPE.VELOCITY, value: -300 }
-    });
-  });
-
-  test('gives the galactic coordinates', () => {
-    const target = {
-      reference_coordinate: { kind: 'galactic', l: 121.17, b: -21.57 }
-    } as TargetPDM;
-    expect(resolvedTargetFromPdm(target).referenceCoordinate).toEqual({
-      kind: REFERENCE_COORDINATE_KIND.GALACTIC,
-      l: 121.17,
-      b: -21.57
-    });
-  });
-
-  test('gives the redshift, not the velocity, when there is a non-zero redshift', () => {
-    const target = {
-      reference_coordinate: icrs,
-      radial_velocity: { quantity: { value: -300 }, redshift: 0.5 }
-    } as TargetPDM;
-    expect(resolvedTargetFromPdm(target).radialMotion).toEqual({
-      type: RADIAL_MOTION_TYPE.REDSHIFT,
-      redshift: 0.5
-    });
-  });
-
-  test('gives a zero velocity when there is none', () => {
-    const target = { reference_coordinate: icrs } as TargetPDM;
-    expect(resolvedTargetFromPdm(target).radialMotion).toEqual({
+describe('PDM mapping of a resolved target', () => {
+  test('reads a target with no velocity as a velocity of 0', () => {
+    expect(radialMotionFromPdm(undefined)).toEqual({
       type: RADIAL_MOTION_TYPE.VELOCITY,
-      value: 0
+      velocity: { value: 0, unit: 'km / s' }
     });
   });
 
   test('throws when the target has no coordinates', () => {
-    expect(() => resolvedTargetFromPdm({ name: 'M31' })).toThrow();
+    expect(() => referenceCoordinateFromPdm(undefined)).toThrow();
   });
 });
 
