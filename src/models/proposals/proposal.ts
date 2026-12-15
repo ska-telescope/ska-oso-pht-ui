@@ -64,7 +64,7 @@ export function fitsProposalForm(values: unknown): boolean {
       !result.error.issues.some(
         (issue) =>
           issue.code === 'invalid_union' ||
-          (issue.code === 'invalid_type' &&
+          ((issue.code === 'invalid_type' || issue.code === 'invalid_value') &&
             (issue.path.length === 0 || valueAt(values, issue.path) !== null))
       )
     );

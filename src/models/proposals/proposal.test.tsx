@@ -161,6 +161,21 @@ describe('fitsProposalForm', () => {
     ).toBe(false);
   });
 
+  test('rejects a value no longer in its enum', () => {
+    expect(
+      fitsProposalForm({
+        ...getProposalFormDefaults(),
+        proposalType: { type: 'old_type', subTypes: [] }
+      })
+    ).toBe(false);
+  });
+
+  test('accepts an enum not chosen yet', () => {
+    expect(
+      fitsProposalForm({ ...getProposalFormDefaults(), proposalType: { type: null, subTypes: [] } })
+    ).toBe(true);
+  });
+
   test('rejects a subgroup of the wrong type', () => {
     expect(fitsProposalForm({ ...getProposalFormDefaults(), targets: {} })).toBe(false);
   });
