@@ -1,4 +1,3 @@
-import { FileUploadStatus } from '@ska-telescope/ska-gui-components';
 import { PANEL_DECISION_STATUS, REVIEW_TYPE } from '@/utils/constants';
 import { ProposalReview } from '@/utils/types/proposalReview';
 import { RankedProposalDecisionType } from '@/utils/types/proposalDecision';
@@ -31,16 +30,10 @@ export const mockRankedProposalDecision = (
   title: 'Sample Review Title',
   status: '',
   lastUpdated: '2025-09-17T10:00:00Z',
-  lastUpdatedBy: '',
-  createdOn: '',
-  createdBy: '',
-  version: 1,
   cycle: 'CYCLE-1',
   scienceCategory: 'biology',
-  sciencePDF: null,
-  scienceLoadStatus: FileUploadStatus.INITIAL,
-  technicalPDF: null,
-  calibrationStrategy: [],
+  observingType: null,
+  investigators: [],
   reviews: [],
   score: 0,
   displayRank: 1,

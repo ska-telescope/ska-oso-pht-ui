@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest';
 import {
   MockProposalBackend,
   MockProposalBackendZoom
-} from '@services/axios/get/getProposal/mockProposalBackend.tsx';
-import { ProposalBackend } from '@utils/types/proposal.tsx';
+} from '@/models/proposals/testing/mockProposalBackend';
+import type { Proposal as ProposalPDM } from '@/generated/models/proposal';
 import { MockSlicesPdm } from './testing/mockSlicesPdm';
 import {
   getTargetSchema,
@@ -11,6 +11,9 @@ import {
   newTarget,
   RADIAL_MOTION_TYPE,
   REFERENCE_COORDINATE_KIND,
+  radialMotionFromPdm,
+  referenceCoordinateFromPdm,
+  referenceCoordinateToPdm,
   TargetInput,
   targetsFromPdm,
   targetsToPdm,
@@ -21,8 +24,8 @@ import phtTranslations from '@/locales/en/pht.json';
 
 const mockPdms = [
   ['MockSlicesPdm', MockSlicesPdm],
-  ['MockProposalBackend', MockProposalBackend as unknown as ProposalBackend],
-  ['MockProposalBackendZoom', MockProposalBackendZoom as unknown as ProposalBackend]
+  ['MockProposalBackend', MockProposalBackend as unknown as ProposalPDM],
+  ['MockProposalBackendZoom', MockProposalBackendZoom as unknown as ProposalPDM]
 ] as const;
 
 const icrs: TargetInput = {
@@ -152,7 +155,7 @@ describe('targets PDM mapping', () => {
 
   // Saving gives back every field that was loaded except the pointing pattern, whose parameters
   // are made on saving (tested below), and the unused coordinate fields above
-  const savedFrom = (pdm: ProposalBackend) =>
+  const savedFrom = (pdm: ProposalPDM) =>
     structuredClone(pdm.observation_info.targets ?? []).map(
       ({ pointing_pattern: _, ...target }) => ({
         ...target,
@@ -336,5 +339,42 @@ describe('validateDeclination', () => {
     expect(validateDeclination('90:00:01')).toBe('1'); // Negative decimal places out of range
     expect(validateDeclination('12:60:00')).toBe('0'); // Invalid format (60 min has no meaning in context of sky direction)
     expect(validateDeclination('12:34:60')).toBe('0'); // Invalid format (60 sec has no meaning in context of sky direction)
+  });
+});
+
+describe('PDM mapping of a resolved target', () => {
+  test('reads a target with no velocity as a velocity of 0', () => {
+    expect(radialMotionFromPdm(undefined)).toEqual({
+      type: RADIAL_MOTION_TYPE.VELOCITY,
+      velocity: { value: 0, unit: 'km / s' }
+    });
+  });
+
+  test('throws when the target has no coordinates', () => {
+    expect(() => referenceCoordinateFromPdm(undefined)).toThrow();
+  });
+});
+
+describe('referenceCoordinateToPdm', () => {
+  test('maps galactic coordinates', () => {
+    expect(
+      referenceCoordinateToPdm({ kind: REFERENCE_COORDINATE_KIND.GALACTIC, l: 123.4, b: 56.7 })
+    ).toEqual({ kind: 'galactic', l: 123.4, b: 56.7 });
+  });
+
+  test('maps ICRS coordinates', () => {
+    expect(
+      referenceCoordinateToPdm({
+        kind: REFERENCE_COORDINATE_KIND.ICRS,
+        raStr: '12:34:56.7',
+        decStr: '-12:34:56.7'
+      })
+    ).toEqual({ kind: 'icrs', ra_str: '12:34:56.7', dec_str: '-12:34:56.7' });
+  });
+
+  test('maps a solar system object by its name', () => {
+    expect(
+      referenceCoordinateToPdm({ kind: REFERENCE_COORDINATE_KIND.SPECIAL, name: 'Mars' })
+    ).toEqual({ kind: 'special', name: 'Mars' });
   });
 });

@@ -3,11 +3,11 @@ import TestProposalFormProvider from '@/models/proposals/testing/TestProposalFor
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { StoreProvider } from '@utils/storage/store';
-import { MockCalibratorFrontendList } from '@services/axios/get/getCalibratorList/mockCalibratorListFrontend.tsx';
-import { MockProposalFrontend } from '@/services/axios/put/putProposal/mockProposalFrontend';
+import { MockCalibratorFrontendList } from '@/models/proposals/testing/mockCalibrators';
+import { MockProposalBackend } from '@/models/proposals/testing/mockProposalBackend';
+import { mapPdmToForm } from '@/models/proposals/pdmMapper';
+import type { Proposal as ProposalPDM } from '@/generated/models/proposal';
 import { ProposalType } from '@/models/proposals/proposal';
-import { targetsFromPdm } from '@/models/proposals/targets';
-import { MockProposalBackend } from '@/services/axios/put/putProposal/mockProposalBackend';
 import CalibrationPage from './CalibrationPage';
 import { ThemeA11yProvider } from '@/utils/colors/ThemeAllyContext';
 
@@ -21,8 +21,8 @@ const wrapper = (component: React.ReactElement, values?: Partial<ProposalType>) 
   );
 };
 
-vi.mock('@/services/axios/get/getCalibratorList/getCalibratorList', () => ({
-  default: vi.fn().mockResolvedValue(MockCalibratorFrontendList)
+vi.mock('@/services/api/proposalPreparation/calibrators', () => ({
+  findCalibrators: vi.fn().mockResolvedValue({ data: MockCalibratorFrontendList })
 }));
 
 vi.mock('@/utils/aaa/aaaUtils', async (importOriginal) => {
@@ -55,11 +55,13 @@ vi.mock('../entry/Calibration/CalibrationEntry', () => ({
   default: () => <div>calibrationEntryStub</div>
 }));
 
+// The mock proposal's targets, links and calibration, in the form's shape
+const mockProposal = mapPdmToForm(MockProposalBackend as ProposalPDM);
 const renderWithProposal = (values: Partial<ProposalType>) =>
   wrapper(<CalibrationPage />, {
-    targets: targetsFromPdm(MockProposalBackend.observation_info?.targets),
-    targetObservation: MockProposalFrontend.targetObservation,
-    calibrationStrategy: MockProposalFrontend.calibrationStrategy,
+    targets: mockProposal.targets,
+    targetObservation: mockProposal.targetObservation,
+    calibrationStrategy: mockProposal.calibrationStrategy,
     ...values
   });
 

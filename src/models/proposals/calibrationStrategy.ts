@@ -3,7 +3,8 @@ import {
   CalibrationWhen,
   CalibratorChoice,
   type CalibrationStrategy as CalibrationStrategyTransport,
-  type FluxCal
+  type FluxCal,
+  type Target as TargetTransport
 } from '@/generated/models';
 
 // Schema for the proposal's calibration strategies and their calibrators. Structure only: see
@@ -95,3 +96,23 @@ export const calibrationStrategyToPdm = (
       }) as CalibrationStrategyTransport
   );
 };
+
+export type CalibratorPdm = {
+  calibrator: TargetTransport;
+  when: CalibrationWhen;
+};
+
+// The calibrator lookup gives only the calibrator and when to observe it; the rest are defaults
+// for now. At least the duration should eventually come from the backend.
+export const DEFAULT_CALIBRATOR_SELECTION = CalibratorChoice.HighestElevation;
+const DEFAULT_CALIBRATOR_DURATION_SECS = 600;
+
+export const calibratorFromPdm = (data: CalibratorPdm): CalibratorInput => ({
+  targetId: data.calibrator.target_id as string,
+  name: data.calibrator.name as string,
+  calibrationIntent: 'flux',
+  durationSeconds: DEFAULT_CALIBRATOR_DURATION_SECS,
+  selectionStrategy: DEFAULT_CALIBRATOR_SELECTION,
+  notes: null,
+  relativeToScan: data.when
+});
