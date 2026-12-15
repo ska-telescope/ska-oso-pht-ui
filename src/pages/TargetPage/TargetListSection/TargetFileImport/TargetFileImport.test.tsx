@@ -2,16 +2,17 @@
 import { FormProvider, UseFormReturn } from 'react-hook-form';
 import { ProposalType } from '@/models/proposals/proposal';
 import { getProposalFormDefaults, useProposalForm } from '@/models/proposals/useProposalForm';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as papaModule from 'papaparse';
 import TargetFileImport from './TargetFileImport';
 import {
-  REFERENCE_COORDINATE_TYPE_ICRS,
-  REFERENCE_COORDINATE_TYPE_GALACTIC,
-  VELOCITY_TYPE
-} from '@/utils/constants';
-import { getTargetsSchema } from '@/models/proposals/targets';
+  getTargetsSchema,
+  newTarget,
+  RADIAL_MOTION_TYPE,
+  REFERENCE_COORDINATE_KIND,
+  ReferenceCoordinateKind
+} from '@/models/proposals/targets';
 
 // Helper to get the exposed mock
 
@@ -58,7 +59,7 @@ const getParseMock = () => (papaModule as any).__parseMock as ReturnType<typeof 
 
 // The imported targets go to the global form, which owns them
 let form: UseFormReturn<ProposalType>;
-const renderImport = (referenceCoordinateType: number) => {
+const renderImport = (referenceCoordinateType: ReferenceCoordinateKind) => {
   const Wrapper = () => {
     form = useProposalForm(undefined, { ...getProposalFormDefaults(), prslId: 'p1' });
     return (
@@ -83,7 +84,7 @@ describe('TargetFileImport', () => {
       });
     });
 
-    renderImport(REFERENCE_COORDINATE_TYPE_ICRS.value);
+    renderImport(REFERENCE_COORDINATE_KIND.ICRS);
     screen.getByTestId('csvUpload').click();
 
     expect(notifySuccessMock).toHaveBeenCalled();
@@ -98,19 +99,16 @@ describe('TargetFileImport', () => {
       });
     });
 
-    renderImport(REFERENCE_COORDINATE_TYPE_GALACTIC.value);
+    renderImport(REFERENCE_COORDINATE_KIND.GALACTIC);
     screen.getByTestId('csvUpload').click();
 
     expect(notifySuccessMock).toHaveBeenCalled();
     const targets = form.getValues('targets');
     expect(targets).toHaveLength(1);
     expect(targets[0]).toMatchObject({
-      kind: REFERENCE_COORDINATE_TYPE_GALACTIC.value,
-      l: 20,
-      b: 10,
-      redshift: '',
-      velType: VELOCITY_TYPE.VELOCITY,
-      velUnit: 0
+      name: 'TargetGal',
+      referenceCoordinate: { kind: REFERENCE_COORDINATE_KIND.GALACTIC, l: 20, b: 10 },
+      radialMotion: { type: RADIAL_MOTION_TYPE.VELOCITY, velocity: { value: 0, unit: 'km / s' } }
     });
   });
 
@@ -122,7 +120,7 @@ describe('TargetFileImport', () => {
       });
     });
 
-    renderImport(REFERENCE_COORDINATE_TYPE_GALACTIC.value);
+    renderImport(REFERENCE_COORDINATE_KIND.GALACTIC);
     screen.getByTestId('csvUpload').click();
 
     expect(getTargetsSchema().safeParse(form.getValues('targets')).error).toBeUndefined();
@@ -133,7 +131,7 @@ describe('TargetFileImport', () => {
       opts.complete({ meta: { fields: ['wrong', 'header'] }, data: [] });
     });
 
-    renderImport(REFERENCE_COORDINATE_TYPE_ICRS.value);
+    renderImport(REFERENCE_COORDINATE_KIND.ICRS);
     screen.getByTestId('csvUpload').click();
 
     expect(notifyErrorMock).toHaveBeenCalled();
@@ -144,7 +142,7 @@ describe('TargetFileImport', () => {
       opts.complete({ meta: { fields: ['bad', 'header'] }, data: [] });
     });
 
-    renderImport(REFERENCE_COORDINATE_TYPE_GALACTIC.value);
+    renderImport(REFERENCE_COORDINATE_KIND.GALACTIC);
     screen.getByTestId('csvUpload').click();
 
     expect(notifyErrorMock).toHaveBeenCalled();
@@ -158,10 +156,75 @@ describe('TargetFileImport', () => {
       });
     });
 
-    renderImport(REFERENCE_COORDINATE_TYPE_ICRS.value);
+    renderImport(REFERENCE_COORDINATE_KIND.ICRS);
     screen.getByTestId('csvUpload').click();
 
     expect(notifyErrorMock).toHaveBeenCalled();
+  });
+
+  // Parses the rows given, as the file's rows under its header
+  const importRows = (fields: string[], data: Record<string, string>[]) => {
+    getParseMock().mockImplementation((_file, opts: any) => {
+      opts.complete({ meta: { fields }, data });
+    });
+    screen.getByTestId('csvUpload').click();
+  };
+
+  it('leaves out the rows that are not valid targets, and imports the rest', () => {
+    renderImport(REFERENCE_COORDINATE_KIND.ICRS);
+    importRows(
+      ['name', 'ra', 'dec'],
+      [
+        { name: 'Good', ra: '12:00:00', dec: '-45:00:00' },
+        { name: 'Bad RA', ra: '25:00:00', dec: '-45:00:00' },
+        { name: 'No Dec', ra: '12:00:00', dec: '' }
+      ]
+    );
+
+    expect(form.getValues('targets').map((target) => target.name)).toEqual(['Good']);
+    expect(notifyErrorMock).toHaveBeenCalled();
+    expect(notifySuccessMock).not.toHaveBeenCalled();
+  });
+
+  it("leaves out a row repeating a target's name, ignoring case", () => {
+    renderImport(REFERENCE_COORDINATE_KIND.ICRS);
+    act(() => {
+      form.setValue('targets', [
+        { ...newTarget('existing', REFERENCE_COORDINATE_KIND.ICRS), name: 'M2' }
+      ]);
+    });
+    importRows(
+      ['name', 'ra', 'dec'],
+      [
+        { name: 'm2', ra: '12:00:00', dec: '-45:00:00' },
+        { name: 'M3', ra: '12:00:00', dec: '-45:00:00' },
+        { name: 'm3', ra: '13:00:00', dec: '-40:00:00' }
+      ]
+    );
+
+    expect(form.getValues('targets').map((target) => target.name)).toEqual(['M2', 'M3']);
+    expect(notifyErrorMock).toHaveBeenCalled();
+  });
+
+  it('leaves out a Galactic row with an empty coordinate, rather than reading it as 0', () => {
+    renderImport(REFERENCE_COORDINATE_KIND.GALACTIC);
+    importRows(
+      ['name', 'longitude', 'latitude'],
+      [{ name: 'NoLat', longitude: '20', latitude: '' }]
+    );
+
+    expect(form.getValues('targets')).toEqual([]);
+    expect(notifyErrorMock).toHaveBeenCalled();
+  });
+
+  it('imports the names and coordinates trimmed', () => {
+    renderImport(REFERENCE_COORDINATE_KIND.ICRS);
+    importRows(['name', 'ra', 'dec'], [{ name: ' Spaced ', ra: ' 12:00:00 ', dec: '-45:00:00' }]);
+
+    expect(form.getValues('targets')[0]).toMatchObject({
+      name: 'Spaced',
+      referenceCoordinate: { raStr: '12:00:00', decStr: '-45:00:00' }
+    });
   });
 
   it('Parser error callback', () => {
@@ -169,7 +232,7 @@ describe('TargetFileImport', () => {
       opts.error('Parser failed');
     });
 
-    renderImport(REFERENCE_COORDINATE_TYPE_ICRS.value);
+    renderImport(REFERENCE_COORDINATE_KIND.ICRS);
     screen.getByTestId('csvUpload').click();
 
     expect(notifyErrorMock).toHaveBeenCalled();

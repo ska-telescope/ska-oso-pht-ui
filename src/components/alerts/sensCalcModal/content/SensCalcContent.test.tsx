@@ -6,7 +6,7 @@ import { MockProposalBackend } from '@/services/axios/get/getProposal/mockPropos
 import { mapPdmToForm } from '@/models/proposals/pdmMapper';
 import SensCalcContent from './SensCalcContent';
 import TestProposalFormProvider from '@/models/proposals/testing/TestProposalFormProvider';
-import type { ProposalType } from '@/models/proposals/proposal';
+import { newTarget, REFERENCE_COORDINATE_KIND } from '@/models/proposals/targets';
 import { SENSITIVITY_STATE } from '@/utils/constants';
 import type { Sensitivity, SensitivityValues } from '@/models/proposals/targetObservation';
 
@@ -33,7 +33,7 @@ const FormWithTarget = ({ children }: { children: React.ReactNode }) => (
   <TestProposalFormProvider
     values={{
       prslId: 'p1',
-      targets: [{ id: 't1', name: 'Target A' }] as ProposalType['targets'],
+      targets: [{ ...newTarget('t1', REFERENCE_COORDINATE_KIND.ICRS), name: 'Target A' }],
       observations,
       dataProducts
     }}

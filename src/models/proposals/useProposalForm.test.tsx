@@ -1,17 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { getProposalFormDefaults, useProposalForm } from './useProposalForm';
-import { PROPOSAL_TYPE, VELOCITY_DEFINITION } from '@/utils/constants';
+import { PROPOSAL_TYPE } from '@/utils/constants';
+import { newTarget, REFERENCE_COORDINATE_KIND } from './targets';
 
 const slicesFor = (id: string) => ({
-  targets: [
-    {
-      id: `target-${id}`,
-      name: `Target ${id}`,
-      kind: 0,
-      velocityDefinition: VELOCITY_DEFINITION.RADIO
-    }
-  ],
+  targets: [{ ...newTarget(`target-${id}`, REFERENCE_COORDINATE_KIND.ICRS), name: `Target ${id}` }],
   targetObservation: [
     { targetId: `target-${id}`, observationId: `obs-${id}`, dataProductsSDPId: `sdp-${id}` }
   ],

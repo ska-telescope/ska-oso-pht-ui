@@ -1,17 +1,16 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import '@testing-library/jest-dom';
-import { targetsToPdm } from '@/models/proposals/targets';
 import { MockCalibratorFrontendList } from './mockCalibratorListFrontend';
 import { MockCalibratorBackendList } from './mockCalibratorListBackend';
+import { BAND_1_STR, SA_AA2 } from '@utils/constants.ts';
+import type { CalibratorInput } from '@/models/proposals/calibrationStrategy';
 import {
-  BAND_1_STR,
-  REFERENCE_COORDINATE_TYPE_GALACTIC,
-  REFERENCE_COORDINATE_TYPE_ICRS,
-  REFERENCE_COORDINATE_TYPE_SSO,
-  SA_AA2
-} from '@utils/constants.ts';
-import { Calibrator } from '@/utils/types/calibrationStrategy';
-import { Target } from '@/utils/types/target';
+  newTarget,
+  RADIAL_MOTION_TYPE,
+  REFERENCE_COORDINATE_KIND,
+  type TargetInput,
+  targetsToPdm
+} from '@/models/proposals/targets';
 import {
   newObservation,
   newSvObservation,
@@ -23,21 +22,21 @@ import GetCalibratorList from '@services/axios/get/getCalibratorList/getCalibrat
 describe('GetCalibratorList Service', () => {
   let mockedAuthClient: any;
 
-  const mockTarget: Target = {
-    id: 1,
+  const mockTarget: TargetInput = {
+    ...newTarget('target-1', REFERENCE_COORDINATE_KIND.ICRS),
     name: 'M89',
-    kind: REFERENCE_COORDINATE_TYPE_ICRS.value,
-    raStr: '12:35:39.8073',
-    decStr: '12:33:22.831',
+    referenceCoordinate: {
+      kind: REFERENCE_COORDINATE_KIND.ICRS,
+      raStr: '12:35:39.8073',
+      decStr: '12:33:22.831'
+    },
+    radialMotion: { type: RADIAL_MOTION_TYPE.REDSHIFT, redshift: 0.000914 }
+  };
 
-    velType: 1,
-    redshift: '0.000914'
-  } as Target;
-
-  const mockSSOTarget: Target = {
-    id: 1,
+  const mockSSOTarget: TargetInput = {
+    ...newTarget('target-1', REFERENCE_COORDINATE_KIND.SPECIAL),
     name: 'Venus',
-    kind: REFERENCE_COORDINATE_TYPE_SSO.value
+    referenceCoordinate: { kind: REFERENCE_COORDINATE_KIND.SPECIAL, name: 'Venus' }
   };
 
   // LOW, for 1 h
@@ -71,7 +70,7 @@ describe('GetCalibratorList Service', () => {
       mockedAuthClient,
       mockObservation,
       mockTarget
-    )) as Calibrator[];
+    )) as CalibratorInput[];
 
     expect(result).to.deep.equal(MockCalibratorFrontendList);
   });
@@ -108,7 +107,10 @@ describe('GetCalibratorList Service', () => {
     async (_reason, coordinates) => {
       const result = await GetCalibratorList(mockedAuthClient, mockObservation, {
         ...mockTarget,
-        ...coordinates
+        referenceCoordinate: {
+          ...mockTarget.referenceCoordinate,
+          ...coordinates
+        } as TargetInput['referenceCoordinate']
       });
 
       expect(result).toBe('error.CALIBRATOR_REQUIRES_COORDINATES');
@@ -117,8 +119,11 @@ describe('GetCalibratorList Service', () => {
   );
 
   describe('for a target in galactic coordinates', () => {
-    const galactic = (l?: number, b?: number) =>
-      ({ id: 'g1', name: 'G1', kind: REFERENCE_COORDINATE_TYPE_GALACTIC.value, l, b }) as Target;
+    const galactic = (l: number | null, b: number | null): TargetInput => ({
+      ...newTarget('g1', REFERENCE_COORDINATE_KIND.GALACTIC),
+      name: 'G1',
+      referenceCoordinate: { kind: REFERENCE_COORDINATE_KIND.GALACTIC, l, b }
+    });
 
     test('calls the API when the coordinates are valid', async () => {
       mockedAuthClient.post.mockResolvedValue({ data: MockCalibratorBackendList });
@@ -129,9 +134,9 @@ describe('GetCalibratorList Service', () => {
     });
 
     test.each([
-      ['a missing longitude', undefined, 10],
+      ['a missing longitude', null, 10],
       ['a longitude of 360', 360, 10],
-      ['a missing latitude', 10, undefined],
+      ['a missing latitude', 10, null],
       ['a latitude out of range', 10, 91]
     ])('returns an error without calling the API for %s', async (_reason, l, b) => {
       const result = await GetCalibratorList(mockedAuthClient, mockObservation, galactic(l, b));

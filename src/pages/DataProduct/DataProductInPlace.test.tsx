@@ -10,7 +10,8 @@ import {
   STEPPED_FIELD,
   steppedFromPdm
 } from '@/models/proposals/dataProducts';
-import { REFERENCE_COORDINATE_TYPE_SSO, SENSITIVITY_STATE } from '@/utils/constants.ts';
+import { SENSITIVITY_STATE } from '@/utils/constants.ts';
+import { newTarget, REFERENCE_COORDINATE_KIND } from '@/models/proposals/targets';
 import DataProductInPlace from './DataProductInPlace';
 import { ProposalType } from '@/models/proposals/proposal';
 import { PstMode } from '@/generated/models';
@@ -257,10 +258,9 @@ describe('DataProductInPlace', () => {
         targetObservation: [link({ state: SENSITIVITY_STATE.CALCULATING })],
         targets: [
           {
-            id: 'T1',
+            ...newTarget('T1', REFERENCE_COORDINATE_KIND.SPECIAL),
             name: 'Jupiter',
-            kind: REFERENCE_COORDINATE_TYPE_SSO.value,
-            velocityDefinition: 'RADIO'
+            referenceCoordinate: { kind: REFERENCE_COORDINATE_KIND.SPECIAL, name: 'Jupiter' }
           }
         ]
       });

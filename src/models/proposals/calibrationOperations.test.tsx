@@ -2,11 +2,10 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { MockCalibratorBackendList } from '@services/axios/get/getCalibratorList/mockCalibratorListBackend.tsx';
 import { AxiosAuthClient } from '@services/axios/axiosAuthClient/axiosAuthClient';
 import * as helpers from '@/utils/helpers';
-import { REFERENCE_COORDINATE_TYPE_SSO } from '@/utils/constants';
-import { CalibrationStrategy } from '@/utils/types/calibrationStrategy';
-import Target from '@/utils/types/target';
+import type { CalibrationStrategyInput } from './calibrationStrategy';
 import { mockTarget } from '@/utils/autoLinking/mockTarget';
 import { newSvObservation, OBSERVING_MODE } from './observations';
+import { REFERENCE_COORDINATE_KIND } from './targets';
 import { mockCalibration } from '@/utils/autoLinking/mockCalibration';
 import {
   buildCalibrationStrategy,
@@ -21,7 +20,10 @@ const mockObservation = { ...newSvObservation(OBSERVING_MODE.CONTINUUM, 15), id:
 const authClient = { post: vi.fn() };
 const client = authClient as unknown as AxiosAuthClient;
 
-const strategy = (observationIdRef: string, notes: string | null = null): CalibrationStrategy => ({
+const strategy = (
+  observationIdRef: string,
+  notes: string | null = null
+): CalibrationStrategyInput => ({
   observatoryDefined: true,
   id: `cal-${observationIdRef}`,
   observationIdRef,
@@ -40,7 +42,7 @@ describe('buildCalibrationStrategy', () => {
 
     const calibration = await buildCalibrationStrategy(client, {
       observation: mockObservation,
-      target: mockTarget as Target
+      target: mockTarget
     });
 
     expect(calibration).toEqual(mockCalibration);
@@ -51,7 +53,7 @@ describe('buildCalibrationStrategy', () => {
 
     const calibration = await buildCalibrationStrategy(client, {
       observation: mockObservation,
-      target: mockTarget as Target,
+      target: mockTarget,
       notes: 'Keep these'
     });
 
@@ -61,7 +63,11 @@ describe('buildCalibrationStrategy', () => {
   test('looks up no calibrators for a solar system object', async () => {
     const calibration = await buildCalibrationStrategy(client, {
       observation: mockObservation,
-      target: { ...(mockTarget as Target), kind: REFERENCE_COORDINATE_TYPE_SSO.value }
+      target: {
+        ...mockTarget,
+        name: 'Mars',
+        referenceCoordinate: { kind: REFERENCE_COORDINATE_KIND.SPECIAL, name: 'Mars' }
+      }
     });
 
     expect(calibration).toEqual(expect.objectContaining({ calibrators: null }));
@@ -74,7 +80,7 @@ describe('buildCalibrationStrategy', () => {
 
     const pending = buildCalibrationStrategy(client, {
       observation: mockObservation,
-      target: mockTarget as Target
+      target: mockTarget
     });
     await vi.runAllTimersAsync();
     const calibration = await pending;
@@ -85,7 +91,7 @@ describe('buildCalibrationStrategy', () => {
 });
 
 describe('lookupCalibrators', () => {
-  const lookup = () => lookupCalibrators(client, mockObservation, mockTarget as Target);
+  const lookup = () => lookupCalibrators(client, mockObservation, mockTarget);
   const failed = vi.fn();
   let unsubscribe = () => {};
 
@@ -127,7 +133,7 @@ describe('lookupCalibrators', () => {
     expect(calibrators).toBeNull();
     expect(failed).toHaveBeenCalledExactlyOnceWith({
       observationId: mockObservation.id,
-      targetId: (mockTarget as Target).id
+      targetId: mockTarget.id
     });
   });
 
@@ -167,8 +173,8 @@ describe('lookupCalibrators', () => {
 
     const older = lookup();
     const solarSystem = lookupCalibrators(client, mockObservation, {
-      ...(mockTarget as Target),
-      kind: REFERENCE_COORDINATE_TYPE_SSO.value
+      ...mockTarget,
+      referenceCoordinate: { kind: REFERENCE_COORDINATE_KIND.SPECIAL, name: 'Mars' }
     });
     finishOlder({ data: MockCalibratorBackendList });
 
@@ -180,11 +186,7 @@ describe('lookupCalibrators', () => {
     authClient.post.mockResolvedValue({ data: MockCalibratorBackendList });
 
     const first = lookup();
-    const other = lookupCalibrators(
-      client,
-      { ...mockObservation, id: 'obs-other' },
-      mockTarget as Target
-    );
+    const other = lookupCalibrators(client, { ...mockObservation, id: 'obs-other' }, mockTarget);
 
     expect(await settle(first)).toEqual(mockCalibration.calibrators);
     expect(await settle(other)).toEqual(mockCalibration.calibrators);
@@ -192,7 +194,10 @@ describe('lookupCalibrators', () => {
 
   test('neither asks nor reports a failure when the target has no valid coordinates', async () => {
     const calibrators = await settle(
-      lookupCalibrators(client, mockObservation, { ...(mockTarget as Target), raStr: '' })
+      lookupCalibrators(client, mockObservation, {
+        ...mockTarget,
+        referenceCoordinate: { kind: REFERENCE_COORDINATE_KIND.ICRS, raStr: '', decStr: '' }
+      })
     );
 
     expect(calibrators).toBeNull();
@@ -206,9 +211,7 @@ describe('lookupCalibrators', () => {
       integrationTime: { ...mockObservation.integrationTime, value: null }
     };
 
-    const calibrators = await settle(
-      lookupCalibrators(client, noIntegrationTime, mockTarget as Target)
-    );
+    const calibrators = await settle(lookupCalibrators(client, noIntegrationTime, mockTarget));
 
     expect(calibrators).toBeNull();
     expect(authClient.post).not.toHaveBeenCalled();

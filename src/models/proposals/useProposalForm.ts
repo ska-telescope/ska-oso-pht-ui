@@ -31,8 +31,7 @@ export function useProposalForm(
   osd: ObservationOsd = {},
   initialValues: ProposalType = getProposalFormDefaults()
 ) {
-  // The OSD loads after the form is created. The form takes the resolver it is given on each
-  // render, so this one is rebuilt when the OSD changes.
+  // Checks against the OSD, which loads after the form is created; only rebuilt when it changes
   const resolver = React.useMemo(
     () => getProposalResolver({ low: osd.low, mid: osd.mid }),
     [osd.low, osd.mid]

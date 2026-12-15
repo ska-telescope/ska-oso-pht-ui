@@ -68,3 +68,17 @@ export function saveProposalDraft(prslId: string, values: ProposalType) {
   const draft: ProposalDraft = { savedAt: new Date().toISOString(), values };
   writeJSON(STORAGE_KEYS.proposalDraft(prslId), draft);
 }
+
+/** The stored draft of the given proposal, or null if there is none. */
+export function loadProposalDraft(prslId: string): ProposalDraft | null {
+  const draft = readJSON<ProposalDraft>(STORAGE_KEYS.proposalDraft(prslId));
+  return draft?.values?.prslId === prslId ? draft : null;
+}
+
+export function clearProposalDraft(prslId: string) {
+  try {
+    window.localStorage.removeItem(STORAGE_KEYS.proposalDraft(prslId));
+  } catch {
+    // Storage can be unavailable
+  }
+}
