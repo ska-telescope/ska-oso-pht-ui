@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { getProposalSchema } from './proposal';
+import { fitsProposalForm, getProposalSchema } from './proposal';
 import { getProposalFormDefaults } from './useProposalForm';
 import { newTarget, REFERENCE_COORDINATE_KIND } from './targets';
 import { PROPOSAL_TYPE } from '@/utils/constants';
@@ -129,5 +129,58 @@ describe('proposal form values', () => {
     const first = getProposalFormDefaults();
     first.targets.push({ ...newTarget('t1', REFERENCE_COORDINATE_KIND.ICRS), name: 'M2' });
     expect(getProposalFormDefaults().targets).toEqual([]);
+  });
+});
+
+describe('fitsProposalForm', () => {
+  const target = { ...newTarget('target-1', REFERENCE_COORDINATE_KIND.ICRS), name: 'HL Tau' };
+
+  test('accepts unfinished values', () => {
+    expect(
+      fitsProposalForm({
+        ...getProposalFormDefaults(),
+        // An RA half typed in, and a velocity not entered yet
+        targets: [
+          {
+            ...target,
+            referenceCoordinate: { kind: REFERENCE_COORDINATE_KIND.ICRS, raStr: '04:3', decStr: '' }
+          }
+        ]
+      })
+    ).toBe(true);
+  });
+
+  test('rejects a target in an older format', () => {
+    // As the form held a target before its coordinates moved into a referenceCoordinate
+    const { referenceCoordinate: _, radialMotion: __, ...oldTarget } = target;
+    expect(
+      fitsProposalForm({
+        ...getProposalFormDefaults(),
+        targets: [{ ...oldTarget, kind: 0, raStr: '04:31:38.4', decStr: '+18:13:57.0' }]
+      })
+    ).toBe(false);
+  });
+
+  test('rejects a value no longer in its enum', () => {
+    expect(
+      fitsProposalForm({
+        ...getProposalFormDefaults(),
+        proposalType: { type: 'old_type', subTypes: [] }
+      })
+    ).toBe(false);
+  });
+
+  test('accepts an enum not chosen yet', () => {
+    expect(
+      fitsProposalForm({ ...getProposalFormDefaults(), proposalType: { type: null, subTypes: [] } })
+    ).toBe(true);
+  });
+
+  test('rejects a subgroup of the wrong type', () => {
+    expect(fitsProposalForm({ ...getProposalFormDefaults(), targets: {} })).toBe(false);
+  });
+
+  test('rejects values that are not a proposal', () => {
+    expect(fitsProposalForm(null)).toBe(false);
   });
 });
