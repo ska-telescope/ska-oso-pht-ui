@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import Visualization from './visualization';
-import GetVisibility from '@services/axios/get/getVisibilitySVG/getVisibilitySVG.tsx';
+import { getVisibilitySvg } from '@/services/api/proposalPreparation/visibility';
 
-vi.mock('@services/axios/get/getVisibilitySVG/getVisibilitySVG.tsx', () => ({
-  default: vi.fn()
+vi.mock('@/services/api/proposalPreparation/visibility', () => ({
+  getVisibilitySvg: vi.fn()
 }));
 
 vi.mock('@/services/i18n/useScopedTranslation', () => ({
@@ -13,8 +13,8 @@ vi.mock('@/services/i18n/useScopedTranslation', () => ({
   })
 }));
 
-const getVisibility = vi.mocked(GetVisibility);
-type Visibility = Awaited<ReturnType<typeof GetVisibility>>;
+const getVisibility = vi.mocked(getVisibilitySvg);
+type Visibility = Awaited<ReturnType<typeof getVisibilitySvg>>;
 const plot = (svg: string) => ({ data: svg }) as Visibility;
 
 describe('Visualization', () => {

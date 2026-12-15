@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box } from '@mui/material';
-import GetVisibility from '@services/axios/get/getVisibilitySVG/getVisibilitySVG.tsx';
+import { getVisibilitySvg } from '@/services/api/proposalPreparation/visibility';
 import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 
 interface VisualizationProps {
@@ -19,10 +19,9 @@ export default function Visualization({ ra, dec }: VisualizationProps) {
 
   React.useEffect(() => {
     let current = true; // a response for earlier coordinates is dropped
-    GetVisibility(ra, dec, 'LOW').then((response) => {
+    getVisibilitySvg(ra, dec, 'LOW').then(({ data }) => {
       if (current) {
-        const svg = typeof response === 'object' && 'data' in response ? response.data : null;
-        setPlot({ ra, dec, svg });
+        setPlot({ ra, dec, svg: data ?? null });
       }
     });
     return () => {
