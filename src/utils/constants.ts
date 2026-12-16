@@ -526,7 +526,6 @@ export const SPEED_OF_LIGHT = 299792458; // m/s
 // TODO get from OSD
 export const AA2_LOW_LONGEST_BASELINE_M = 79e3;
 export const AA2_LOW_STATION_DIAMETER_M = 39;
-export const LOW_CONTINUUM_SPECTRAL_RESOLUTION_KHZ = (1e3 * 400) / 512 / 144;
 
 export const STATUS_OK = 0;
 export const STATUS_ERROR = 1;
