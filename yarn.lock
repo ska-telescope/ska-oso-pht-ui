@@ -1778,9 +1778,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@ska-telescope/ska-gui-components@npm:^4.1.0":
-  version: 4.1.0
-  resolution: "@ska-telescope/ska-gui-components@npm:4.1.0"
+"@ska-telescope/ska-gui-components@npm:^4.2.1":
+  version: 4.2.1
+  resolution: "@ska-telescope/ska-gui-components@npm:4.2.1"
   dependencies:
     "@base-ui/react": "npm:^1.8.0"
     "@mui/x-data-grid": "npm:^7.28.0"
@@ -1794,7 +1794,7 @@ __metadata:
   peerDependenciesMeta:
     react-hook-form:
       optional: true
-  checksum: 10c0/aabd218f8e46409f635bd28b40ff95fc750feb2a924e0229ec26012f01de54335442fe970d2cacdce12cc78d0a7b253bcfbdf9d986490200d67c8e1670a77d45
+  checksum: 10c0/04044500f5080a064cb2837898dae97fa82a5f81d0852589da1f0e60b950dfeb7449e36eaf075130f4e5706342fe9431aba4a1388e63a8c9e16c61fd08d1bbcc
   languageName: node
   linkType: hard
 
@@ -8093,7 +8093,7 @@ __metadata:
     "@mui/system": "npm:^7.3.11"
     "@mui/x-data-grid": "npm:^7.29.13"
     "@reduxjs/toolkit": "npm:^2.13.0"
-    "@ska-telescope/ska-gui-components": "npm:^4.1.0"
+    "@ska-telescope/ska-gui-components": "npm:^4.2.1"
     "@ska-telescope/ska-login-page": "npm:^2.0.0"
     "@ska-telescope/skuid": "npm:^3.0.0"
     "@testing-library/cypress": "npm:^10.1.3"
