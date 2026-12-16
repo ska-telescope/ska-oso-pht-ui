@@ -7,7 +7,6 @@ import {
   BAND_5B_STR,
   CHANNELS_OUT_DEFAULT,
   type FrequencyUnit,
-  LOW_CONTINUUM_SPECTRAL_RESOLUTION_KHZ,
   ROBUST_DEFAULT,
   SA_CUSTOM,
   TAPER_DEFAULT,
@@ -16,11 +15,12 @@ import {
 } from '@/utils/constants';
 import { convertFrequency } from '@/utils/helpers';
 import {
+  fixedChannelWidthHz,
   INTEGRATION_TIME_UNIT_HOURS,
-  MID_CHANNEL_WIDTH_HZ,
   OBSERVING_MODE,
   TELESCOPE,
   zoomChannelWidthHz,
+  type ObservationOsd,
   type Subarray,
   type Telescope,
   type LowObservationValues,
@@ -141,10 +141,11 @@ const inUnit = (frequency: { value: number; unit: FrequencyUnit }, unit: Frequen
  * channels.
  */
 export const getLowSpectralAveragingFactor = (
-  bandwidthKhz: number,
+  bandwidthHz: number,
+  channelWidthHz: number,
   dataProduct: DataProductInput
 ) => {
-  const totalChannels = bandwidthKhz / LOW_CONTINUUM_SPECTRAL_RESOLUTION_KHZ;
+  const totalChannels = bandwidthHz / channelWidthHz;
 
   const channelsOut = isImageDataProduct(dataProduct)
     ? dataProduct.channelsOut
@@ -170,7 +171,8 @@ type SpectralObservation<T> = Extract<T, { observingMode: typeof OBSERVING_MODE.
 const lowContinuumRequest = (
   observation: ContinuumObservation<LowObservationValues>,
   target: TargetValues,
-  dataProduct: DataProductInput
+  dataProduct: DataProductInput,
+  channelWidthHz: number
 ): LowContinuumRequest => ({
   ...lowArray(observation),
   ...weighting(dataProduct, ImageWeighting.Uniform),
@@ -179,7 +181,8 @@ const lowContinuumRequest = (
   freq_centre_mhz: inUnit(observation.centralFrequency, 'MHz'),
   bandwidth_mhz: inUnit(observation.bandwidth, 'MHz'),
   spectral_averaging_factor: getLowSpectralAveragingFactor(
-    inUnit(observation.bandwidth, 'kHz'),
+    inUnit(observation.bandwidth, 'Hz'),
+    channelWidthHz,
     dataProduct
   ),
   n_subbands: 1,
@@ -249,12 +252,13 @@ const midZoomRequest = (
 /**
  * The spectral resolution the calculator uses for an observation and data product, in kHz: LOW
  * continuum channels averaged into the data product's output channels, a MID channel, or the
- * width of a zoom channel. Null while what it depends on isn't set, and for PST, which isn't
- * calculated.
+ * width of a zoom channel. Null while what it depends on isn't set or the OSD isn't loaded, and
+ * for PST, which isn't calculated.
  */
 export const sensitivitySpectralResolutionKhz = (
   observation: ObservationInput,
-  dataProduct: DataProductInput
+  dataProduct: DataProductInput,
+  osd: ObservationOsd
 ): number | null => {
   switch (observation.observingMode) {
     case OBSERVING_MODE.SPECTRAL:
@@ -268,14 +272,26 @@ export const sensitivitySpectralResolutionKhz = (
     case OBSERVING_MODE.PST:
       return null;
     default: {
+      const channelWidthHz = fixedChannelWidthHz(
+        observation.telescope,
+        observation.observingMode,
+        osd
+      );
+      if (channelWidthHz === null) {
+        return null;
+      }
+      const channelWidthKhz = convertFrequency(channelWidthHz, 'Hz', 'kHz');
       if (observation.telescope === TELESCOPE.MID) {
-        return MID_SPECTRAL_AVERAGING_FACTOR * convertFrequency(MID_CHANNEL_WIDTH_HZ, 'Hz', 'kHz');
+        return MID_SPECTRAL_AVERAGING_FACTOR * channelWidthKhz;
       }
       const { value, unit } = observation.bandwidth;
       return value === null || unit === null
         ? null
-        : getLowSpectralAveragingFactor(convertFrequency(value, unit, 'kHz'), dataProduct) *
-            LOW_CONTINUUM_SPECTRAL_RESOLUTION_KHZ;
+        : getLowSpectralAveragingFactor(
+            convertFrequency(value, unit, 'Hz'),
+            channelWidthHz,
+            dataProduct
+          ) * channelWidthKhz;
     }
   }
 };
@@ -303,13 +319,15 @@ export const getSensitivityDataProduct = (
 /**
  * Builds the calculator request for one target, valid observation and data product.
  *
- * Returns null when the calculator doesn't apply: SSO targets and the PST observing mode. A
- * continuum and spectral line observation is calculated as continuum.
+ * Returns null when the calculator doesn't apply: SSO targets and the PST observing mode, and for
+ * LOW continuum while the OSD isn't loaded. A continuum and spectral line observation is
+ * calculated as continuum.
  */
 export const buildSensitivityRequest = (
   observation: ObservationValues,
   target: TargetValues,
-  dataProduct: DataProductInput
+  dataProduct: DataProductInput,
+  osd: ObservationOsd
 ): SensitivityRequest | null => {
   if (
     target.referenceCoordinate.kind === REFERENCE_COORDINATE_KIND.SPECIAL ||
@@ -330,16 +348,20 @@ export const buildSensitivityRequest = (
           body: midZoomRequest(observation, target, dataProduct)
         };
   }
-  return observation.telescope === TELESCOPE.LOW
-    ? {
-        mode: SENS_CALC_MODE.CONTINUUM,
-        path: 'low/continuum/calculate',
-        body: lowContinuumRequest(observation, target, dataProduct)
-      }
+  if (observation.telescope === TELESCOPE.MID) {
+    return {
+      mode: SENS_CALC_MODE.CONTINUUM,
+      path: 'mid/continuum/calculate',
+      body: midContinuumRequest(observation, target, dataProduct)
+    };
+  }
+  const channelWidthHz = fixedChannelWidthHz(observation.telescope, observation.observingMode, osd);
+  return channelWidthHz === null
+    ? null
     : {
         mode: SENS_CALC_MODE.CONTINUUM,
-        path: 'mid/continuum/calculate',
-        body: midContinuumRequest(observation, target, dataProduct)
+        path: 'low/continuum/calculate',
+        body: lowContinuumRequest(observation, target, dataProduct, channelWidthHz)
       };
 };
 

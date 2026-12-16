@@ -16,6 +16,7 @@ import {
   type TargetValues
 } from '@/models/proposals/targets';
 import { DATA_PRODUCT_KIND, type DataProductInput } from '@/models/proposals/dataProducts';
+import { MockObservatoryDataFrontend } from '@/utils/osd/testing/mockObservatoryDataFrontend';
 import {
   buildSensitivityRequest,
   getSensitivityDataProduct,
@@ -25,6 +26,8 @@ import {
 } from './calculate';
 import { SENS_CALC_ERROR_KIND } from './client';
 import type { ContinuumResult, ZoomResult } from './types';
+
+const OSD = MockObservatoryDataFrontend.capabilities;
 
 // A valid target: the coordinates given, with a new target's other values
 const target = (
@@ -135,8 +138,12 @@ const zoomResponse = { data: [{ transformed_result: [SPECTRAL_RESULT] }] };
 const mockPost = (response: unknown) => vi.spyOn(publicAxios, 'post').mockResolvedValue(response);
 
 /** The request for an observation, target and data product the calculator supports. */
-const build = (...args: Parameters<typeof buildSensitivityRequest>) => {
-  const request = buildSensitivityRequest(...args);
+const build = (
+  observation: ObservationValues,
+  target: TargetValues,
+  dataProduct: DataProductInput
+) => {
+  const request = buildSensitivityRequest(observation, target, dataProduct, OSD);
   if (!request) throw new Error('Expected a sensitivity request');
   return request;
 };
@@ -313,7 +320,11 @@ describe('buildSensitivityRequest', () => {
       target: ICRS_TARGET
     }
   ])('builds no request for $name', ({ observation, target }) => {
-    expect(buildSensitivityRequest(observation, target, imageDataProduct())).toBeNull();
+    expect(buildSensitivityRequest(observation, target, imageDataProduct(), OSD)).toBeNull();
+  });
+
+  test('builds no LOW continuum request while the OSD is not loaded', () => {
+    expect(buildSensitivityRequest(LOW_CONTINUUM, ICRS_TARGET, imageDataProduct(), {})).toBeNull();
   });
 });
 
@@ -346,24 +357,28 @@ describe('getSensitivityDataProduct', () => {
 describe('sensitivitySpectralResolutionKhz', () => {
   test('is the LOW continuum channels averaged into the output channels', () => {
     // 691 channels of 5.43 kHz, as in the LOW continuum request
-    expect(sensitivitySpectralResolutionKhz(LOW_CONTINUUM, imageDataProduct())).toBeCloseTo(
+    expect(sensitivitySpectralResolutionKhz(LOW_CONTINUUM, imageDataProduct(), OSD)).toBeCloseTo(
       691 * ((1e3 * 400) / 512 / 144),
       9
     );
   });
 
   test('is a MID channel for MID continuum', () => {
-    expect(sensitivitySpectralResolutionKhz(MID_CONTINUUM, imageDataProduct())).toBe(13.44);
+    expect(sensitivitySpectralResolutionKhz(MID_CONTINUUM, imageDataProduct(), OSD)).toBe(13.44);
   });
 
   test('is the exact width of a zoom channel for spectral line', () => {
-    expect(sensitivitySpectralResolutionKhz(LOW_ZOOM, imageDataProduct())).toBe(
+    expect(sensitivitySpectralResolutionKhz(LOW_ZOOM, imageDataProduct(), OSD)).toBe(
       zoomChannelWidthHz(TELESCOPE.LOW, 8) / 1e3
     );
   });
 
   test('is none for PST, which is not calculated', () => {
-    expect(sensitivitySpectralResolutionKhz(LOW_PST, imageDataProduct())).toBeNull();
+    expect(sensitivitySpectralResolutionKhz(LOW_PST, imageDataProduct(), OSD)).toBeNull();
+  });
+
+  test('is none for LOW continuum while the OSD is not loaded', () => {
+    expect(sensitivitySpectralResolutionKhz(LOW_CONTINUUM, imageDataProduct(), {})).toBeNull();
   });
 });
 
