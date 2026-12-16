@@ -17,8 +17,8 @@
 /**
  * 
  * @export
- * @interface LowSubarrayNumberDishIdsInner
+ * @interface ChannelWidthHz
  */
-export interface LowSubarrayNumberDishIdsInner {
+export interface ChannelWidthHz {
 }
 

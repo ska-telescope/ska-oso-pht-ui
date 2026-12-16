@@ -15,7 +15,7 @@ UNRELEASED
 * Bugfix: Calibration notes edited while calibrators are being looked up are kept
 * Bugfix: Page now scrolls to top after proposal selection
 * Dependency update: Sensitivity Calculator v12.0.2
-* Dependency update: OSO Services v17.2.2
+* Dependency update: OSO Services v18.1.0
 * Library update: SKA GUI Components v4.2.1
 * Changed: Target name resolution error improved and shown in a pop-up
 * Changed: Do not allow duplicate target names when adding multiple targets

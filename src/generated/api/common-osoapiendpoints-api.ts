@@ -34,19 +34,19 @@ import type { Target } from '../models';
 export const CommonOSOAPIEndpointsApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
         /**
-         * Function that requests to /coordinates/{identifier}/{reference_frame} is mapped to  Query celestial coordinates for a given object name from SIMBAD, NED and Vizier databases.  :param identifier: A string representing the name of the object to query. :param reference_frame: A string representing the reference frame to return the coordinates in (\"galactic\" or \"equatorial\"). :return: An OSO PDM Target object with the name, reference_coordinates and radial velocity populated. :rtype: Target
+         * Function that requests to /coordinates/{identifier}/{reference_frame} is mapped to  Query celestial coordinates for a given object name from the SIMBAD and NED databases.  :param identifier: A string representing the name of the object to query. :param reference_frame: A string representing the reference frame to return the coordinates in (\"galactic\" or \"equatorial\"). :return: An OSO PDM Target object with the name, reference_coordinates and radial velocity populated. :rtype: Target
          * @summary Look up the coordinates for the given object identifier in astronomy catalogs.
          * @param {string} identifier 
          * @param {ReferenceFrame} referenceFrame 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getSystemcoordinatesOsoApiV17CoordinatesIdentifierReferenceFrameGet: async (identifier: string, referenceFrame: ReferenceFrame, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        getSystemcoordinatesOsoApiV18CoordinatesIdentifierReferenceFrameGet: async (identifier: string, referenceFrame: ReferenceFrame, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'identifier' is not null or undefined
-            assertParamExists('getSystemcoordinatesOsoApiV17CoordinatesIdentifierReferenceFrameGet', 'identifier', identifier)
+            assertParamExists('getSystemcoordinatesOsoApiV18CoordinatesIdentifierReferenceFrameGet', 'identifier', identifier)
             // verify required parameter 'referenceFrame' is not null or undefined
-            assertParamExists('getSystemcoordinatesOsoApiV17CoordinatesIdentifierReferenceFrameGet', 'referenceFrame', referenceFrame)
-            const localVarPath = `/oso/api/v17/coordinates/{identifier}/{reference_frame}`
+            assertParamExists('getSystemcoordinatesOsoApiV18CoordinatesIdentifierReferenceFrameGet', 'referenceFrame', referenceFrame)
+            const localVarPath = `/oso/api/v18/coordinates/{identifier}/{reference_frame}`
                 .replace(`{${"identifier"}}`, encodeURIComponent(String(identifier)))
                 .replace(`{${"reference_frame"}}`, encodeURIComponent(String(referenceFrame)));
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
@@ -81,14 +81,14 @@ export const CommonOSOAPIEndpointsApiAxiosParamCreator = function (configuration
          * @param {string} [b] Galactic latitude e.g. -5.7833
          * @param {string} [coordSystem] ICRS | Galactic
          * @param {boolean} [showAteam] Overlay A-team source elevations and separations
-         * @param {number} [minElevationDeg] Minimum elevation in degrees
+         * @param {number | null} [minElevationDeg] Minimum elevation in degrees. Defaults to the array\&#39;s minimum elevation in the OSD
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        visibilitySvgOsoApiV17VisibilityVisibilityGet: async (array: string, ra?: string, dec?: string, l?: string, b?: string, coordSystem?: string, showAteam?: boolean, minElevationDeg?: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        visibilitySvgOsoApiV18VisibilityVisibilityGet: async (array: string, ra?: string, dec?: string, l?: string, b?: string, coordSystem?: string, showAteam?: boolean, minElevationDeg?: number | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'array' is not null or undefined
-            assertParamExists('visibilitySvgOsoApiV17VisibilityVisibilityGet', 'array', array)
-            const localVarPath = `/oso/api/v17/visibility/visibility`;
+            assertParamExists('visibilitySvgOsoApiV18VisibilityVisibilityGet', 'array', array)
+            const localVarPath = `/oso/api/v18/visibility/visibility`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
             let baseOptions;
@@ -154,17 +154,17 @@ export const CommonOSOAPIEndpointsApiFp = function(configuration?: Configuration
     const localVarAxiosParamCreator = CommonOSOAPIEndpointsApiAxiosParamCreator(configuration)
     return {
         /**
-         * Function that requests to /coordinates/{identifier}/{reference_frame} is mapped to  Query celestial coordinates for a given object name from SIMBAD, NED and Vizier databases.  :param identifier: A string representing the name of the object to query. :param reference_frame: A string representing the reference frame to return the coordinates in (\"galactic\" or \"equatorial\"). :return: An OSO PDM Target object with the name, reference_coordinates and radial velocity populated. :rtype: Target
+         * Function that requests to /coordinates/{identifier}/{reference_frame} is mapped to  Query celestial coordinates for a given object name from the SIMBAD and NED databases.  :param identifier: A string representing the name of the object to query. :param reference_frame: A string representing the reference frame to return the coordinates in (\"galactic\" or \"equatorial\"). :return: An OSO PDM Target object with the name, reference_coordinates and radial velocity populated. :rtype: Target
          * @summary Look up the coordinates for the given object identifier in astronomy catalogs.
          * @param {string} identifier 
          * @param {ReferenceFrame} referenceFrame 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async getSystemcoordinatesOsoApiV17CoordinatesIdentifierReferenceFrameGet(identifier: string, referenceFrame: ReferenceFrame, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Target>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.getSystemcoordinatesOsoApiV17CoordinatesIdentifierReferenceFrameGet(identifier, referenceFrame, options);
+        async getSystemcoordinatesOsoApiV18CoordinatesIdentifierReferenceFrameGet(identifier: string, referenceFrame: ReferenceFrame, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Target>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getSystemcoordinatesOsoApiV18CoordinatesIdentifierReferenceFrameGet(identifier, referenceFrame, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['CommonOSOAPIEndpointsApi.getSystemcoordinatesOsoApiV17CoordinatesIdentifierReferenceFrameGet']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['CommonOSOAPIEndpointsApi.getSystemcoordinatesOsoApiV18CoordinatesIdentifierReferenceFrameGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -177,14 +177,14 @@ export const CommonOSOAPIEndpointsApiFp = function(configuration?: Configuration
          * @param {string} [b] Galactic latitude e.g. -5.7833
          * @param {string} [coordSystem] ICRS | Galactic
          * @param {boolean} [showAteam] Overlay A-team source elevations and separations
-         * @param {number} [minElevationDeg] Minimum elevation in degrees
+         * @param {number | null} [minElevationDeg] Minimum elevation in degrees. Defaults to the array\&#39;s minimum elevation in the OSD
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async visibilitySvgOsoApiV17VisibilityVisibilityGet(array: string, ra?: string, dec?: string, l?: string, b?: string, coordSystem?: string, showAteam?: boolean, minElevationDeg?: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<any>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.visibilitySvgOsoApiV17VisibilityVisibilityGet(array, ra, dec, l, b, coordSystem, showAteam, minElevationDeg, options);
+        async visibilitySvgOsoApiV18VisibilityVisibilityGet(array: string, ra?: string, dec?: string, l?: string, b?: string, coordSystem?: string, showAteam?: boolean, minElevationDeg?: number | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<any>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.visibilitySvgOsoApiV18VisibilityVisibilityGet(array, ra, dec, l, b, coordSystem, showAteam, minElevationDeg, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['CommonOSOAPIEndpointsApi.visibilitySvgOsoApiV17VisibilityVisibilityGet']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['CommonOSOAPIEndpointsApi.visibilitySvgOsoApiV18VisibilityVisibilityGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
     }
@@ -198,15 +198,15 @@ export const CommonOSOAPIEndpointsApiFactory = function (configuration?: Configu
     const localVarFp = CommonOSOAPIEndpointsApiFp(configuration)
     return {
         /**
-         * Function that requests to /coordinates/{identifier}/{reference_frame} is mapped to  Query celestial coordinates for a given object name from SIMBAD, NED and Vizier databases.  :param identifier: A string representing the name of the object to query. :param reference_frame: A string representing the reference frame to return the coordinates in (\"galactic\" or \"equatorial\"). :return: An OSO PDM Target object with the name, reference_coordinates and radial velocity populated. :rtype: Target
+         * Function that requests to /coordinates/{identifier}/{reference_frame} is mapped to  Query celestial coordinates for a given object name from the SIMBAD and NED databases.  :param identifier: A string representing the name of the object to query. :param reference_frame: A string representing the reference frame to return the coordinates in (\"galactic\" or \"equatorial\"). :return: An OSO PDM Target object with the name, reference_coordinates and radial velocity populated. :rtype: Target
          * @summary Look up the coordinates for the given object identifier in astronomy catalogs.
          * @param {string} identifier 
          * @param {ReferenceFrame} referenceFrame 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getSystemcoordinatesOsoApiV17CoordinatesIdentifierReferenceFrameGet(identifier: string, referenceFrame: ReferenceFrame, options?: RawAxiosRequestConfig): AxiosPromise<Target> {
-            return localVarFp.getSystemcoordinatesOsoApiV17CoordinatesIdentifierReferenceFrameGet(identifier, referenceFrame, options).then((request) => request(axios, basePath));
+        getSystemcoordinatesOsoApiV18CoordinatesIdentifierReferenceFrameGet(identifier: string, referenceFrame: ReferenceFrame, options?: RawAxiosRequestConfig): AxiosPromise<Target> {
+            return localVarFp.getSystemcoordinatesOsoApiV18CoordinatesIdentifierReferenceFrameGet(identifier, referenceFrame, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -218,12 +218,12 @@ export const CommonOSOAPIEndpointsApiFactory = function (configuration?: Configu
          * @param {string} [b] Galactic latitude e.g. -5.7833
          * @param {string} [coordSystem] ICRS | Galactic
          * @param {boolean} [showAteam] Overlay A-team source elevations and separations
-         * @param {number} [minElevationDeg] Minimum elevation in degrees
+         * @param {number | null} [minElevationDeg] Minimum elevation in degrees. Defaults to the array\&#39;s minimum elevation in the OSD
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        visibilitySvgOsoApiV17VisibilityVisibilityGet(array: string, ra?: string, dec?: string, l?: string, b?: string, coordSystem?: string, showAteam?: boolean, minElevationDeg?: number, options?: RawAxiosRequestConfig): AxiosPromise<any> {
-            return localVarFp.visibilitySvgOsoApiV17VisibilityVisibilityGet(array, ra, dec, l, b, coordSystem, showAteam, minElevationDeg, options).then((request) => request(axios, basePath));
+        visibilitySvgOsoApiV18VisibilityVisibilityGet(array: string, ra?: string, dec?: string, l?: string, b?: string, coordSystem?: string, showAteam?: boolean, minElevationDeg?: number | null, options?: RawAxiosRequestConfig): AxiosPromise<any> {
+            return localVarFp.visibilitySvgOsoApiV18VisibilityVisibilityGet(array, ra, dec, l, b, coordSystem, showAteam, minElevationDeg, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -236,7 +236,7 @@ export const CommonOSOAPIEndpointsApiFactory = function (configuration?: Configu
  */
 export class CommonOSOAPIEndpointsApi extends BaseAPI {
     /**
-     * Function that requests to /coordinates/{identifier}/{reference_frame} is mapped to  Query celestial coordinates for a given object name from SIMBAD, NED and Vizier databases.  :param identifier: A string representing the name of the object to query. :param reference_frame: A string representing the reference frame to return the coordinates in (\"galactic\" or \"equatorial\"). :return: An OSO PDM Target object with the name, reference_coordinates and radial velocity populated. :rtype: Target
+     * Function that requests to /coordinates/{identifier}/{reference_frame} is mapped to  Query celestial coordinates for a given object name from the SIMBAD and NED databases.  :param identifier: A string representing the name of the object to query. :param reference_frame: A string representing the reference frame to return the coordinates in (\"galactic\" or \"equatorial\"). :return: An OSO PDM Target object with the name, reference_coordinates and radial velocity populated. :rtype: Target
      * @summary Look up the coordinates for the given object identifier in astronomy catalogs.
      * @param {string} identifier 
      * @param {ReferenceFrame} referenceFrame 
@@ -244,8 +244,8 @@ export class CommonOSOAPIEndpointsApi extends BaseAPI {
      * @throws {RequiredError}
      * @memberof CommonOSOAPIEndpointsApi
      */
-    public getSystemcoordinatesOsoApiV17CoordinatesIdentifierReferenceFrameGet(identifier: string, referenceFrame: ReferenceFrame, options?: RawAxiosRequestConfig) {
-        return CommonOSOAPIEndpointsApiFp(this.configuration).getSystemcoordinatesOsoApiV17CoordinatesIdentifierReferenceFrameGet(identifier, referenceFrame, options).then((request) => request(this.axios, this.basePath));
+    public getSystemcoordinatesOsoApiV18CoordinatesIdentifierReferenceFrameGet(identifier: string, referenceFrame: ReferenceFrame, options?: RawAxiosRequestConfig) {
+        return CommonOSOAPIEndpointsApiFp(this.configuration).getSystemcoordinatesOsoApiV18CoordinatesIdentifierReferenceFrameGet(identifier, referenceFrame, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -258,13 +258,13 @@ export class CommonOSOAPIEndpointsApi extends BaseAPI {
      * @param {string} [b] Galactic latitude e.g. -5.7833
      * @param {string} [coordSystem] ICRS | Galactic
      * @param {boolean} [showAteam] Overlay A-team source elevations and separations
-     * @param {number} [minElevationDeg] Minimum elevation in degrees
+     * @param {number | null} [minElevationDeg] Minimum elevation in degrees. Defaults to the array\&#39;s minimum elevation in the OSD
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof CommonOSOAPIEndpointsApi
      */
-    public visibilitySvgOsoApiV17VisibilityVisibilityGet(array: string, ra?: string, dec?: string, l?: string, b?: string, coordSystem?: string, showAteam?: boolean, minElevationDeg?: number, options?: RawAxiosRequestConfig) {
-        return CommonOSOAPIEndpointsApiFp(this.configuration).visibilitySvgOsoApiV17VisibilityVisibilityGet(array, ra, dec, l, b, coordSystem, showAteam, minElevationDeg, options).then((request) => request(this.axios, this.basePath));
+    public visibilitySvgOsoApiV18VisibilityVisibilityGet(array: string, ra?: string, dec?: string, l?: string, b?: string, coordSystem?: string, showAteam?: boolean, minElevationDeg?: number | null, options?: RawAxiosRequestConfig) {
+        return CommonOSOAPIEndpointsApiFp(this.configuration).visibilitySvgOsoApiV18VisibilityVisibilityGet(array, ra, dec, l, b, coordSystem, showAteam, minElevationDeg, options).then((request) => request(this.axios, this.basePath));
     }
 }
 

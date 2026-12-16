@@ -30,12 +30,12 @@ vi.mock('../client', () => ({
   osoApiBasePath: '',
   api: {
     proposals: {
-      getProposalsForUserOsoApiV17PhtPrslsMineGet: mockMine,
-      getProposalsByStatusOsoApiV17PhtPrslsReviewableGet: mockReviewable,
-      getProposalOsoApiV17PhtPrslsPrslIdGet: mockGet,
-      updateProposalOsoApiV17PhtPrslsPrslIdPut: mockUpdate,
-      createProposalOsoApiV17PhtPrslsCreatePost: mockCreate,
-      validateProposalOsoApiV17PhtPrslsValidatePost: mockValidate
+      getProposalsForUserOsoApiV18PhtPrslsMineGet: mockMine,
+      getProposalsByStatusOsoApiV18PhtPrslsReviewableGet: mockReviewable,
+      getProposalOsoApiV18PhtPrslsPrslIdGet: mockGet,
+      updateProposalOsoApiV18PhtPrslsPrslIdPut: mockUpdate,
+      createProposalOsoApiV18PhtPrslsCreatePost: mockCreate,
+      validateProposalOsoApiV18PhtPrslsValidatePost: mockValidate
     }
   }
 }));

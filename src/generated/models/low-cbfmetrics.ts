@@ -20,6 +20,8 @@
  * @interface LowCBFMetrics
  */
 export interface LowCBFMetrics {
+    [key: string]: any;
+
     /**
      * 
      * @type {number}

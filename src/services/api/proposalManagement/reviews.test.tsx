@@ -17,9 +17,9 @@ vi.mock('../client', () => ({
   osoApiBasePath: '',
   api: {
     reviews: {
-      getReviewsForUserOsoApiV17PhtReviewsUsersReviewsGet: mockList,
-      createReviewOsoApiV17PhtReviewsCreatePost: mockCreate,
-      updateReviewOsoApiV17PhtReviewsReviewIdPut: mockUpdate
+      getReviewsForUserOsoApiV18PhtReviewsUsersReviewsGet: mockList,
+      createReviewOsoApiV18PhtReviewsCreatePost: mockCreate,
+      updateReviewOsoApiV18PhtReviewsReviewIdPut: mockUpdate
     }
   }
 }));

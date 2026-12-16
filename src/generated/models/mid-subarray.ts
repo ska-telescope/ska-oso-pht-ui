@@ -15,43 +15,51 @@
 
 // May contain unused imports in some cases
 // @ts-ignore
-import type { LowSubarrayNumberDishIdsInner } from './low-subarray-number-dish-ids-inner';
+import type { ReceptorsInner } from './receptors-inner';
 
 /**
  * 
  * @export
- * @interface Subarray
+ * @interface MidSubarray
  */
-export interface Subarray {
+export interface MidSubarray {
+    [key: string]: any;
+
     /**
      * 
      * @type {string}
-     * @memberof Subarray
+     * @memberof MidSubarray
      */
     'name': string;
     /**
      * 
-     * @type {Array<LowSubarrayNumberDishIdsInner>}
-     * @memberof Subarray
+     * @type {Array<ReceptorsInner>}
+     * @memberof MidSubarray
      */
-    'number_dish_ids': Array<LowSubarrayNumberDishIdsInner>;
+    'receptors': Array<ReceptorsInner>;
     /**
      * 
      * @type {number}
-     * @memberof Subarray
+     * @memberof MidSubarray
      */
     'available_bandwidth_hz': number;
     /**
      * 
      * @type {number}
-     * @memberof Subarray
+     * @memberof MidSubarray
      */
     'number_pst_beams': number;
     /**
      * 
      * @type {number}
-     * @memberof Subarray
+     * @memberof MidSubarray
      */
     'number_fsps': number;
+    /**
+     * 
+     * @type {Array<number>}
+     * @memberof MidSubarray
+     */
+    'allowed_channel_width_values_hz': Array<number>;
 }
 

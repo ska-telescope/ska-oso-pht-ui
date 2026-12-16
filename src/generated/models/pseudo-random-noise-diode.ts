@@ -20,6 +20,8 @@
  * @interface PseudoRandomNoiseDiode
  */
 export interface PseudoRandomNoiseDiode {
+    [key: string]: any;
+
     /**
      * 
      * @type {string}

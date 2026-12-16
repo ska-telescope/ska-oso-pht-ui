@@ -72,14 +72,17 @@ describe('SV Target page', () => {
     targetPage.verify(proposal);
   });
 
-  // This spec is the only one that resolves, because the resolver depends on external services
-  // that are sometimes down. The other specs type the coordinates in.
+  // This spec is the only one that uses the Resolve button to populate the coordinates
+  // because the resolver depends on external services that are sometimes down. The other
+  // specs type the coordinates in.
   it('adds a target with the coordinates found by resolving its name', () => {
     addTargetByResolving(target);
     targetPage.verify(proposal);
   });
 
-  it('shows an error when the target name cannot be resolved', () => {
+  // TODO: Unskip this when NED is back up - currently NED being down means we get
+  //  a 500 error instead of a not-found response.
+  it.skip('shows an error when the target name cannot be resolved', () => {
     enter(cy.findByRole('textbox', { name: 'Name' }), 'Cypress unknown object');
     cy.findByRole('button', { name: 'Resolve' }).click();
 

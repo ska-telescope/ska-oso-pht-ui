@@ -16,8 +16,8 @@ const { mockGetCycles, mockGetConfig } = vi.hoisted(() => ({
 vi.mock('../client', () => ({
   osoApiBasePath: '',
   api: {
-    proposals: { getAllOsdCyclesOsoApiV17PhtPrslsOsdCyclesGet: mockGetCycles },
-    odt: { configurationGetOsoApiV17OdtConfigurationGet: mockGetConfig }
+    proposals: { getAllOsdCyclesOsoApiV18PhtPrslsOsdCyclesGet: mockGetCycles },
+    odt: { configurationGetOsoApiV18OdtConfigurationGet: mockGetConfig }
   }
 }));
 

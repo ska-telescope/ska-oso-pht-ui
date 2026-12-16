@@ -15,7 +15,7 @@
 
 // May contain unused imports in some cases
 // @ts-ignore
-import type { LowSubarrayNumberDishIdsInner } from './low-subarray-number-dish-ids-inner';
+import type { ReceptorsInner } from './receptors-inner';
 
 /**
  * 
@@ -23,6 +23,8 @@ import type { LowSubarrayNumberDishIdsInner } from './low-subarray-number-dish-i
  * @interface LowSubarray
  */
 export interface LowSubarray {
+    [key: string]: any;
+
     /**
      * 
      * @type {string}
@@ -31,10 +33,10 @@ export interface LowSubarray {
     'name': string;
     /**
      * 
-     * @type {Array<LowSubarrayNumberDishIdsInner>}
+     * @type {Array<ReceptorsInner>}
      * @memberof LowSubarray
      */
-    'number_dish_ids': Array<LowSubarrayNumberDishIdsInner>;
+    'receptors': Array<ReceptorsInner>;
     /**
      * 
      * @type {number}

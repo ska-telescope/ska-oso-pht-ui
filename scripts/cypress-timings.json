@@ -6,71 +6,71 @@
     },
     {
       "spec": "tests/cypress/e2e/auth/tokenRenewal.cy.ts",
-      "duration": 9983
+      "duration": 9666
     },
     {
       "spec": "tests/cypress/e2e/sv/features/autoLinking.cy.ts",
-      "duration": 38726
+      "duration": 39030
     },
     {
       "spec": "tests/cypress/e2e/sv/features/sensitivityResults.cy.ts",
-      "duration": 95306
+      "duration": 95027
     },
     {
       "spec": "tests/cypress/e2e/sv/features/validation.cy.ts",
-      "duration": 34655
+      "duration": 35150
     },
     {
       "spec": "tests/cypress/e2e/sv/flows/proposal.cy.ts",
-      "duration": 214807
+      "duration": 216570
     },
     {
       "spec": "tests/cypress/e2e/sv/pages/calibration.cy.ts",
-      "duration": 14190
+      "duration": 14430
     },
     {
       "spec": "tests/cypress/e2e/sv/pages/description.cy.ts",
-      "duration": 51630
+      "duration": 51751
     },
     {
       "spec": "tests/cypress/e2e/sv/pages/details.cy.ts",
-      "duration": 89687
+      "duration": 87068
     },
     {
       "spec": "tests/cypress/e2e/sv/pages/observation.cy.ts",
-      "duration": 15508
+      "duration": 15497
     },
     {
       "spec": "tests/cypress/e2e/sv/pages/target.cy.ts",
-      "duration": 71768
+      "duration": 67118
     },
     {
       "spec": "tests/cypress/e2e/sv/pages/team.cy.ts",
-      "duration": 8638
+      "duration": 8400
     },
     {
       "spec": "tests/cypress/e2e/users/guest.cy.js",
-      "duration": 7113
+      "duration": 7449
     },
     {
       "spec": "tests/cypress/e2e/users/reviewAdministrator.cy.js",
-      "duration": 20603
+      "duration": 20895
     },
     {
       "spec": "tests/cypress/e2e/users/reviewPanelChairman.cy.js",
-      "duration": 24
+      "duration": 23
     },
     {
       "spec": "tests/cypress/e2e/users/reviewScience.cy.js",
-      "duration": 39
+      "duration": 38
     },
     {
       "spec": "tests/cypress/e2e/users/reviewTechnical.cy.js",
-      "duration": 12131
+      "duration": 12945
     },
     {
       "spec": "tests/cypress/e2e/users/standard.cy.js",
-      "duration": 4570
+      "duration": 4473
     }
   ]
 }

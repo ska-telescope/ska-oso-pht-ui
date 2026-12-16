@@ -114,7 +114,7 @@ describe('createRequestInterceptor', () => {
     const interceptor = createRequestInterceptor(mockInstance);
 
     const result = await interceptor(
-      asRequestConfig({ url: '/oso/api/v17/pht/prsls/1', headers: {} as any })
+      asRequestConfig({ url: '/oso/api/v18/pht/prsls/1', headers: {} as any })
     );
 
     expect(result.headers['Authorization']).toBe('Bearer mock-token');

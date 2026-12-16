@@ -20,9 +20,9 @@ vi.mock('../client', () => ({
   osoApiBasePath: '',
   api: {
     proposals: {
-      createUploadPdfUrlOsoApiV17PhtPrslsSignedUrlUploadFilenamePost: mockUploadUrl,
-      createDownloadPdfUrlOsoApiV17PhtPrslsSignedUrlDownloadFilenamePost: mockDownloadUrl,
-      createDeletePdfUrlOsoApiV17PhtPrslsSignedUrlDeleteFilenamePost: mockDeleteUrl
+      createUploadPdfUrlOsoApiV18PhtPrslsSignedUrlUploadFilenamePost: mockUploadUrl,
+      createDownloadPdfUrlOsoApiV18PhtPrslsSignedUrlDownloadFilenamePost: mockDownloadUrl,
+      createDeletePdfUrlOsoApiV18PhtPrslsSignedUrlDeleteFilenamePost: mockDeleteUrl
     }
   }
 }));

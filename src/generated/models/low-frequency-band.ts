@@ -15,11 +15,13 @@
 
 
 /**
- * 
+ * Low\'s band with its coarse channels and the channels each mode divides them into.
  * @export
  * @interface LowFrequencyBand
  */
 export interface LowFrequencyBand {
+    [key: string]: any;
+
     /**
      * 
      * @type {number}

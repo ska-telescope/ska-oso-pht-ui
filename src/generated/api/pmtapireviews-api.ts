@@ -39,10 +39,10 @@ export const PMTAPIReviewsApiAxiosParamCreator = function (configuration?: Confi
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        createReviewOsoApiV17PhtReviewsCreatePost: async (panelReview: PanelReview, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        createReviewOsoApiV18PhtReviewsCreatePost: async (panelReview: PanelReview, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'panelReview' is not null or undefined
-            assertParamExists('createReviewOsoApiV17PhtReviewsCreatePost', 'panelReview', panelReview)
-            const localVarPath = `/oso/api/v17/pht/reviews/create`;
+            assertParamExists('createReviewOsoApiV18PhtReviewsCreatePost', 'panelReview', panelReview)
+            const localVarPath = `/oso/api/v18/pht/reviews/create`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
             let baseOptions;
@@ -83,10 +83,10 @@ export const PMTAPIReviewsApiAxiosParamCreator = function (configuration?: Confi
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getReviewOsoApiV17PhtReviewsReviewIdGet: async (reviewId: string, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        getReviewOsoApiV18PhtReviewsReviewIdGet: async (reviewId: string, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'reviewId' is not null or undefined
-            assertParamExists('getReviewOsoApiV17PhtReviewsReviewIdGet', 'reviewId', reviewId)
-            const localVarPath = `/oso/api/v17/pht/reviews/{review_id}`
+            assertParamExists('getReviewOsoApiV18PhtReviewsReviewIdGet', 'reviewId', reviewId)
+            const localVarPath = `/oso/api/v18/pht/reviews/{review_id}`
                 .replace(`{${"review_id"}}`, encodeURIComponent(String(reviewId)));
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -124,8 +124,8 @@ export const PMTAPIReviewsApiAxiosParamCreator = function (configuration?: Confi
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getReviewsForUserOsoApiV17PhtReviewsUsersReviewsGet: async (xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
-            const localVarPath = `/oso/api/v17/pht/reviews/users/reviews`;
+        getReviewsForUserOsoApiV18PhtReviewsUsersReviewsGet: async (xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/oso/api/v18/pht/reviews/users/reviews`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
             let baseOptions;
@@ -164,12 +164,12 @@ export const PMTAPIReviewsApiAxiosParamCreator = function (configuration?: Confi
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        updateReviewOsoApiV17PhtReviewsReviewIdPut: async (reviewId: string, panelReview: PanelReview, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        updateReviewOsoApiV18PhtReviewsReviewIdPut: async (reviewId: string, panelReview: PanelReview, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'reviewId' is not null or undefined
-            assertParamExists('updateReviewOsoApiV17PhtReviewsReviewIdPut', 'reviewId', reviewId)
+            assertParamExists('updateReviewOsoApiV18PhtReviewsReviewIdPut', 'reviewId', reviewId)
             // verify required parameter 'panelReview' is not null or undefined
-            assertParamExists('updateReviewOsoApiV17PhtReviewsReviewIdPut', 'panelReview', panelReview)
-            const localVarPath = `/oso/api/v17/pht/reviews/{review_id}`
+            assertParamExists('updateReviewOsoApiV18PhtReviewsReviewIdPut', 'panelReview', panelReview)
+            const localVarPath = `/oso/api/v18/pht/reviews/{review_id}`
                 .replace(`{${"review_id"}}`, encodeURIComponent(String(reviewId)));
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -221,10 +221,10 @@ export const PMTAPIReviewsApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async createReviewOsoApiV17PhtReviewsCreatePost(panelReview: PanelReview, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.createReviewOsoApiV17PhtReviewsCreatePost(panelReview, xRequestID, options);
+        async createReviewOsoApiV18PhtReviewsCreatePost(panelReview: PanelReview, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.createReviewOsoApiV18PhtReviewsCreatePost(panelReview, xRequestID, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['PMTAPIReviewsApi.createReviewOsoApiV17PhtReviewsCreatePost']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['PMTAPIReviewsApi.createReviewOsoApiV18PhtReviewsCreatePost']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -235,10 +235,10 @@ export const PMTAPIReviewsApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async getReviewOsoApiV17PhtReviewsReviewIdGet(reviewId: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<PanelReview>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.getReviewOsoApiV17PhtReviewsReviewIdGet(reviewId, xRequestID, options);
+        async getReviewOsoApiV18PhtReviewsReviewIdGet(reviewId: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<PanelReview>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getReviewOsoApiV18PhtReviewsReviewIdGet(reviewId, xRequestID, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['PMTAPIReviewsApi.getReviewOsoApiV17PhtReviewsReviewIdGet']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['PMTAPIReviewsApi.getReviewOsoApiV18PhtReviewsReviewIdGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -248,10 +248,10 @@ export const PMTAPIReviewsApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async getReviewsForUserOsoApiV17PhtReviewsUsersReviewsGet(xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<PanelReview>>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.getReviewsForUserOsoApiV17PhtReviewsUsersReviewsGet(xRequestID, options);
+        async getReviewsForUserOsoApiV18PhtReviewsUsersReviewsGet(xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<PanelReview>>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getReviewsForUserOsoApiV18PhtReviewsUsersReviewsGet(xRequestID, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['PMTAPIReviewsApi.getReviewsForUserOsoApiV17PhtReviewsUsersReviewsGet']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['PMTAPIReviewsApi.getReviewsForUserOsoApiV18PhtReviewsUsersReviewsGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -263,10 +263,10 @@ export const PMTAPIReviewsApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async updateReviewOsoApiV17PhtReviewsReviewIdPut(reviewId: string, panelReview: PanelReview, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<PanelReview>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.updateReviewOsoApiV17PhtReviewsReviewIdPut(reviewId, panelReview, xRequestID, options);
+        async updateReviewOsoApiV18PhtReviewsReviewIdPut(reviewId: string, panelReview: PanelReview, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<PanelReview>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.updateReviewOsoApiV18PhtReviewsReviewIdPut(reviewId, panelReview, xRequestID, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['PMTAPIReviewsApi.updateReviewOsoApiV17PhtReviewsReviewIdPut']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['PMTAPIReviewsApi.updateReviewOsoApiV18PhtReviewsReviewIdPut']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
     }
@@ -287,8 +287,8 @@ export const PMTAPIReviewsApiFactory = function (configuration?: Configuration, 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        createReviewOsoApiV17PhtReviewsCreatePost(panelReview: PanelReview, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.createReviewOsoApiV17PhtReviewsCreatePost(panelReview, xRequestID, options).then((request) => request(axios, basePath));
+        createReviewOsoApiV18PhtReviewsCreatePost(panelReview: PanelReview, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<string> {
+            return localVarFp.createReviewOsoApiV18PhtReviewsCreatePost(panelReview, xRequestID, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -298,8 +298,8 @@ export const PMTAPIReviewsApiFactory = function (configuration?: Configuration, 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getReviewOsoApiV17PhtReviewsReviewIdGet(reviewId: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<PanelReview> {
-            return localVarFp.getReviewOsoApiV17PhtReviewsReviewIdGet(reviewId, xRequestID, options).then((request) => request(axios, basePath));
+        getReviewOsoApiV18PhtReviewsReviewIdGet(reviewId: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<PanelReview> {
+            return localVarFp.getReviewOsoApiV18PhtReviewsReviewIdGet(reviewId, xRequestID, options).then((request) => request(axios, basePath));
         },
         /**
          * Retrieves the Reviews for the given user ID from the underlying data store, if available
@@ -308,8 +308,8 @@ export const PMTAPIReviewsApiFactory = function (configuration?: Configuration, 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getReviewsForUserOsoApiV17PhtReviewsUsersReviewsGet(xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<Array<PanelReview>> {
-            return localVarFp.getReviewsForUserOsoApiV17PhtReviewsUsersReviewsGet(xRequestID, options).then((request) => request(axios, basePath));
+        getReviewsForUserOsoApiV18PhtReviewsUsersReviewsGet(xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<Array<PanelReview>> {
+            return localVarFp.getReviewsForUserOsoApiV18PhtReviewsUsersReviewsGet(xRequestID, options).then((request) => request(axios, basePath));
         },
         /**
          * Updates a Review in the underlying data store.  :param review_id: identifier of the Review in the URL :param review: Review object payload from the request body :return: the updated Review object
@@ -320,8 +320,8 @@ export const PMTAPIReviewsApiFactory = function (configuration?: Configuration, 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        updateReviewOsoApiV17PhtReviewsReviewIdPut(reviewId: string, panelReview: PanelReview, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<PanelReview> {
-            return localVarFp.updateReviewOsoApiV17PhtReviewsReviewIdPut(reviewId, panelReview, xRequestID, options).then((request) => request(axios, basePath));
+        updateReviewOsoApiV18PhtReviewsReviewIdPut(reviewId: string, panelReview: PanelReview, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<PanelReview> {
+            return localVarFp.updateReviewOsoApiV18PhtReviewsReviewIdPut(reviewId, panelReview, xRequestID, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -342,8 +342,8 @@ export class PMTAPIReviewsApi extends BaseAPI {
      * @throws {RequiredError}
      * @memberof PMTAPIReviewsApi
      */
-    public createReviewOsoApiV17PhtReviewsCreatePost(panelReview: PanelReview, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
-        return PMTAPIReviewsApiFp(this.configuration).createReviewOsoApiV17PhtReviewsCreatePost(panelReview, xRequestID, options).then((request) => request(this.axios, this.basePath));
+    public createReviewOsoApiV18PhtReviewsCreatePost(panelReview: PanelReview, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
+        return PMTAPIReviewsApiFp(this.configuration).createReviewOsoApiV18PhtReviewsCreatePost(panelReview, xRequestID, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -355,8 +355,8 @@ export class PMTAPIReviewsApi extends BaseAPI {
      * @throws {RequiredError}
      * @memberof PMTAPIReviewsApi
      */
-    public getReviewOsoApiV17PhtReviewsReviewIdGet(reviewId: string, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
-        return PMTAPIReviewsApiFp(this.configuration).getReviewOsoApiV17PhtReviewsReviewIdGet(reviewId, xRequestID, options).then((request) => request(this.axios, this.basePath));
+    public getReviewOsoApiV18PhtReviewsReviewIdGet(reviewId: string, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
+        return PMTAPIReviewsApiFp(this.configuration).getReviewOsoApiV18PhtReviewsReviewIdGet(reviewId, xRequestID, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -367,8 +367,8 @@ export class PMTAPIReviewsApi extends BaseAPI {
      * @throws {RequiredError}
      * @memberof PMTAPIReviewsApi
      */
-    public getReviewsForUserOsoApiV17PhtReviewsUsersReviewsGet(xRequestID?: string | null, options?: RawAxiosRequestConfig) {
-        return PMTAPIReviewsApiFp(this.configuration).getReviewsForUserOsoApiV17PhtReviewsUsersReviewsGet(xRequestID, options).then((request) => request(this.axios, this.basePath));
+    public getReviewsForUserOsoApiV18PhtReviewsUsersReviewsGet(xRequestID?: string | null, options?: RawAxiosRequestConfig) {
+        return PMTAPIReviewsApiFp(this.configuration).getReviewsForUserOsoApiV18PhtReviewsUsersReviewsGet(xRequestID, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -381,8 +381,8 @@ export class PMTAPIReviewsApi extends BaseAPI {
      * @throws {RequiredError}
      * @memberof PMTAPIReviewsApi
      */
-    public updateReviewOsoApiV17PhtReviewsReviewIdPut(reviewId: string, panelReview: PanelReview, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
-        return PMTAPIReviewsApiFp(this.configuration).updateReviewOsoApiV17PhtReviewsReviewIdPut(reviewId, panelReview, xRequestID, options).then((request) => request(this.axios, this.basePath));
+    public updateReviewOsoApiV18PhtReviewsReviewIdPut(reviewId: string, panelReview: PanelReview, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
+        return PMTAPIReviewsApiFp(this.configuration).updateReviewOsoApiV18PhtReviewsReviewIdPut(reviewId, panelReview, xRequestID, options).then((request) => request(this.axios, this.basePath));
     }
 }
 

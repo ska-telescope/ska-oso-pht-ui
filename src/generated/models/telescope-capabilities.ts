@@ -13,24 +13,32 @@
  */
 
 
+// May contain unused imports in some cases
+// @ts-ignore
+import type { Low1 } from './low1';
+// May contain unused imports in some cases
+// @ts-ignore
+import type { Mid1 } from './mid1';
 
 /**
- * 
+ * The name of the capabilities each telescope offers in the cycle, or ``None``.
  * @export
  * @interface TelescopeCapabilities
  */
 export interface TelescopeCapabilities {
+    [key: string]: any;
+
     /**
      * 
-     * @type {string}
+     * @type {Mid1}
      * @memberof TelescopeCapabilities
      */
-    'Mid'?: string | null;
+    'Mid'?: Mid1;
     /**
      * 
-     * @type {string}
+     * @type {Low1}
      * @memberof TelescopeCapabilities
      */
-    'Low'?: string | null;
+    'Low'?: Low1;
 }
 

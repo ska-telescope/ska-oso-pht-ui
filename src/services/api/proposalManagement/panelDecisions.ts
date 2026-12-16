@@ -10,7 +10,7 @@ import { api } from '../client';
 
 export const listPanelDecisions = (cycleId: string): Promise<ApiResult<PanelDecision[]>> =>
   callApi(
-    () => api.panelDecisions.getPanelDecisionsForUserOsoApiV17PhtPanelDecisionGet(),
+    () => api.panelDecisions.getPanelDecisionsForUserOsoApiV18PhtPanelDecisionGet(),
     (data: PanelDecisionPDM[]) => {
       if (!Array.isArray(data)) {
         throw new Error(UNKNOWN_API_ERROR);
@@ -22,7 +22,7 @@ export const listPanelDecisions = (cycleId: string): Promise<ApiResult<PanelDeci
 export const updatePanelDecision = (decision: PanelDecision): Promise<ApiResult<PanelDecision>> =>
   callApi(
     () =>
-      api.panelDecisions.updatePanelDecisionOsoApiV17PhtPanelDecisionDecisionIdPut(
+      api.panelDecisions.updatePanelDecisionOsoApiV18PhtPanelDecisionDecisionIdPut(
         decision.id,
         panelDecisionToPdm(decision, decision.cycle)
       ),

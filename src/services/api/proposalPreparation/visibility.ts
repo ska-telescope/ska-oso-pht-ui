@@ -8,4 +8,4 @@ export const getVisibilitySvg = (
   array: string
 ): Promise<ApiResult<string>> =>
   // The generated client types the SVG response as any
-  callApi(() => publicApi.common.visibilitySvgOsoApiV17VisibilityVisibilityGet(array, ra, dec));
+  callApi(() => publicApi.common.visibilitySvgOsoApiV18VisibilityVisibilityGet(array, ra, dec));

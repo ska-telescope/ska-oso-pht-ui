@@ -20,6 +20,8 @@
  * @interface BasicCapabilitiesLow
  */
 export interface BasicCapabilitiesLow {
+    [key: string]: any;
+
     /**
      * 
      * @type {number}

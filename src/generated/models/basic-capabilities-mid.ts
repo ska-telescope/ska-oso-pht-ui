@@ -23,6 +23,8 @@ import type { ReceiverInformation } from './receiver-information';
  * @interface BasicCapabilitiesMid
  */
 export interface BasicCapabilitiesMid {
+    [key: string]: any;
+
     /**
      * 
      * @type {number}

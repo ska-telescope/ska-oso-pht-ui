@@ -15,7 +15,7 @@
 
 // May contain unused imports in some cases
 // @ts-ignore
-import type { SkaOsoServicesCommonOsdmapperBand5bSubband } from './ska-oso-services-common-osdmapper-band5b-subband';
+import type { Band5BSubbands } from './band5-bsubbands';
 
 /**
  * 
@@ -23,6 +23,8 @@ import type { SkaOsoServicesCommonOsdmapperBand5bSubband } from './ska-oso-servi
  * @interface MidFrequencyBand
  */
 export interface MidFrequencyBand {
+    [key: string]: any;
+
     /**
      * 
      * @type {number}
@@ -43,9 +45,9 @@ export interface MidFrequencyBand {
     'rx_id': string;
     /**
      * 
-     * @type {Array<SkaOsoServicesCommonOsdmapperBand5bSubband>}
+     * @type {Band5BSubbands}
      * @memberof MidFrequencyBand
      */
-    'band5b_subbands'?: Array<SkaOsoServicesCommonOsdmapperBand5bSubband> | null;
+    'band5b_subbands'?: Band5BSubbands;
 }
 

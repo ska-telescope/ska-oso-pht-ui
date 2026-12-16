@@ -13,6 +13,9 @@
  */
 
 
+// May contain unused imports in some cases
+// @ts-ignore
+import type { SubBands } from './sub-bands';
 
 /**
  * 
@@ -20,6 +23,8 @@
  * @interface ReceiverInformation
  */
 export interface ReceiverInformation {
+    [key: string]: any;
+
     /**
      * 
      * @type {string}
@@ -40,9 +45,9 @@ export interface ReceiverInformation {
     'max_frequency_hz': number;
     /**
      * 
-     * @type {Array<{ [key: string]: any; }>}
+     * @type {SubBands}
      * @memberof ReceiverInformation
      */
-    'sub_bands'?: Array<{ [key: string]: any; }> | null;
+    'sub_bands'?: SubBands;
 }
 

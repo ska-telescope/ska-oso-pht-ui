@@ -28,11 +28,11 @@ describe('handleApiError', () => {
       axiosError('Not Found', {
         status: 404,
         data: { detail: 'Not Found' },
-        responseURL: 'https://host/oso/api/v17/nope'
+        responseURL: 'https://host/oso/api/v18/nope'
       })
     );
     expect(result.error).toContain('Not found. Check the URL path in');
-    expect(result.error).toContain('https://host/oso/api/v17/nope');
+    expect(result.error).toContain('https://host/oso/api/v18/nope');
   });
 
   it('does not treat a resource 404 as a missing path', () => {

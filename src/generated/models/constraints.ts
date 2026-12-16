@@ -20,6 +20,8 @@
  * @interface Constraints
  */
 export interface Constraints {
+    [key: string]: any;
+
     /**
      * 
      * @type {number}

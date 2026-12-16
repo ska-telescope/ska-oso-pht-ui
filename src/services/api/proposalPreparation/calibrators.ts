@@ -40,7 +40,7 @@ export const findCalibrators = async (
 
   return callApi(
     () =>
-      api.proposals.getCalibratorsOsoApiV17PhtCalibratorsPost(
+      api.proposals.getCalibratorsOsoApiV18PhtCalibratorsPost(
         observation.telescope as TelescopeType,
         scanDurationMs,
         pdmTarget,

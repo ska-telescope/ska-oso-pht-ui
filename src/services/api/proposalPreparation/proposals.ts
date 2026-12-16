@@ -13,12 +13,12 @@ const summariesFromList = (data: ProposalPDM[]): ProposalSummary[] => {
 };
 
 export const listMyProposals = (): Promise<ApiResult<ProposalSummary[]>> =>
-  callApi(() => api.proposals.getProposalsForUserOsoApiV17PhtPrslsMineGet(), summariesFromList);
+  callApi(() => api.proposals.getProposalsForUserOsoApiV18PhtPrslsMineGet(), summariesFromList);
 
 // Submitted or under review
 export const listReviewableProposals = (): Promise<ApiResult<ProposalSummary[]>> =>
   callApi(
-    () => api.proposals.getProposalsByStatusOsoApiV17PhtPrslsReviewableGet(),
+    () => api.proposals.getProposalsByStatusOsoApiV18PhtPrslsReviewableGet(),
     summariesFromList
   );
 
@@ -36,7 +36,7 @@ const withStatus = (pdm: ProposalPDM, status: string): ProposalPDM => ({
 });
 
 export const getProposal = (id: string): Promise<ApiResult<ProposalPDM>> =>
-  callApi(() => api.proposals.getProposalOsoApiV17PhtPrslsPrslIdGet(id));
+  callApi(() => api.proposals.getProposalOsoApiV18PhtPrslsPrslIdGet(id));
 
 export const updateProposal = (
   pdm: ProposalPDM,
@@ -44,7 +44,7 @@ export const updateProposal = (
 ): Promise<ApiResult<ProposalPDM>> =>
   callApi(() => {
     const payload = withStatus(pdm, status);
-    return api.proposals.updateProposalOsoApiV17PhtPrslsPrslIdPut(
+    return api.proposals.updateProposalOsoApiV18PhtPrslsPrslIdPut(
       payload.prsl_id as string,
       payload
     );
@@ -54,7 +54,7 @@ export const updateProposal = (
 // The backend adds the caller as an accepted PI.
 export const createProposal = (pdm: ProposalPDM): Promise<ApiResult<ProposalPDM>> =>
   callApi(() =>
-    api.proposals.createProposalOsoApiV17PhtPrslsCreatePost(withStatus(pdm, PROPOSAL_STATUS.DRAFT))
+    api.proposals.createProposalOsoApiV18PhtPrslsCreatePost(withStatus(pdm, PROPOSAL_STATUS.DRAFT))
   );
 
 export interface ProposalValidation {
@@ -72,7 +72,7 @@ export const validateProposal = (pdm: ProposalPDM): Promise<ApiResult<ProposalVa
   callApi(
     () =>
       // submitted_on is null, as the ODA does not accept ''
-      api.proposals.validateProposalOsoApiV17PhtPrslsValidatePost({
+      api.proposals.validateProposalOsoApiV18PhtPrslsValidatePost({
         ...withStatus(pdm, PROPOSAL_STATUS.DRAFT),
         submitted_on: null,
         submitted_by: ''

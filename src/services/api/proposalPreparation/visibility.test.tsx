@@ -6,7 +6,7 @@ const { mockVisibility } = vi.hoisted(() => ({ mockVisibility: vi.fn() }));
 
 vi.mock('../client', () => ({
   osoApiBasePath: '',
-  publicApi: { common: { visibilitySvgOsoApiV17VisibilityVisibilityGet: mockVisibility } }
+  publicApi: { common: { visibilitySvgOsoApiV18VisibilityVisibilityGet: mockVisibility } }
 }));
 
 beforeEach(() => {
