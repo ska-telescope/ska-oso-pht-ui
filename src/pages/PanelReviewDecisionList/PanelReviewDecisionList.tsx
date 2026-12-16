@@ -20,7 +20,7 @@ import {
 } from '@/services/api/proposalManagement/panelDecisions';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import { rankProposals } from '@/utils/rankProposals/rankProposals';
-import { ProposalDecisionType } from '@/utils/types/proposalDecision';
+import { ProposalDecisionType, ProposalDecisionUpdateType } from '@/utils/types/proposalDecision';
 
 // How long to wait before each retry of a refresh of the decisions that fails
 const REFRESH_RETRY_DELAYS_MS = [1000, 2000, 4000];
@@ -36,12 +36,8 @@ export default function ReviewDecisionListPage() {
   const [reviewDecisions, setReviewDecisions] = React.useState<PanelDecision[]>([]);
   const { osdCycleId } = useOSDAccessors();
 
-  const getReviewDecision = (item: {
-    id: any;
-    recommendation: any;
-    decisions: any;
-    reviews: any[];
-  }) => {
+  // A proposal with no decision yet sends nulls for the fields PanelDecision types as strings
+  const getReviewDecision = (item: ProposalDecisionUpdateType) => {
     return {
       id: item.decisions?.id ?? null,
       panelId: item.decisions?.panelId ?? null,
@@ -50,7 +46,7 @@ export default function ReviewDecisionListPage() {
       recommendation: item.decisions?.recommendation ?? null,
       rank: item.decisions?.rank ?? 0,
       status: item.decisions?.status ?? null
-    };
+    } as PanelDecision;
   };
 
   const updateReview = async (review: ProposalReview) => {
@@ -60,12 +56,7 @@ export default function ReviewDecisionListPage() {
     }
   };
 
-  const updateDecisionAction = async (item: {
-    id: any;
-    recommendation: any;
-    decisions: any;
-    reviews: any[];
-  }) => {
+  const updateDecisionAction = async (item: ProposalDecisionUpdateType) => {
     const { error } = await updatePanelDecision(getReviewDecision(item));
     if (error) {
       notifyError(error, AlertColorTypes.Error);
@@ -182,7 +173,7 @@ export default function ReviewDecisionListPage() {
     />
   );
 
-  function handleExcludeAction(review: any): void {
+  function handleExcludeAction(review: ProposalReview): void {
     const results = proposalReviews.map((rec) => {
       const el: ProposalReview = rec;
       if (el.id === review.id) {

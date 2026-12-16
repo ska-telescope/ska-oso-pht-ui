@@ -25,7 +25,7 @@ stages:
 ts-typecheck:
   image: ${JS_BUILD_IMAGE}
   stage: lint
-  allow_failure: true
+  allow_failure: false
   before_script:
     - make js-install
   script:

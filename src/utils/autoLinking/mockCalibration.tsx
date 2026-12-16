@@ -1,4 +1,6 @@
-export const mockCalibration = {
+import type { CalibrationStrategyInput } from '@/models/proposals/calibrationStrategy';
+
+export const mockCalibration: CalibrationStrategyInput = {
   observatoryDefined: true,
   id: 'cal-0000000',
   observationIdRef: 'obs-123',

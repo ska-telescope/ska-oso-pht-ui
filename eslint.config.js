@@ -25,7 +25,10 @@ export default [
       '@eslint-react/static-components': 'off',
       '@eslint-react/unsupported-syntax': 'off',
       '@eslint-react/use-memo': 'off',
-      '@typescript-eslint/no-unused-vars': ['warn', { varsIgnorePattern: '_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'warn',
+        { varsIgnorePattern: '_', argsIgnorePattern: '^_', ignoreRestSiblings: true }
+      ],
       // Pre-existing patterns — warn rather than block until codebase is cleaned up
       '@typescript-eslint/no-explicit-any': 'warn',
       '@typescript-eslint/no-unsafe-function-type': 'warn',
