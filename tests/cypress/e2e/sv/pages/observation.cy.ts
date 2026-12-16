@@ -29,9 +29,6 @@ const ALL_POLARISATIONS = [
   ...new Set(Object.values(PST_DATA_PRODUCTS).flatMap((dp) => dp.polarisations))
 ];
 
-// TODO: Remove once checkboxes and dropdowns can be found with findByRole
-const label = (text: string) => cy.contains('label', new RegExp(`^${text}( \\*)?$`));
-
 describe('SV Observation page', () => {
   afterEach(() => {
     clearLocalStorage();
@@ -51,10 +48,15 @@ describe('SV Observation page', () => {
         goToPage(dataProductPage);
         const { fields, polarisations } = PST_DATA_PRODUCTS[pstMode];
         ALL_FIELDS.forEach((field) =>
-          label(field).should(fields.includes(field) ? 'exist' : 'not.exist')
+          // Required fields' labels end in " *"
+          cy
+            .findByLabelText(new RegExp(`^${field}( \\*)?$`))
+            .should(fields.includes(field) ? 'exist' : 'not.exist')
         );
         ALL_POLARISATIONS.forEach((p) =>
-          label(p).should(polarisations.includes(p) ? 'exist' : 'not.exist')
+          cy
+            .findByRole('checkbox', { name: p })
+            .should(polarisations.includes(p) ? 'exist' : 'not.exist')
         );
         if (pstMode === 'Pulsar Timing') {
           cy.findByText('All set!');
