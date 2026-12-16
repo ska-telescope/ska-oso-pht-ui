@@ -6,7 +6,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 UNRELEASED
 ----------
-
+* Changed: Add a display only spectral resolution to observations page.
 * Changed: Tidyup of a number of long standing typescript errors and warnings.
 * Changed: CI tag pipelines deploy their e2e tests to their own namespace, rather than the one their commit's branch pipeline used
 * Changed: Table Review has been made consistent. Submitting a row now sends the decisionRank. Scores are rounded to one decimal place before ranking, and proposals that previously had different scores can now tie.
