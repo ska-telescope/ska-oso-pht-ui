@@ -109,9 +109,11 @@ export const validateAndSubmit = (cycle: Cycle, proposal: ProposalFixture) => {
   cy.get<string>('@proposalId').then((id) => {
     cy.findByRole('textbox', { name: 'Search' }).type(id);
   });
-  cy.findByRole('table', { timeout: BACKEND_TIMEOUT }).findByRole('row', {
-    name: new RegExp(proposal.title)
-  }).findByText(/^submitted$/i);
+  cy.findByRole('table', { timeout: BACKEND_TIMEOUT })
+    .findByRole('row', {
+      name: new RegExp(proposal.title)
+    })
+    .findByText(/^submitted$/i);
 };
 
 // Reloads the app and reopens the proposal from the landing page, so everything shown
