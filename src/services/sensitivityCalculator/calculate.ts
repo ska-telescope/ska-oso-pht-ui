@@ -145,7 +145,11 @@ export const getLowSpectralAveragingFactor = (
   channelWidthHz: number,
   dataProduct: DataProductInput
 ) => {
-  const totalChannels = bandwidthHz / channelWidthHz;
+  // The channel width is a coarse channel divided by a channel count, which a float can't hold
+  // exactly, so a whole number of channels can come out just below it and floor one too low
+  const channels = bandwidthHz / channelWidthHz;
+  const nearest = Math.round(channels);
+  const totalChannels = Math.abs(channels - nearest) < 1e-6 ? nearest : channels;
 
   const channelsOut = isImageDataProduct(dataProduct)
     ? dataProduct.channelsOut

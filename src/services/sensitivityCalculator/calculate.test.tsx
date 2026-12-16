@@ -308,6 +308,13 @@ describe('buildSensitivityRequest', () => {
     expect(request.body).toMatchObject({ spectral_averaging_factor: 2764 });
   });
 
+  test('averages a whole number of channels per output channel exactly', () => {
+    const request = build(LOW_CONTINUUM, ICRS_TARGET, imageDataProduct({ channelsOut: 32 }));
+
+    // 27648 channels / 32
+    expect(request.body).toMatchObject({ spectral_averaging_factor: 864 });
+  });
+
   test.each([
     {
       name: 'an SSO target',
@@ -361,6 +368,12 @@ describe('sensitivitySpectralResolutionKhz', () => {
       691 * ((1e3 * 400) / 512 / 144),
       9
     );
+  });
+
+  test('uses the same averaging as the LOW continuum request', () => {
+    expect(
+      sensitivitySpectralResolutionKhz(LOW_CONTINUUM, imageDataProduct({ channelsOut: 32 }), OSD)
+    ).toBeCloseTo(864 * ((1e3 * 400) / 512 / 144), 9);
   });
 
   test('is a MID channel for MID continuum', () => {
