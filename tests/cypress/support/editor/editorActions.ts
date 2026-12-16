@@ -91,7 +91,7 @@ export const verifyPages = (pages: PageObject[], proposal: ProposalFixture, cont
 // Goes back to the landing page and waits for the save that leaving the editor triggers.
 export const saveAndExit = () => {
   // TODO: We have to intercept the call here to check for successful save as there is currently no
-  //  indication to the user in the UI that a proposal has been saved when exiting proposal editor
+  //  indication to the user in the UI that a proposal has been saved (will be fixed as part of BTN-3701)
   cy.intercept('PUT', '**/pht/prsls/*').as('saveOnExit');
   cy.findByRole('button', { name: 'Home' }).click();
   cy.wait('@saveOnExit').its('response.statusCode').should('eq', 200);
@@ -111,10 +111,7 @@ export const validateAndSubmit = (cycle: Cycle, proposal: ProposalFixture) => {
   });
   cy.findByRole('table', { timeout: BACKEND_TIMEOUT }).findByRole('row', {
     name: new RegExp(proposal.title)
-  });
-  // TODO: Enable once the submission logic is revised (around BTN-3270), as the landing page
-  //  doesn't currently show the submitted status
-  // .findByText(/^submitted$/i);
+  }).findByText(/^submitted$/i);
 };
 
 // Reloads the app and reopens the proposal from the landing page, so everything shown
