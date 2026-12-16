@@ -21,7 +21,6 @@ describe('<GridMembers />', () => {
             firstName: '',
             lastName: '',
             email: '',
-            country: '',
             phdThesis: true,
             status: '',
             pi: true
@@ -40,7 +39,6 @@ describe('<GridMembers />', () => {
             firstName: '',
             lastName: '',
             email: '',
-            country: '',
             phdThesis: true,
             status: '',
             pi: true

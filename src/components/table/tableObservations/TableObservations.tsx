@@ -24,7 +24,11 @@ export default function TableObservations({
 
   const toggleRow = (id: string) => {
     const newExpandedRows = new Set(expandedRows);
-    newExpandedRows.has(id) ? newExpandedRows.delete(id) : newExpandedRows.add(id);
+    if (newExpandedRows.has(id)) {
+      newExpandedRows.delete(id);
+    } else {
+      newExpandedRows.add(id);
+    }
     setExpandedRows(newExpandedRows);
   };
 
