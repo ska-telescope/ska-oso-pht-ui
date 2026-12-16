@@ -1,7 +1,7 @@
 import { TEAM_STATUS_TYPE_OPTIONS } from '@utils/constants.ts';
 import Investigator from '@utils/types/investigator.tsx';
 
-export const MockUserFrontendList: Investigator[] = [
+export const MockUserFrontendList = [
   {
     id: 'ee5d98ec-2100-429a-be9e-bef3a8e355df',
     status: TEAM_STATUS_TYPE_OPTIONS.pending,
@@ -56,4 +56,4 @@ export const MockUserFrontendList: Investigator[] = [
     phdThesis: false,
     pi: false
   }
-];
+] satisfies Investigator[];

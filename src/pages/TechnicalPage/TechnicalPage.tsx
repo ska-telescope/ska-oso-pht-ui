@@ -102,7 +102,7 @@ export default function TechnicalPage() {
       onTechnicalPdfChange(technicalPDFUploaded);
       setTechnicalLoadStatus(FileUploadStatus.OK);
       notifySuccess(t('pdfUpload.technical.success'), NOTIFICATION_DELAY_IN_SECONDS);
-    } catch (e) {
+    } catch {
       if (getValues('prslId') !== proposalId) return;
       setFile('');
       setUploadStatus(FileUploadStatus.ERROR);
@@ -119,7 +119,7 @@ export default function TechnicalPage() {
       if (signedUrl === t('pdfDownload.sampleData') || technicalPDF != null) {
         window.open(signedUrl, '_blank');
       }
-    } catch (e) {
+    } catch {
       new Error(t('pdfDownload.error'));
     }
   };
@@ -148,7 +148,7 @@ export default function TechnicalPage() {
       setTechnicalLoadStatus(FileUploadStatus.INITIAL);
 
       notifySuccess(t('pdfDelete.technical.success'), NOTIFICATION_DELAY_IN_SECONDS);
-    } catch (e) {
+    } catch {
       new Error(t('pdfDelete.technical.error'));
       notifyError(t('pdfDelete.technical.error'), NOTIFICATION_DELAY_IN_SECONDS);
     }
@@ -165,7 +165,7 @@ export default function TechnicalPage() {
         setCurrentFile(signedUrl);
         setOpenPDFViewer(true);
       }
-    } catch (e) {
+    } catch {
       new Error(t('pdfDownload.error'));
     }
   };

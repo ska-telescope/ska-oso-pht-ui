@@ -25,7 +25,14 @@ export const GetColorsProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         try {
           const parsed = JSON.parse(e.newValue) as GetColorsSettings;
           if (parsed.version === 1) setSettings(parsed);
-        } catch {}
+        } catch (error) {
+          // These are only display preferences, so if unreadable
+          // it is fine to keep the current settings
+          console.warn(
+            '[Colors] could not read the settings (possibly overwritten by another tab):',
+            error
+          );
+        }
       }
     };
     window.addEventListener('storage', onStorage);
