@@ -27,6 +27,10 @@ const addTarget = (target: Target) => {
   cy.findByRole('row', { name: new RegExp(target.name), timeout: 30000 });
 };
 
+// The resolver answers from SIMBAD, or from NED when SIMBAD is down, and the two give slightly
+// different positions for the same object, so positions are only checked to the whole second
+const wholeSeconds = (position: string) => position.split('.')[0];
+
 // Adds the target by looking up its coordinates by name. Only the Target page spec resolves,
 // because the resolver depends on external services that are sometimes down.
 export const addTargetByResolving = (target: Target) => {
@@ -34,11 +38,12 @@ export const addTargetByResolving = (target: Target) => {
   enter(cy.findByRole('textbox', { name: 'Name' }), target.name);
   cy.findByRole('button', { name: 'Resolve' }).click();
   // The resolver queries external services and can sometimes take a long time (usually on first query)
-  cy.findByRole('textbox', { name: 'Right Ascension', timeout: 40000 }).should(
-    'have.value',
-    target.ra
-  );
-  cy.findByRole('textbox', { name: 'Declination' }).should('have.value', target.dec);
+  cy.findByRole('textbox', { name: 'Right Ascension', timeout: 40000 })
+    .invoke({ timeout: 40000 }, 'val')
+    .should('include', wholeSeconds(target.ra));
+  cy.findByRole('textbox', { name: 'Declination' })
+    .invoke('val')
+    .should('include', wholeSeconds(target.dec));
   // Resolving also fills in the velocity, which the fixture's values then replace
   addTarget(target);
 };
@@ -62,8 +67,8 @@ export const targetPage: PageObject = {
       .findByRole('grid')
       .findByRole('row', { name: new RegExp(target.name) })
       .within(() => {
-        cy.findByText(target.ra);
-        cy.findByText(target.dec);
+        cy.findByText((text) => text.startsWith(wholeSeconds(target.ra)));
+        cy.findByText((text) => text.startsWith(wholeSeconds(target.dec)));
         if (target.velocityType === 'Redshift') {
           cy.findByText(target.redshift);
         }
