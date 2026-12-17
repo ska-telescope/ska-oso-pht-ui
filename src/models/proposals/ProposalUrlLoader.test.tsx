@@ -7,6 +7,8 @@ import TestProposalFormProvider from './testing/TestProposalFormProvider';
 import { getProposalFormDefaults } from './useProposalForm';
 import { ProposalType } from './proposal';
 import { newTarget, REFERENCE_COORDINATE_KIND } from './targets';
+import { newSvObservation, OBSERVING_MODE, TELESCOPE } from './observations';
+import { PROPOSAL_TYPE } from '@/utils/constants';
 import { saveProposalDraft, STORAGE_KEYS } from '@/utils/storage/storage';
 
 const mocks = vi.hoisted(() => ({
@@ -15,7 +17,13 @@ const mocks = vi.hoisted(() => ({
   updateAppContent1: vi.fn(),
   validate: vi.fn(() => [1, 2]),
   accounts: [{ localAccountId: 'user-1' }],
-  osd: { policies: [] as { cycleInformation: { cycleId: string } }[], selected: 'cycle-1' },
+  osd: {
+    policies: [] as {
+      cycleInformation: { cycleId: string };
+      capabilities?: { low: { basicCapabilities: { minElevationDeg: number } } };
+    }[],
+    selected: 'cycle-1'
+  },
   osdLoading: false,
   osdError: '',
   setCycle: vi.fn(),
@@ -237,6 +245,44 @@ describe('ProposalUrlLoader', () => {
     );
 
     await waitFor(() => expect(mocks.setCycle).toHaveBeenCalledWith('cycle-2'));
+  });
+
+  describe('elevation', () => {
+    const policyWithMinElevation = (minElevationDeg: number) => ({
+      cycleInformation: { cycleId: 'cycle-1' },
+      capabilities: { low: { basicCapabilities: { minElevationDeg } } }
+    });
+    const proposal = (type: (typeof PROPOSAL_TYPE)[keyof typeof PROPOSAL_TYPE]) => ({
+      prslId: 'proposal-1',
+      cycle: 'cycle-1',
+      proposalType: { type, subTypes: [] },
+      // Saved when the OSD's minimum elevation was lower
+      observations: [newSvObservation(OBSERVING_MODE.CONTINUUM, 15)]
+    });
+    // The editor, showing the observation's minimum elevation
+    const MinElevation = () => {
+      const { watch } = useFormContext<ProposalType>();
+      const [observation] = watch('observations');
+      return (
+        <p>
+          Minimum elevation {observation?.telescope === TELESCOPE.LOW && observation.minElevation}
+        </p>
+      );
+    };
+
+    test('sets an SV observation to the OSD minimum elevation', async () => {
+      mocks.osd.policies = [policyWithMinElevation(45)];
+      renderLoader('proposal-1', proposal(PROPOSAL_TYPE.SCIENCE_VERIFICATION), <MinElevation />);
+
+      expect(await screen.findByText('Minimum elevation 45')).toBeInTheDocument();
+    });
+
+    test("keeps a standard proposal's elevation", async () => {
+      mocks.osd.policies = [policyWithMinElevation(45)];
+      renderLoader('proposal-1', proposal(PROPOSAL_TYPE.STANDARD), <MinElevation />);
+
+      expect(await screen.findByText('Minimum elevation 15')).toBeInTheDocument();
+    });
   });
 
   test('shows an error when no OSD policy matches the proposal cycle', async () => {
