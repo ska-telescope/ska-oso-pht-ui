@@ -72,26 +72,29 @@ describe('SV Target page', () => {
     targetPage.verify(proposal);
   });
 
-  // This spec is the only one that uses the Resolve button to populate the coordinates
-  // because the resolver depends on external services that are sometimes down. The other
-  // specs type the coordinates in.
+  // This spec is the only one that resolves a name through the backend, because the resolver
+  // depends on external services that are sometimes down. The other specs type the coordinates
+  // in or stub the resolver's response.
   it('adds a target with the coordinates found by resolving its name', () => {
     addTargetByResolving(target);
     targetPage.verify(proposal);
   });
 
-  // TODO: Unskip this when NED is back up - currently NED being down means we get
-  //  a 500 error instead of a not-found response.
-  it.skip('shows an error when the target name cannot be resolved', () => {
+  it('shows an error when the target name cannot be resolved', () => {
+    cy.intercept('GET', '**/coordinates/**', {
+      statusCode: 404,
+      body: {
+        detail:
+          'Object Cypress unknown object not found in SIMBAD or NED. ' +
+          'Please try again or manually input target details.'
+      }
+    });
     enter(cy.findByRole('textbox', { name: 'Name' }), 'Cypress unknown object');
     cy.findByRole('button', { name: 'Resolve' }).click();
 
-    // The pop-up shows the backend's message. Resolving goes to external services, which can be
-    // slow.
     cy.findByText(
       'Object Cypress unknown object not found in SIMBAD or NED. ' +
-        'Please try again or manually input target details.',
-      { timeout: 40000 }
+        'Please try again or manually input target details.'
     );
     targetRow('Cypress unknown object').should('not.exist');
   });
