@@ -23,6 +23,7 @@ UNRELEASED
 * Changed: Notify user of successful save when manually saving a proposal
 * Changed: Tidyup of a number of long standing typescript errors and warnings.
 * Changed: Table Review has been made consistent
+* Changed: Don't save proposal when navigating within the editor
 * Testing: Various changes to e2e test configuration, including parallel test runs and test authentication improvements
 * Testing: CI runs the Indigo smoke tests after dev, integration and staging deployments
 
