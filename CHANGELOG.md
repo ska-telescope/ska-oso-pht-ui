@@ -6,7 +6,6 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 UNRELEASED
 ----------
-
 * Refactor: Migrated proposal editor to use RHF and Zod validation
 * Added: Support for sharing proposals via IDs in the URL
 * Bugfix: Editing an observation keeps its data product settings, except that a PST mode change resets PST settings and a central frequency change recalculates image and pixel sizes.
@@ -17,6 +16,7 @@ UNRELEASED
 * Dependency update: Sensitivity Calculator v12.0.2
 * Dependency update: OSO Services v18.1.0
 * Library update: SKA GUI Components v4.2.1
+* Changed: Add a display only spectral resolution to observations page.
 * Changed: Target name resolution error improved and shown in a pop-up
 * Changed: Do not allow duplicate target names when adding multiple targets
 * Changed: Improved validation summary output

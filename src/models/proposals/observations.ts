@@ -332,6 +332,48 @@ export const bandwidthStepHz = (telescope: Telescope, osd: ObservationOsd): numb
       : null;
 
 /**
+ * The channel width of a mode with no zoom factor, which the user can't choose, or null where the
+ * OSD doesn't define one.
+ */
+export const fixedChannelWidthHz = (
+  telescope: Telescope,
+  observingMode: ObservingMode,
+  osd: ObservationOsd
+): number | null => {
+  const isContinuum =
+    observingMode === OBSERVING_MODE.CONTINUUM ||
+    observingMode === OBSERVING_MODE.CONTINUUM_SPECTRAL;
+  if (telescope === TELESCOPE.MID) {
+    // TODO: Take it from the OSD once it has it, and add PST
+    return isContinuum ? MID_CHANNEL_WIDTH_HZ : null;
+  }
+  const low = osd.low?.basicCapabilities;
+  const perCoarse = isContinuum
+    ? low?.numberOfChannelsPerCoarseChannel.continuum
+    : observingMode === OBSERVING_MODE.PST
+      ? low?.numberOfChannelsPerCoarseChannel.pst
+      : undefined;
+  return low && perCoarse ? low.coarseChannelWidthHz / perCoarse : null;
+};
+
+/**
+ * The spectral resolution of a mode with no zoom factor as the user sees it, e.g. "5.43 kHz
+ * (8.1 km/s)". Pulsar observers have no use for the velocity, so PST leaves it out.
+ */
+export const fixedSpectralResolutionText = (
+  observation: Pick<ObservationInput, 'telescope' | 'observingMode' | 'centralFrequency'>,
+  osd: ObservationOsd
+): string | null => {
+  const widthHz = fixedChannelWidthHz(observation.telescope, observation.observingMode, osd);
+  if (widthHz === null) return null;
+  const text = `${Number(convertFrequency(widthHz, 'Hz', 'kHz').toFixed(2))} kHz`;
+  const { value, unit } = observation.centralFrequency;
+  return observation.observingMode === OBSERVING_MODE.PST || value === null || unit === null
+    ? text
+    : `${text} (${calculateVelocity(widthHz, convertFrequency(value, unit))})`;
+};
+
+/**
  * The grid a LOW central frequency is on, as its step and lowest point: two coarse channels, or a
  * zoom channel for a spectral line observation, whose grid moves by half a channel with an odd
  * number of channels. MID has no grid. Null while the OSD or the values it needs aren't there.

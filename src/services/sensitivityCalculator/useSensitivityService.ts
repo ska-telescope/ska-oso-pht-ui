@@ -90,7 +90,10 @@ export const useSensitivityService = () => {
         validObservation.success &&
         validTarget.success &&
         getDataProductSchema().safeParse(dataProduct).success
-          ? buildSensitivityRequest(validObservation.data, validTarget.data, dataProduct)
+          ? buildSensitivityRequest(validObservation.data, validTarget.data, dataProduct, {
+              low: osdLOW,
+              mid: osdMID
+            })
           : null;
       const requestKey = request ? request.path + JSON.stringify(request.body) : '';
       return [{ link, linkId: getLinkId(link), request, requestKey }];
