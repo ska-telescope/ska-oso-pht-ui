@@ -17,7 +17,9 @@ export default function SensCalcButton({
   link = ''
 }: SensCalcButtonProps) {
   const ClickFunction = () => {
-    link?.length && window.open(link, '_blank');
+    if (link?.length) {
+      window.open(link, '_blank');
+    }
   };
 
   return (

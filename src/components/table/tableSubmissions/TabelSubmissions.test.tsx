@@ -30,7 +30,7 @@ describe('TableSubmissions', () => {
       { id: 2, name: 'Product B' }
     ];
 
-    render(<TableSubmissions data={mockData} updateFunction={vi.fn()} />);
+    render(<TableSubmissions data={mockData} />);
 
     const rows = screen.getAllByText(/^Row for/);
     expect(rows).toHaveLength(2);
@@ -41,13 +41,13 @@ describe('TableSubmissions', () => {
   it('renders inside TableContainer', () => {
     const mockData = [{ id: 1, name: 'Product A' }];
 
-    render(<TableSubmissions data={mockData} updateFunction={vi.fn()} />);
+    render(<TableSubmissions data={mockData} />);
 
     expect(screen.getByRole('region', { name: 'table container' })).toBeInTheDocument();
   });
 
   it('handles empty data gracefully', () => {
-    render(<TableSubmissions data={[]} updateFunction={vi.fn()} />);
+    render(<TableSubmissions data={[]} />);
     expect(screen.queryByText(/^Row for/)).toBeNull();
   });
 

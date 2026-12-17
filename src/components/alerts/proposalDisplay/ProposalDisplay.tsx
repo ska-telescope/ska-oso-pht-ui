@@ -38,6 +38,8 @@ const LABEL_STYLE = 'subtitle1';
 const CONTENT_STYLE = 'subtitle2';
 const BOLD_LABEL = true;
 const BOLD_CONTENT = false;
+// Download is currently switched off (see STAR-246)
+const SHOW_DOWNLOAD_BUTTON = false;
 
 export default function ProposalDisplay({
   proposal,
@@ -68,7 +70,7 @@ export default function ProposalDisplay({
       const selectedFile = `${proposal?.prslId}-` + fileType + t('fileType.pdf');
       const { data: signedUrl } = await getDownloadUrl(selectedFile);
       if (signedUrl) window.open(signedUrl, '_blank');
-    } catch (e) {
+    } catch {
       new Error(t('pdfDownload.error'));
     }
   };
@@ -321,7 +323,7 @@ export default function ProposalDisplay({
           <Grid>{buttonsLeft()}</Grid>
         </Grid>
       </Grid>
-      <Grid>{false && <DownloadButton action={handleDownload} disabled /> /* See STAR-246 */}</Grid>
+      <Grid>{SHOW_DOWNLOAD_BUTTON && <DownloadButton action={handleDownload} disabled />}</Grid>
       <Grid size={{ xs: 3 }}>
         <Grid
           container

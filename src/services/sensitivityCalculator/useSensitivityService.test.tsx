@@ -31,7 +31,7 @@ vi.mock('./calculate', async (importOriginal) => ({
 const notifyError = vi.fn();
 vi.mock('@/utils/notify/useNotify', () => ({ useNotify: () => ({ notifyError }) }));
 
-// Without the OSD unless a test loads it, so its rules aren't checked
+// The LOW OSD, which a LOW continuum request needs for its channel width
 const mockOsd = vi.hoisted(() => ({ low: undefined as unknown }));
 vi.mock('@/utils/osd/useOSDAccessors/useOSDAccessors', () => ({
   useOSDAccessors: () => ({ osdLOW: mockOsd.low, osdMID: undefined })
@@ -149,11 +149,11 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.mocked(sendSensitivityRequest).mockReset().mockResolvedValue(SUCCESS);
   notifyError.mockReset();
+  mockOsd.low = MockObservatoryDataFrontend.capabilities.low;
 });
 
 afterEach(() => {
   vi.useRealTimers();
-  mockOsd.low = undefined;
 });
 
 describe('useSensitivityService', () => {
@@ -299,7 +299,6 @@ describe('useSensitivityService', () => {
   });
 
   test('sends nothing for an observation the OSD rules show an error on', async () => {
-    mockOsd.low = MockObservatoryDataFrontend.capabilities.low;
     const { getForm, setObservation } = await renderOpenedService();
 
     // Off the LOW coarse channel grid

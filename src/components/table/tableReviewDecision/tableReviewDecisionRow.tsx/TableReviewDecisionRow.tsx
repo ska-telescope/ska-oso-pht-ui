@@ -13,7 +13,12 @@ import {
   REVIEW_TYPE
 } from '@/utils/constants';
 import { isReviewerAdminOnly, useInitializeAccessStore } from '@/utils/aaa/aaaUtils';
-import { RankedProposalDecisionType } from '@/utils/types/proposalDecision';
+import {
+  ProposalDecisionUpdateType,
+  RankedProposalDecisionType
+} from '@/utils/types/proposalDecision';
+import { ProposalReview, TechnicalReview } from '@/utils/types/proposalReview';
+import { useScopedTranslation } from '@/services/i18n/useScopedTranslation';
 import { PanelDecision } from '@/utils/types/panelDecision';
 
 // A decision chosen in a row, and the save of it
@@ -35,17 +40,17 @@ interface TableReviewDecisionRowProps {
   expanded: boolean;
   toggleRow: (id: string) => void;
   expandButtonRef: (el: HTMLButtonElement | null) => void;
-  excludeFunction: (detail: any) => void;
-  updateDecisionItem: (item: any) => Promise<number | void> | void;
+  excludeFunction: (review: ProposalReview) => void;
+  updateDecisionItem: (item: ProposalDecisionUpdateType) => Promise<number | void> | void;
   refreshShown?: number;
   // Kept by the table, by proposal, so a save survives its row being removed, by a search say,
   // and shown again while it is made
   pending: PendingDecisionType | undefined;
   setPending: SetPendingDecisionType;
-  getReviews: (reviews: any[], reviewType: string) => any[];
-  getReviewsReviewed: (reviews: any[]) => any[];
+  getReviews: (reviews: ProposalReview[], reviewType: string) => ProposalReview[];
+  getReviewsReviewed: (reviews: ProposalReview[]) => ProposalReview[];
   trimText: (text: string, maxLength: number) => string;
-  t: any;
+  t: ReturnType<typeof useScopedTranslation>['t'];
 }
 
 export default function TableReviewDecisionRow({
@@ -94,7 +99,8 @@ export default function TableReviewDecisionRow({
 
   const getFeasibility = () => {
     const reviews = getReviews(item.reviews, REVIEW_TYPE.TECHNICAL);
-    const str = reviews?.[0]?.reviewType?.isFeasible?.toLowerCase() ?? '';
+    const technical = reviews?.[0]?.reviewType as TechnicalReview | undefined;
+    const str = technical?.isFeasible?.toLowerCase() ?? '';
     return str.length ? t(str) : '';
   };
 

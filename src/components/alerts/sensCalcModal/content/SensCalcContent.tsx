@@ -11,6 +11,7 @@ import {
   sensitivitySpectralResolutionKhz
 } from '@/services/sensitivityCalculator/calculate';
 import { SENSITIVITY_FIELDS } from '@/services/sensitivityCalculator/results';
+import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
 import type { SensitivityValues } from '@/models/proposals/targetObservation';
 import { convertFrequencyToDisplayUnits } from '@utils/helpers.ts';
 
@@ -27,6 +28,7 @@ export default function SensCalcContent({
   hideSpectralResults = false
 }: SensCalcContentProps) {
   const { t } = useScopedTranslation();
+  const { osdLOW, osdMID } = useOSDAccessors();
 
   const form = useFormContext<ProposalType>();
   const targets = useWatch({ control: form.control, name: 'targets' }) ?? [];
@@ -118,7 +120,10 @@ export default function SensCalcContent({
   );
 
   // The resolution the calculator used, shown in Hz, kHz or MHz by its size
-  const spectralResolutionKhz = sensitivitySpectralResolutionKhz(observation, dataProduct);
+  const spectralResolutionKhz = sensitivitySpectralResolutionKhz(observation, dataProduct, {
+    low: osdLOW,
+    mid: osdMID
+  });
   const spectralResolution =
     spectralResolutionKhz === null
       ? undefined

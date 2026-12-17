@@ -293,7 +293,7 @@ export default function SciencePage() {
       setScienceLoadStatus(FileUploadStatus.OK);
 
       notifySuccess(t('pdfUpload.science.success'));
-    } catch (e) {
+    } catch {
       if (getValues('prslId') !== proposalId) return;
       setFile('');
       setUploadStatus(FileUploadStatus.ERROR);
@@ -310,7 +310,7 @@ export default function SciencePage() {
       if (signedUrl === t('pdfDownload.sampleData') || sciencePDF != null) {
         window.open(signedUrl, '_blank');
       }
-    } catch (e) {
+    } catch {
       new Error(t('pdfDownload.error'));
     }
   };
@@ -341,7 +341,7 @@ export default function SciencePage() {
       setFileUploadKey((k) => k + 1);
       setOriginalFile(null);
       notifySuccess(t('pdfDelete.science.success'));
-    } catch (e) {
+    } catch {
       new Error(t('pdfDelete.science.error'));
       notifyError(t('pdfDelete.science.error'));
     }
@@ -358,7 +358,7 @@ export default function SciencePage() {
         setCurrentFile(signedUrl);
         setOpenPDFViewer(true);
       }
-    } catch (e) {
+    } catch {
       new Error(t('pdfDownload.error'));
     }
   };

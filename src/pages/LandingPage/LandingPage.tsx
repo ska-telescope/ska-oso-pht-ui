@@ -78,11 +78,11 @@ export default function LandingPage() {
 
   const { loadFromOda, createInOda } = useProposalOda();
 
-  const pageMounted = React.useRef(true);
+  const pageMountedRef = React.useRef(true);
   React.useEffect(() => {
-    pageMounted.current = true;
+    pageMountedRef.current = true;
     return () => {
-      pageMounted.current = false;
+      pageMountedRef.current = false;
     };
   }, []);
 
@@ -131,8 +131,8 @@ export default function LandingPage() {
     updateAppContent5({});
     setAxiosViewError('');
 
-    const response = await loadFromOda(id, () => pageMounted.current);
-    if (response === null || !pageMounted.current) return false;
+    const response = await loadFromOda(id, () => pageMountedRef.current);
+    if (response === null || !pageMountedRef.current) return false;
 
     const { data: values, error } = response;
     if (!values) {
@@ -151,15 +151,15 @@ export default function LandingPage() {
 
   // Set while a proposal is being opened or cloned into the form, so that another open or clone
   // can't start until it finishes: both reset the form, and the later reset would win
-  const proposalRequestPending = React.useRef(false);
+  const proposalRequestPendingRef = React.useRef(false);
 
   const openProposal = async (id: string, onSuccess: () => void) => {
-    if (proposalRequestPending.current) return;
+    if (proposalRequestPendingRef.current) return;
 
-    proposalRequestPending.current = true;
+    proposalRequestPendingRef.current = true;
     try {
       const loaded = await getTheProposal(id);
-      if (!pageMounted.current) return;
+      if (!pageMountedRef.current) return;
 
       if (loaded) {
         onSuccess();
@@ -167,14 +167,14 @@ export default function LandingPage() {
         alert(t('error.iconClicked'));
       }
     } finally {
-      proposalRequestPending.current = false;
+      proposalRequestPendingRef.current = false;
     }
   };
 
   const viewIconClicked = (id: string) => openProposal(id, () => setOpenViewDialog(true));
 
   const editIconClicked = (id: string) => {
-    if (!loggedIn || proposalRequestPending.current) return;
+    if (!loggedIn || proposalRequestPendingRef.current) return;
 
     setHelp('');
     updateAppContent5({});
@@ -188,9 +188,9 @@ export default function LandingPage() {
   // original's content and links; createInOda leaves out the links' sensitivity results, which
   // are stale for the new proposal.
   const createProposal = async () => {
-    if (proposalRequestPending.current) return;
+    if (proposalRequestPendingRef.current) return;
 
-    proposalRequestPending.current = true;
+    proposalRequestPendingRef.current = true;
     try {
       notifyWarning(t('addProposal.warning'));
       const original = getValues();
@@ -231,7 +231,7 @@ export default function LandingPage() {
       window.scrollTo(0, 0);
       goToTitlePage();
     } finally {
-      proposalRequestPending.current = false;
+      proposalRequestPendingRef.current = false;
     }
   };
 
