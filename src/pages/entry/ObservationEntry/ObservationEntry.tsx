@@ -148,7 +148,6 @@ export default function ObservationEntry() {
             action={addObservation}
             disabled={!entryForm.formState.isValid}
             primary
-            testId={existing ? 'updateObservationButtonEntry' : 'addObservationButtonEntry'}
             title={existing ? 'updateBtn.label' : 'addBtn.label'}
           />
         </Grid>

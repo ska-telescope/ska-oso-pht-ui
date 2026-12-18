@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { StoreProvider } from '@utils/storage/store';
 import '@testing-library/jest-dom';
 import GridTargets from './GridTargets';
@@ -61,8 +61,8 @@ describe('<GridTargets />', () => {
       <GridTargets deleteClicked={deleteClicked} editClicked={editClicked} targets={[icrsTarget]} />
     );
 
-    fireEvent.click(within(screen.getByTestId('trashIcon')).getByRole('button'));
-    fireEvent.click(within(screen.getByTestId('editIcon')).getByRole('button'));
+    fireEvent.click(screen.getByRole('button', { name: 'deleteTarget.toolTip' }));
+    fireEvent.click(screen.getByRole('button', { name: 'editTarget.toolTip' }));
 
     expect(deleteClicked).toHaveBeenCalledWith(icrsTarget);
     expect(editClicked).toHaveBeenCalledWith(icrsTarget);

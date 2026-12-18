@@ -21,10 +21,8 @@ vi.mock('@ska-telescope/ska-gui-components', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@ska-telescope/ska-gui-components')>();
   return {
     ...actual,
-    FileUpload: ({ testId, uploadFunction }: any) => (
-      <button data-testid={testId} onClick={() => uploadFunction('fakeFile')}>
-        Upload
-      </button>
+    FileUpload: ({ uploadFunction }: any) => (
+      <button onClick={() => uploadFunction('fakeFile')}>Upload</button>
     ),
     FileUploadStatus: { PENDING: 'PENDING', OK: 'OK', ERROR: 'ERROR' }
   };
@@ -85,7 +83,7 @@ describe('TargetFileImport', () => {
     });
 
     renderImport(REFERENCE_COORDINATE_KIND.ICRS);
-    screen.getByTestId('csvUpload').click();
+    screen.getByRole('button', { name: 'Upload' }).click();
 
     expect(notifySuccessMock).toHaveBeenCalled();
     expect(form.getValues('targets')).toHaveLength(1);
@@ -100,7 +98,7 @@ describe('TargetFileImport', () => {
     });
 
     renderImport(REFERENCE_COORDINATE_KIND.GALACTIC);
-    screen.getByTestId('csvUpload').click();
+    screen.getByRole('button', { name: 'Upload' }).click();
 
     expect(notifySuccessMock).toHaveBeenCalled();
     const targets = form.getValues('targets');
@@ -121,7 +119,7 @@ describe('TargetFileImport', () => {
     });
 
     renderImport(REFERENCE_COORDINATE_KIND.GALACTIC);
-    screen.getByTestId('csvUpload').click();
+    screen.getByRole('button', { name: 'Upload' }).click();
 
     expect(getTargetsSchema().safeParse(form.getValues('targets')).error).toBeUndefined();
   });
@@ -132,7 +130,7 @@ describe('TargetFileImport', () => {
     });
 
     renderImport(REFERENCE_COORDINATE_KIND.ICRS);
-    screen.getByTestId('csvUpload').click();
+    screen.getByRole('button', { name: 'Upload' }).click();
 
     expect(notifyErrorMock).toHaveBeenCalled();
   });
@@ -143,7 +141,7 @@ describe('TargetFileImport', () => {
     });
 
     renderImport(REFERENCE_COORDINATE_KIND.GALACTIC);
-    screen.getByTestId('csvUpload').click();
+    screen.getByRole('button', { name: 'Upload' }).click();
 
     expect(notifyErrorMock).toHaveBeenCalled();
   });
@@ -157,7 +155,7 @@ describe('TargetFileImport', () => {
     });
 
     renderImport(REFERENCE_COORDINATE_KIND.ICRS);
-    screen.getByTestId('csvUpload').click();
+    screen.getByRole('button', { name: 'Upload' }).click();
 
     expect(notifyErrorMock).toHaveBeenCalled();
   });
@@ -167,7 +165,7 @@ describe('TargetFileImport', () => {
     getParseMock().mockImplementation((_file, opts: any) => {
       opts.complete({ meta: { fields }, data });
     });
-    screen.getByTestId('csvUpload').click();
+    screen.getByRole('button', { name: 'Upload' }).click();
   };
 
   it('leaves out the rows that are not valid targets, and imports the rest', () => {
@@ -233,7 +231,7 @@ describe('TargetFileImport', () => {
     });
 
     renderImport(REFERENCE_COORDINATE_KIND.ICRS);
-    screen.getByTestId('csvUpload').click();
+    screen.getByRole('button', { name: 'Upload' }).click();
 
     expect(notifyErrorMock).toHaveBeenCalled();
   });

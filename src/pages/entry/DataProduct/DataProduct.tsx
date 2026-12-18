@@ -117,7 +117,6 @@ function DataProductEntry({
             disabled={!entryForm.formState.isValid}
             primary
             action={commit}
-            testId={'addDataProductButtonEntry'}
             title={existing ? 'updateBtn.label' : 'addBtn.label'}
           />
         </Grid>

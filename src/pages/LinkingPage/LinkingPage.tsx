@@ -388,7 +388,6 @@ export default function LinkingPage() {
               ariaTitle={t('sensCalc.' + level)}
               level={level}
               onClick={() => (level === STATUS_INITIAL ? null : setOpenMultipleDialog(true))}
-              testId="testId"
               toolTip={t('sensCalc.' + level)}
             />
           );
@@ -437,7 +436,6 @@ export default function LinkingPage() {
               <TickBox
                 label=""
                 labelPosition="top"
-                testId="linkedTickBox"
                 checked={isTargetSelected(e.row.target.id)}
                 onChange={() => targetSelectedToggle(e.row)}
               />
@@ -549,15 +547,10 @@ export default function LinkingPage() {
                   setRowSelectionModel(newRowSelectionModel);
                 }}
                 rowSelectionModel={rowSelectionModel}
-                testId="observationDetails"
               />
             )}
             {!hasObservations() && (
-              <Alert
-                color={AlertColorTypes.Error}
-                text={t('error.noObservations')}
-                testId="noObservationsNotification"
-              />
+              <Alert color={AlertColorTypes.Error} text={t('error.noObservations')} />
             )}
           </BorderedSection>
         </Grid>
@@ -568,16 +561,9 @@ export default function LinkingPage() {
                 rows={filteredTargets()}
                 columns={extendedColumnsTargets}
                 height={DATA_GRID_TARGET}
-                testId="linkedTargetDetails"
               />
             )}
-            {!hasTargets() && (
-              <Alert
-                color={AlertColorTypes.Error}
-                text={t('targets.empty')}
-                testId="noTargetsNotification"
-              />
-            )}
+            {!hasTargets() && <Alert color={AlertColorTypes.Error} text={t('targets.empty')} />}
           </BorderedSection>
         </Grid>
       </Grid>

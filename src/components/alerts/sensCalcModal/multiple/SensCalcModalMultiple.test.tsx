@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { StoreProvider } from '@utils/storage/store';
 import SensCalcModalMultiple, { SensCalcRow } from './SensCalcModalMultiple';
@@ -72,16 +72,28 @@ const renderModal = (data: SensCalcRow[], mode: ObservingMode, { isCustom = fals
     </StoreProvider>
   );
 
+const column = (name: string) =>
+  screen.queryByRole('columnheader', { name: `sensitivityCalculatorResults.${name}` });
+
+// A result is read the way the user reads it: in the data row, under the column of its name
+const result = (name: string) => {
+  const colIndex = column(name)?.getAttribute('aria-colindex');
+  const row = screen.getAllByRole('row')[1];
+  return within(row)
+    .getAllByRole('gridcell')
+    .find((cell) => cell.getAttribute('aria-colindex') === colIndex);
+};
+
 describe('<SensCalcModalMultiple />', () => {
   test('shows the continuum and spectral results of a continuum observation', async () => {
     renderModal(CONTINUUM_ROWS, OBSERVING_MODE.CONTINUUM);
 
     await waitFor(() => {
       expect(screen.getByText('M1')).toBeInTheDocument();
-      expect(screen.getByTestId('field-continuumSensitivityWeighted')).toHaveTextContent('1.00 Jy');
-      expect(screen.getByTestId('field-continuumSynthBeamSize')).toHaveTextContent('1.00 x 2.00');
-      expect(screen.getByTestId('field-spectralSensitivityWeighted')).toHaveTextContent('5.00 Jy');
-      expect(screen.getByTestId('field-integrationTime')).toHaveTextContent('1.5');
+      expect(result('continuumSensitivityWeighted')).toHaveTextContent('1.00 Jy');
+      expect(result('continuumSynthBeamSize')).toHaveTextContent('1.00 x 2.00');
+      expect(result('spectralSensitivityWeighted')).toHaveTextContent('5.00 Jy');
+      expect(result('integrationTime')).toHaveTextContent('1.5');
     });
   });
 
@@ -89,28 +101,28 @@ describe('<SensCalcModalMultiple />', () => {
     renderModal(ZOOM_ROWS, OBSERVING_MODE.SPECTRAL);
 
     await waitFor(() => {
-      expect(screen.getByTestId('field-spectralSensitivityWeighted')).toHaveTextContent('5.00 Jy');
+      expect(result('spectralSensitivityWeighted')).toHaveTextContent('5.00 Jy');
     });
-    expect(screen.queryByTestId('field-continuumSensitivityWeighted')).not.toBeInTheDocument();
+    expect(column('continuumSensitivityWeighted')).not.toBeInTheDocument();
   });
 
   test('shows only the continuum results of the combined mode', async () => {
     renderModal(CONTINUUM_ROWS, OBSERVING_MODE.CONTINUUM_SPECTRAL);
 
     await waitFor(() => {
-      expect(screen.getByTestId('field-continuumSensitivityWeighted')).toHaveTextContent('1.00 Jy');
+      expect(result('continuumSensitivityWeighted')).toHaveTextContent('1.00 Jy');
     });
-    expect(screen.queryByTestId('field-spectralSensitivityWeighted')).not.toBeInTheDocument();
+    expect(column('spectralSensitivityWeighted')).not.toBeInTheDocument();
   });
 
   test('shows the custom subarray message for the results the calculator did not give', async () => {
     renderModal(WEIGHTED_ONLY_ROWS, OBSERVING_MODE.CONTINUUM, { isCustom: true });
 
     await waitFor(() => {
-      expect(screen.getByTestId('field-continuumConfusionNoise')).toHaveTextContent(
+      expect(result('continuumConfusionNoise')).toHaveTextContent(
         'sensitivityCalculatorResults.customArray'
       );
-      expect(screen.getByTestId('field-continuumSensitivityWeighted')).toHaveTextContent('1.00 Jy');
+      expect(result('continuumSensitivityWeighted')).toHaveTextContent('1.00 Jy');
     });
   });
 
@@ -118,10 +130,10 @@ describe('<SensCalcModalMultiple />', () => {
     renderModal(WEIGHTED_ONLY_ROWS, OBSERVING_MODE.CONTINUUM);
 
     await waitFor(() => {
-      expect(screen.getByTestId('field-spectralTotalSensitivity')).toHaveTextContent(
+      expect(result('spectralTotalSensitivity')).toHaveTextContent(
         'sensitivityCalculatorResults.nonGaussian'
       );
-      expect(screen.getByTestId('field-integrationTime')).toHaveTextContent('1.5');
+      expect(result('integrationTime')).toHaveTextContent('1.5');
     });
   });
 
@@ -134,6 +146,6 @@ describe('<SensCalcModalMultiple />', () => {
     await waitFor(() => {
       expect(screen.getByText('M1')).toBeInTheDocument();
     });
-    expect(screen.queryByTestId('field-continuumSensitivityWeighted')).not.toBeInTheDocument();
+    expect(column('continuumSensitivityWeighted')).not.toBeInTheDocument();
   });
 });

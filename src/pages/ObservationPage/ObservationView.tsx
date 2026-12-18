@@ -296,7 +296,6 @@ export default function ObservationView({ index, groupIds, proposalForm }: Obser
         }
         // Overwrite default formatting for label space
         sx={{ '& .MuiInputBase-root': { mt: 0 } }}
-        data-testid="bandwidthUnits"
       />
     ) : (
       'MHz'
@@ -337,7 +336,7 @@ export default function ObservationView({ index, groupIds, proposalForm }: Obser
               <InputAdornment position="end">
                 {unitField}
                 {spectral && bandwidthHz !== null && centralHz !== null && (
-                  <Typography variant="body1" data-testid="bandwidthVelocity" sx={{ pl: 1 }}>
+                  <Typography variant="body1" sx={{ pl: 1 }}>
                     ({calculateVelocity(bandwidthHz, centralHz)})
                   </Typography>
                 )}
@@ -377,7 +376,6 @@ export default function ObservationView({ index, groupIds, proposalForm }: Obser
           revalidateCentralFrequency();
         }}
         required
-        data-testid="spectralResolution"
         onFocus={() => setHelp('spectralResolution')}
       />
     );
@@ -416,7 +414,6 @@ export default function ObservationView({ index, groupIds, proposalForm }: Obser
       }))}
       required
       onChange={() => updateProposal(replacePstDataProduct)}
-      data-testid="pstMode"
       onFocus={() => setHelp('pstMode.help')}
     />
   );
@@ -521,7 +518,6 @@ export default function ObservationView({ index, groupIds, proposalForm }: Obser
           options={INTEGRATION_TIME_UNITS}
           disabled={isLow}
           onChange={refreshCalibratorsInPlace}
-          data-testid="suppliedUnits"
           onFocus={() => setHelp('suppliedUnits')}
         />
       </Grid>
@@ -565,7 +561,6 @@ export default function ObservationView({ index, groupIds, proposalForm }: Obser
       onChange={(event) => changeBand(event.target.value as ObservingBand)}
       disabled={bandOptions.length < 2}
       required
-      data-testid="observingBand"
       onFocus={() => setHelp('observingBand.help')}
     />
   );
@@ -579,7 +574,6 @@ export default function ObservationView({ index, groupIds, proposalForm }: Obser
       onChange={(event) => changeSubarray(event.target.value as Subarray)}
       disabled={subarrayOptions.length < 2}
       required
-      data-testid="subArrayConfiguration"
       onFocus={() => setHelp('subArrayConfiguration.help')}
     />
   );
@@ -594,7 +588,6 @@ export default function ObservationView({ index, groupIds, proposalForm }: Obser
       // SV proposals set their observing mode on the Details page
       disabled={isSV}
       required
-      data-testid="observationType"
       onFocus={() => setHelp('observationType.help')}
     />
   );
@@ -612,7 +605,6 @@ export default function ObservationView({ index, groupIds, proposalForm }: Obser
       ]}
       withFormUpdate={false}
       onChange={(event) => changeGroup(event.target.value)}
-      data-testid="groupObservations"
       onFocus={() => setHelp('groupObservations')}
     />
   );
@@ -671,7 +663,6 @@ export default function ObservationView({ index, groupIds, proposalForm }: Obser
                   <TextEntry
                     disabled
                     label={t('observationId.label')}
-                    testId="observationId"
                     value={observation.id}
                     setValue={() => {}}
                   />

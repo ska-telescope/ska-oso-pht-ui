@@ -34,7 +34,7 @@ vi.mock('@/utils/helpers', async (importOriginal) => ({
 // Lightweight mocks for child components
 vi.mock('@/components/grid/observation/GridObservation', () => ({
   default: (props: any) => (
-    <div data-testid="GridObservation">
+    <div role="grid">
       {props.data.map((obs: any) => (
         <div key={obs.id} onClick={() => props.rowClick({ row: obs })}>
           Observation {obs.id}
@@ -45,7 +45,7 @@ vi.mock('@/components/grid/observation/GridObservation', () => ({
 }));
 vi.mock('@/components/button/Add/Add', () => ({
   default: (props: any) => (
-    <button data-testid={props.testId} onClick={props.action} disabled={props.disabled}>
+    <button onClick={props.action} disabled={props.disabled}>
       {props.title}
     </button>
   )
@@ -102,7 +102,7 @@ describe('DataProduct entry', () => {
   it('shows nothing until the proposal has an observation', () => {
     renderPage();
 
-    expect(screen.queryByTestId('GridObservation')).not.toBeInTheDocument();
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
   });
 
   const observations = [
@@ -129,7 +129,7 @@ describe('DataProduct entry', () => {
   it('adds the data product to the proposal only when the user adds it', async () => {
     openProposal({ observations, dataProducts: [] });
     renderPage();
-    const add = screen.getByTestId('addDataProductButtonEntry');
+    const add = screen.getByRole('button', { name: 'addBtn.label' });
     await waitFor(() => expect(add).toBeEnabled());
     expect(form.getValues('dataProducts')).toEqual([]);
 

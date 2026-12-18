@@ -268,14 +268,12 @@ export default function GridObservationSummary({
           autoHeight={isScienceVerification}
           hideFooter={isScienceVerification}
           onRowClick={rowClick}
-          testId="investigatorsTableId"
         />
       )}
       {(!proposal?.observations || proposal.observations.length === 0) && (
         <Alert
           color={AlertColorTypes.Error}
           text={loggedIn ? t('error.noObservations') : t('error.noObservationsLoggedOut')}
-          testId="noObservationsNotification"
         />
       )}
     </>

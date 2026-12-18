@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import TestProposalFormProvider from '@/models/proposals/testing/TestProposalFormProvider';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useFormContext, UseFormReturn } from 'react-hook-form';
 import { ProposalType } from '@/models/proposals/proposal';
 import { newTarget, REFERENCE_COORDINATE_KIND } from '@/models/proposals/targets';
@@ -56,7 +56,7 @@ vi.mock('../../components/layout/Shell/Shell', () => ({
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>
 }));
 vi.mock('./ObservationInPlace', () => ({
-  default: () => <div data-testid="observationInPlaceStub" />
+  default: () => <div>ObservationInPlace</div>
 }));
 
 const renderWithProposal = (proposal: Partial<ProposalType>, statuses: number[] = []) => {
@@ -86,8 +86,8 @@ describe('<ObservationPage />', () => {
       observations: [{ ...lowObservation(), id: 'obs-1' }]
     });
 
-    expect(screen.getByTestId('observationInPlaceStub')).toBeInTheDocument();
-    expect(screen.queryByTestId('noObservationsNotification')).not.toBeInTheDocument();
+    expect(screen.getByText('ObservationInPlace')).toBeInTheDocument();
+    expect(screen.queryByText('error.noObservations')).not.toBeInTheDocument();
   });
 
   test('keeps showing an observation being edited while it is invalid', async () => {
@@ -105,7 +105,7 @@ describe('<ObservationPage />', () => {
       ])
     );
 
-    expect(await screen.findByTestId('observationInPlaceStub')).toBeInTheDocument();
+    expect(await screen.findByText('ObservationInPlace')).toBeInTheDocument();
   });
 
   test('marks the Observations page for an observation outside its band', async () => {
@@ -138,7 +138,7 @@ describe('<ObservationPage />', () => {
       observations: []
     });
 
-    expect(screen.queryByTestId('observationInPlaceStub')).not.toBeInTheDocument();
+    expect(screen.queryByText('ObservationInPlace')).not.toBeInTheDocument();
     expect(screen.getByText('error.noObservations')).toBeInTheDocument();
   });
 
@@ -166,8 +166,8 @@ describe('<ObservationPage />', () => {
       calibrationStrategy: [strategy('obs-1'), strategy('obs-2')]
     });
 
-    fireEvent.click(within(screen.getAllByTestId('trashIcon')[0]).getByRole('button'));
-    fireEvent.click(await screen.findByTestId('dialogConfirmationButton'));
+    fireEvent.click(screen.getAllByRole('button', { name: 'observations.delete' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'confirmBtn.label' }));
 
     await waitFor(() => {
       expect(formProbe.getValues('targetObservation')).toEqual([

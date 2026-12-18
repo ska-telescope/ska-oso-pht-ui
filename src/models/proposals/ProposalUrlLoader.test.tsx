@@ -59,7 +59,7 @@ vi.mock('@/services/i18n/useScopedTranslation', () => ({
 }));
 
 vi.mock('@ska-telescope/ska-login-page', () => ({
-  ButtonLogin: () => <button data-testid="proposalUrlLoginButton">Sign in</button>
+  ButtonLogin: () => <button>Sign in</button>
 }));
 
 vi.mock('@azure/msal-react', () => ({
@@ -103,7 +103,7 @@ describe('ProposalUrlLoader', () => {
   const renderLoader = (
     proposalId: string,
     values: Partial<ProposalType> = {},
-    children = <div data-testid="editor">Editor</div>
+    children = <div>Editor</div>
   ) =>
     render(
       <TestProposalFormProvider values={values}>
@@ -119,7 +119,7 @@ describe('ProposalUrlLoader', () => {
 
     renderLoader('proposal-1');
 
-    expect(await screen.findByTestId('editor')).toBeInTheDocument();
+    expect(await screen.findByText('Editor')).toBeInTheDocument();
     expect(mocks.loadFromOda).toHaveBeenCalledWith('proposal-1', expect.any(Function));
     expect(mocks.updateAppContent1).toHaveBeenCalledWith([1, 2]);
   });
@@ -131,8 +131,8 @@ describe('ProposalUrlLoader', () => {
 
     renderLoader('proposal-1');
 
-    expect(await screen.findByTestId('editor')).toBeInTheDocument();
-    expect(screen.getByTestId('current-title')).toHaveTextContent('Unsaved title');
+    expect(await screen.findByText('Editor')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Current title' })).toHaveValue('Unsaved title');
     expect(mocks.validate).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Unsaved title' })
     );
@@ -187,8 +187,7 @@ describe('ProposalUrlLoader', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Forbidden');
     expect(screen.queryByText('Editor')).not.toBeInTheDocument();
     expect(mocks.loadFromOda).toHaveBeenCalledWith('proposal-1', expect.any(Function));
-    expect(screen.queryByText('previous-proposal')).not.toBeInTheDocument();
-    expect(screen.queryByText('proposal-1')).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Current proposal ID' })).toHaveValue('');
   });
 
   test('does not load or render a proposal without a signed-in account', async () => {
@@ -199,10 +198,10 @@ describe('ProposalUrlLoader', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Sign in with an account that has edit access to this proposal.'
     );
-    expect(screen.getByTestId('proposalUrlLoginButton')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
     expect(mocks.getProposal).not.toHaveBeenCalled();
     expect(mocks.loadFromOda).not.toHaveBeenCalled();
-    expect(screen.getByTestId('current-proposal-id')).toBeEmptyDOMElement();
+    expect(screen.getByRole('textbox', { name: 'Current proposal ID' })).toHaveValue('');
   });
 
   test('shows a load error instead of rendering the editor', async () => {
@@ -211,7 +210,7 @@ describe('ProposalUrlLoader', () => {
     renderLoader('proposal-1');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load proposal.');
-    expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
+    expect(screen.queryByText('Editor')).not.toBeInTheDocument();
   });
 
   test('selects the proposal cycle before showing the editor', async () => {
@@ -222,7 +221,7 @@ describe('ProposalUrlLoader', () => {
     renderLoader('proposal-1', { prslId: 'proposal-1', cycle: 'cycle-2' });
 
     expect(screen.getByRole('status')).toBeInTheDocument();
-    expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
+    expect(screen.queryByText('Editor')).not.toBeInTheDocument();
     await waitFor(() => expect(mocks.setCycle).toHaveBeenCalledWith('cycle-2'));
   });
 
@@ -239,7 +238,7 @@ describe('ProposalUrlLoader', () => {
     view.rerender(
       <TestProposalFormProvider values={{ prslId: 'proposal-1', cycle: 'cycle-2' }}>
         <ProposalUrlLoader proposalId="proposal-1">
-          <div data-testid="editor">Editor</div>
+          <div>Editor</div>
         </ProposalUrlLoader>
       </TestProposalFormProvider>
     );
@@ -290,7 +289,7 @@ describe('ProposalUrlLoader', () => {
     renderLoader('proposal-1', { prslId: 'proposal-1', cycle: 'cycle-2' });
 
     expect(await screen.findByRole('alert')).toHaveTextContent('cycle-2');
-    expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
+    expect(screen.queryByText('Editor')).not.toBeInTheDocument();
     expect(mocks.setCycle).not.toHaveBeenCalled();
   });
 
@@ -299,7 +298,7 @@ describe('ProposalUrlLoader', () => {
     renderLoader('proposal-1', { prslId: 'proposal-1' });
 
     expect(await screen.findByRole('alert')).toHaveTextContent('OSD failed');
-    expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
+    expect(screen.queryByText('Editor')).not.toBeInTheDocument();
   });
 
   test('translates an error key returned by the proposal lookup', async () => {
@@ -313,10 +312,10 @@ describe('ProposalUrlLoader', () => {
   test('checks an already loaded proposal without overwriting unsaved edits', async () => {
     renderLoader('proposal-1', { prslId: 'proposal-1', title: 'Unsaved edit' });
 
-    expect(await screen.findByTestId('editor')).toBeInTheDocument();
+    expect(await screen.findByText('Editor')).toBeInTheDocument();
     expect(mocks.getProposal).toHaveBeenCalledWith('proposal-1');
     expect(mocks.loadFromOda).not.toHaveBeenCalled();
-    expect(screen.getByTestId('current-title')).toHaveTextContent('Unsaved edit');
+    expect(screen.getByRole('textbox', { name: 'Current title' })).toHaveValue('Unsaved edit');
   });
 
   test('denies an already loaded proposal when the backend returns forbidden', async () => {
@@ -324,13 +323,13 @@ describe('ProposalUrlLoader', () => {
     renderLoader('proposal-1', { prslId: 'proposal-1' });
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Forbidden');
-    expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
-    expect(screen.getByTestId('current-proposal-id')).toBeEmptyDOMElement();
+    expect(screen.queryByText('Editor')).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Current proposal ID' })).toHaveValue('');
   });
 
   test("hides the editor while another account's proposal request is pending", async () => {
     const view = renderLoader('proposal-1', { prslId: 'proposal-1' });
-    expect(await screen.findByTestId('editor')).toBeInTheDocument();
+    expect(await screen.findByText('Editor')).toBeInTheDocument();
 
     let rejectAccess!: (value: { error: string }) => void;
     mocks.getProposal.mockReturnValue(
@@ -342,23 +341,23 @@ describe('ProposalUrlLoader', () => {
     view.rerender(
       <TestProposalFormProvider values={{ prslId: 'proposal-1' }}>
         <ProposalUrlLoader proposalId="proposal-1">
-          <div data-testid="editor">Editor</div>
+          <div>Editor</div>
         </ProposalUrlLoader>
       </TestProposalFormProvider>
     );
 
     expect(screen.getByRole('status')).toBeInTheDocument();
-    expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
+    expect(screen.queryByText('Editor')).not.toBeInTheDocument();
     await act(async () => rejectAccess({ error: 'Forbidden' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Forbidden');
-    expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
+    expect(screen.queryByText('Editor')).not.toBeInTheDocument();
   });
 
   test('opens an unsaved proposal created in this session without fetching it', async () => {
     markNewProposal('proposal-1');
     renderLoader('proposal-1', { prslId: 'proposal-1' });
 
-    expect(await screen.findByTestId('editor')).toBeInTheDocument();
+    expect(await screen.findByText('Editor')).toBeInTheDocument();
     expect(mocks.getProposal).not.toHaveBeenCalled();
     expect(mocks.loadFromOda).not.toHaveBeenCalled();
   });
@@ -370,16 +369,17 @@ describe('ProposalUrlLoader', () => {
     renderLoader('proposal-1');
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(screen.getByTestId('current-proposal-id')).toBeEmptyDOMElement();
+    expect(screen.getByRole('textbox', { name: 'Current proposal ID' })).toHaveValue('');
   });
 });
 
+// Shows the form's proposal ID and title, for the tests to read
 function CurrentProposalId() {
   const { watch } = useFormContext<ProposalType>();
   return (
     <>
-      <span data-testid="current-proposal-id">{watch('prslId')}</span>
-      <span data-testid="current-title">{watch('title')}</span>
+      <input aria-label="Current proposal ID" readOnly value={watch('prslId') ?? ''} />
+      <input aria-label="Current title" readOnly value={watch('title') ?? ''} />
     </>
   );
 }

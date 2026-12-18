@@ -38,8 +38,9 @@ const wrapper = (component: React.ReactElement, values?: Partial<ProposalType>) 
   render(tree(component, values));
 
 // The icon's test ID is on a wrapper around its button
-const clickIcon = (testId: string, index: number) =>
-  fireEvent.click(within(screen.getAllByTestId(testId)[index]).getByRole('button'));
+// The edit and delete icons are buttons named by their tool tips
+const clickIcon = (toolTip: 'editTarget.toolTip' | 'deleteTarget.toolTip', index: number) =>
+  fireEvent.click(screen.getAllByRole('button', { name: toolTip })[index]);
 
 // A valid target, so the edit dialog's fields have no errors and it can be confirmed
 const target1: TargetInput = {
@@ -150,8 +151,8 @@ describe('<TargetListSection />', () => {
     it('removes a deleted target with its links and calibration', async () => {
       wrapper(<TargetListSection />);
 
-      clickIcon('trashIcon', 0);
-      fireEvent.click(await screen.findByTestId('dialogConfirmationButton'));
+      clickIcon('deleteTarget.toolTip', 0);
+      fireEvent.click(await screen.findByRole('button', { name: 'confirmBtn.label' }));
 
       await waitFor(() => {
         expect(formProbe.getValues('targets').map((t) => t.id)).toEqual(['2']);
@@ -165,11 +166,11 @@ describe('<TargetListSection />', () => {
     it('applies the edit to the target', async () => {
       wrapper(<TargetListSection />);
 
-      clickIcon('editIcon', 0);
+      clickIcon('editTarget.toolTip', 0);
       const dialog = await screen.findByRole('dialog');
       const nameInput = within(dialog).getByRole('textbox', { name: 'name.label' });
       fireEvent.change(nameInput, { target: { value: 'Renamed' } });
-      fireEvent.click(within(dialog).getByTestId('dialogConfirmationButton'));
+      fireEvent.click(within(dialog).getByRole('button', { name: 'confirmBtn.label' }));
 
       await waitFor(() => {
         expect(formProbe.getValues('targets')[0].name).toBe('Renamed');
@@ -180,7 +181,7 @@ describe('<TargetListSection />', () => {
     it('does not let an invalid edit be confirmed', async () => {
       wrapper(<TargetListSection />);
 
-      clickIcon('editIcon', 0);
+      clickIcon('editTarget.toolTip', 0);
       const dialog = await screen.findByRole('dialog');
       const nameInput = within(dialog).getByRole('textbox', { name: 'name.label' });
       fireEvent.change(nameInput, { target: { value: '  ' } });
@@ -193,7 +194,7 @@ describe('<TargetListSection />', () => {
     it("does not let an edit take another target's name", async () => {
       wrapper(<TargetListSection />);
 
-      clickIcon('editIcon', 0);
+      clickIcon('editTarget.toolTip', 0);
       const dialog = await screen.findByRole('dialog');
       const nameInput = within(dialog).getByRole('textbox', { name: 'name.label' });
       fireEvent.change(nameInput, { target: { value: 'target2' } });
@@ -205,8 +206,8 @@ describe('<TargetListSection />', () => {
     it('keeps the changes after leaving the page and coming back', async () => {
       const { rerender } = wrapper(<TargetListSection />);
 
-      clickIcon('trashIcon', 1);
-      fireEvent.click(await screen.findByTestId('dialogConfirmationButton'));
+      clickIcon('deleteTarget.toolTip', 1);
+      fireEvent.click(await screen.findByRole('button', { name: 'confirmBtn.label' }));
       await waitFor(() => expect(screen.queryByText('Target2')).not.toBeInTheDocument());
 
       rerender(tree(null));

@@ -13,7 +13,7 @@ vi.mock('i18next', () => ({
 // Stub out the modal so opening it can be asserted on without needing the
 // providers (store/theme) its own internals depend on.
 vi.mock('../../sensCalcModal/single/SensCalcModalSingle', () => ({
-  default: ({ open }: { open: boolean }) => (open ? <div data-testid="sensCalcModal" /> : null)
+  default: ({ open }: { open: boolean }) => (open ? <div role="dialog" /> : null)
 }));
 
 const buildTargetObservation = (sensitivity: Sensitivity): TargetObservation => ({
@@ -49,8 +49,7 @@ describe('<SensCalcDisplaySingle />', () => {
         field="icon"
       />
     );
-    expect(screen.queryByTestId('statusId')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('field-icon')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   test('renders an enabled icon when status is OK, and opens the modal on click', () => {
@@ -59,11 +58,11 @@ describe('<SensCalcDisplaySingle />', () => {
     );
     const button = screen.getByRole('button');
     expect(button).not.toBeDisabled();
-    expect(screen.queryByTestId('sensCalcModal')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     fireEvent.click(button);
 
-    expect(screen.getByTestId('sensCalcModal')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   test('renders a disabled icon when status is not OK, and click does not open the modal', () => {
@@ -82,7 +81,7 @@ describe('<SensCalcDisplaySingle />', () => {
 
     fireEvent.click(button);
 
-    expect(screen.queryByTestId('sensCalcModal')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   test('renders the continuum value of a continuum observation', () => {
@@ -97,7 +96,7 @@ describe('<SensCalcDisplaySingle />', () => {
         field="SensitivityWeighted"
       />
     );
-    expect(screen.getByTestId('field-SensitivityWeighted')).toHaveTextContent('42.50 Jy');
+    expect(document.body).toHaveTextContent('42.50 Jy');
   });
 
   test('renders the spectral value of a zoom observation', () => {
@@ -111,18 +110,18 @@ describe('<SensCalcDisplaySingle />', () => {
         field="SensitivityWeighted"
       />
     );
-    expect(screen.getByTestId('field-SensitivityWeighted')).toHaveTextContent('42.50 Jy');
+    expect(document.body).toHaveTextContent('42.50 Jy');
   });
 
   test('renders blank for a field that is not a result', () => {
-    render(
+    const { container } = render(
       <SensCalcDisplaySingle
         targetObservation={buildTargetObservation(DONE)}
         show
         field="testField"
       />
     );
-    expect(screen.getByTestId('field-testField')).toHaveTextContent(/^$/);
+    expect(container).toHaveTextContent(/^$/);
   });
 
   test('renders the custom subarray message for a result the calculator did not give', () => {
@@ -134,9 +133,7 @@ describe('<SensCalcDisplaySingle />', () => {
         isCustom
       />
     );
-    expect(screen.getByTestId('field-SynthBeamSize')).toHaveTextContent(
-      'sensitivityCalculatorResults.customArray'
-    );
+    expect(document.body).toHaveTextContent('sensitivityCalculatorResults.customArray');
   });
 
   test('renders the non-Gaussian message for a result the calculator did not give', () => {
@@ -147,9 +144,7 @@ describe('<SensCalcDisplaySingle />', () => {
         field="SynthBeamSize"
       />
     );
-    expect(screen.getByTestId('field-SynthBeamSize')).toHaveTextContent(
-      'sensitivityCalculatorResults.nonGaussian'
-    );
+    expect(document.body).toHaveTextContent('sensitivityCalculatorResults.nonGaussian');
   });
 
   test('renders the value of a result the calculator gave, whatever the subarray', () => {
@@ -161,6 +156,6 @@ describe('<SensCalcDisplaySingle />', () => {
         isCustom
       />
     );
-    expect(screen.getByTestId('field-SynthBeamSize')).toHaveTextContent('1.00 x 2.00');
+    expect(document.body).toHaveTextContent('1.00 x 2.00');
   });
 });

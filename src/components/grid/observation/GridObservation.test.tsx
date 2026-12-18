@@ -63,7 +63,6 @@ beforeEach(() => {
 describe('GridObservation', () => {
   it('displays a row for each observation', () => {
     wrapper(<GridObservation data={mockData} rowClick={rowClickMock} />);
-    expect(screen.getByTestId('gridObservation')).toBeInTheDocument();
     expect(screen.getByText('OBS001')).toBeInTheDocument();
     expect(screen.getByText('OBS002')).toBeInTheDocument();
   });

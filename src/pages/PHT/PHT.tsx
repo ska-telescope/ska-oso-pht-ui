@@ -258,7 +258,7 @@ export default function PHT({
   }, [location.pathname, location.state, notifyError, getValues, reset]);
 
   const mediaSizeNotSupported = () => (
-    <Alert color={AlertColorTypes.Error} text={t('mediaSize.notSupported')} testId="helpPanelId" />
+    <Alert color={AlertColorTypes.Error} text={t('mediaSize.notSupported')} />
   );
 
   const themeToggle = () => {
@@ -314,7 +314,6 @@ export default function PHT({
             <TimedAlert
               color={notification?.level}
               delay={notification?.delay}
-              testId="timeAlertFooter"
               text={notification?.message}
             />
           </Grid>

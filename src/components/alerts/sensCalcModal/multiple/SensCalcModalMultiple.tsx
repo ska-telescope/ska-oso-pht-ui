@@ -92,11 +92,7 @@ export default function SensCalcModalMultiple({
         const sensitivity = e.row.sensitivity;
         const values = sensitivity.state === SENSITIVITY_STATE.DONE ? sensitivity[part] : undefined;
         const shown = values?.[key];
-        return (
-          <div data-testid={`field-${part}${label}`}>
-            {values ? (shown ? presentation(shown) : notAvailable) : ''}
-          </div>
-        );
+        return <div>{values ? (shown ? presentation(shown) : notAvailable) : ''}</div>;
       }
     }));
 
@@ -107,7 +103,7 @@ export default function SensCalcModalMultiple({
     AutoResizeColumnHeadersHeight: true,
     renderHeader: () => headerDisplay('integrationTime'),
     renderCell: (e: { row: SensCalcRow }) => (
-      <div data-testid="field-integrationTime">
+      <div>
         {e.row.sensitivity.state === SENSITIVITY_STATE.DONE &&
           presentation({
             value: observation.integrationTime.value ?? '',
@@ -137,7 +133,6 @@ export default function SensCalcModalMultiple({
               status: t('statusValue.' + level),
               error: sensitivity.state === SENSITIVITY_STATE.FAILED ? sensitivity.error : ''
             })}
-            testId="statusId"
             icon
             level={level}
             size={SIZE}
@@ -191,7 +186,6 @@ export default function SensCalcModalMultiple({
                 status: t('statusValue.' + level),
                 error: levelError
               })}
-              testId="statusId"
               icon
               level={level}
               size={SIZE}
@@ -215,15 +209,14 @@ export default function SensCalcModalMultiple({
               columns={getColumns()}
               columnHeaderHeight={100}
               height={500}
-              testId="sensCalcDetailsList"
               // getRowId={(row: { field: any; value: any; }) => `${row.field}-${row.value}`}
             />
           ) : isPST() ? (
-            <Alert testId="alertSensCalResultsId" color={AlertColorTypes.Error}>
+            <Alert color={AlertColorTypes.Error}>
               <Typography>{t('page.7.pstUnavailable')}</Typography>
             </Alert>
           ) : (
-            <Alert testId="alertSensCalResultsId" color={AlertColorTypes.Error}>
+            <Alert color={AlertColorTypes.Error}>
               <Typography>{t('sensitivityCalculatorResults.noData')}</Typography>
             </Alert>
           )}

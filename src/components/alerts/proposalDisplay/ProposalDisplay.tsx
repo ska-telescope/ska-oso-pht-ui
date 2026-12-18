@@ -117,7 +117,6 @@ export default function ProposalDisplay({
         >
           <Box
             component="span"
-            data-testid="proposal-title-latex"
             sx={{
               minWidth: 0,
               flex: '1 1 auto',
@@ -278,7 +277,7 @@ export default function ProposalDisplay({
       }}
     >
       <Grid>
-        <CancelButton action={handleCancel} title="closeBtn.label" testId="cancelButtonTestId" />
+        <CancelButton action={handleCancel} title="closeBtn.label" />
       </Grid>
     </Grid>
   );
@@ -296,11 +295,7 @@ export default function ProposalDisplay({
     >
       {onConfirmLabel && (
         <Grid>
-          <ConfirmButton
-            action={handleConfirm}
-            testId="displayConfirmationButton"
-            title={onConfirmLabel}
-          />
+          <ConfirmButton action={handleConfirm} title={onConfirmLabel} />
         </Grid>
       )}
     </Grid>
@@ -328,11 +323,7 @@ export default function ProposalDisplay({
           <Grid>{buttonsLeft()}</Grid>
         </Grid>
       </Grid>
-      <Grid>
-        {SHOW_DOWNLOAD_BUTTON && (
-          <DownloadButton action={handleDownload} disabled testId="downloadButtonTestId" />
-        )}
-      </Grid>
+      <Grid>{SHOW_DOWNLOAD_BUTTON && <DownloadButton action={handleDownload} disabled />}</Grid>
       <Grid size={{ xs: 3 }}>
         <Grid
           container
@@ -496,11 +487,7 @@ export default function ProposalDisplay({
       }}
     >
       {proposal === null && (
-        <Alert
-          color={AlertColorTypes.Warning}
-          text={t('displayProposal.warning')}
-          testId="helpPanelId"
-        />
+        <Alert color={AlertColorTypes.Warning} text={t('displayProposal.warning')} />
       )}
       {proposal !== null && (
         <DialogContent>

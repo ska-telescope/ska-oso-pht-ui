@@ -11,11 +11,15 @@ vi.mock('@utils/storage/store', () => ({
 
 // Stub child components so we can assert they’re called
 vi.mock('./tableSubmissionsRow/TableSubmissionsRow', () => ({
-  default: ({ item }: any) => <div data-testid="row">Row for {item.name}</div>
+  default: ({ item }: any) => (
+    <tr>
+      <td>Row for {item.name}</td>
+    </tr>
+  )
 }));
 
 vi.mock('../tableContainer/TableContainer', () => ({
-  default: ({ children }: any) => <div data-testid="table-container">{children}</div>
+  default: ({ children }: any) => <section aria-label="table container">{children}</section>
 }));
 
 // --- Tests ---
@@ -28,7 +32,7 @@ describe('TableSubmissions', () => {
 
     render(<TableSubmissions data={mockData} />);
 
-    const rows = screen.getAllByTestId('row');
+    const rows = screen.getAllByText(/^Row for/);
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent('Row for Product A');
     expect(rows[1]).toHaveTextContent('Row for Product B');
@@ -39,18 +43,18 @@ describe('TableSubmissions', () => {
 
     render(<TableSubmissions data={mockData} />);
 
-    expect(screen.getByTestId('table-container')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'table container' })).toBeInTheDocument();
   });
 
   it('handles empty data gracefully', () => {
     render(<TableSubmissions data={[]} />);
-    expect(screen.queryByTestId('row')).toBeNull();
+    expect(screen.queryByText(/^Row for/)).toBeNull();
   });
 
   it('defines all 8 columns in the colgroup', () => {
     render(<TableSubmissions data={[]} />);
 
-    const table = screen.getByTestId('table-submissions');
+    const table = screen.getByRole('table', { name: 'Table of Proposal Submissions' });
     const cols = table.querySelectorAll('colgroup col');
     expect(cols).toHaveLength(8);
   });

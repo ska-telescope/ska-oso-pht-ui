@@ -24,13 +24,13 @@ describe('<GridReviewers /> data rendering', () => {
   test('renders correctly with mocking data', async () => {
     mockListReviewers.mockResolvedValue({ data: MockReviewersList });
     wrapper(<GridReviewers />);
-    expect(await screen.findAllByTestId('dataGridReviewers')).toBeDefined();
+    expect(await screen.findAllByRole('grid')).toBeDefined();
   });
   vi.clearAllMocks();
   test('renders correctly with data error', async () => {
     mockListReviewers.mockResolvedValue({ error: 'Error' });
     wrapper(<GridReviewers />);
-    expect(screen.queryByTestId('helpPanelId')).toBeDefined();
+    expect(screen.queryByRole('alert')).toBeDefined();
   });
   vi.clearAllMocks();
 });
@@ -44,7 +44,7 @@ describe('<GridReviewers /> showSelection', () => {
   test('renders correctly, showSelection false', async () => {
     mockListReviewers.mockResolvedValue({ data: MockReviewersList });
     wrapper(<GridReviewers />);
-    const emptyCheckboxes = screen.queryAllByTestId('triStateTestId');
+    const emptyCheckboxes = screen.queryAllByRole('checkbox', { checked: false });
     expect(emptyCheckboxes.length).toBe(0);
   });
   vi.clearAllMocks();
@@ -69,12 +69,12 @@ describe('<GridReviewers /> showSearch', () => {
   test('renders correctly, showSearch true', () => {
     mockListReviewers.mockResolvedValue({ data: MockReviewersList });
     wrapper(<GridReviewers showSearch />);
-    expect(screen.queryByTestId('searchId')).toBeDefined();
+    expect(screen.queryByRole('textbox', { name: 'search.label' })).toBeDefined();
   });
   test('renders correctly, showSearch false', () => {
     mockListReviewers.mockResolvedValue({ data: MockReviewersList });
     wrapper(<GridReviewers />);
-    expect(screen.queryByTestId('searchId')).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'search.label' })).toBeNull();
   });
 });
 
@@ -82,12 +82,12 @@ describe('<GridReviewers /> showTitle', () => {
   test('renders correctly, showTitle true', () => {
     mockListReviewers.mockResolvedValue({ data: MockReviewersList });
     wrapper(<GridReviewers showTitle />);
-    expect(screen.queryByTestId('pageTitle')).toBeDefined();
+    expect(screen.queryByText('reviewers.label')).toBeDefined();
   });
   test('renders correctly, showTitle false', () => {
     mockListReviewers.mockResolvedValue({ data: MockReviewersList });
     wrapper(<GridReviewers />);
-    expect(screen.queryByTestId('pageTitle')).toBeNull();
+    expect(screen.queryByText('reviewers.label')).toBeNull();
   });
 });
 

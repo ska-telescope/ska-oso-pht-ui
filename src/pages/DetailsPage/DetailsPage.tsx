@@ -94,7 +94,6 @@ export default function DetailsPage() {
           rows={numRows}
           required
           slotProps={{
-            htmlInput: { 'data-testid': 'abstractId' },
             input: {
               endAdornment: (
                 <ViewIcon onClick={handleOpenAbstractLatexModal} toolTip="preview latex" />
@@ -168,7 +167,6 @@ export default function DetailsPage() {
         options={DETAILS.ScienceCategory}
         helperText={scienceCategory == null ? t('scienceCategory.error') : undefined}
         required
-        data-testid="categoryId"
         label={t('scienceCategory.label')}
         onFocus={() => setHelp('scienceCategory.help')}
       />

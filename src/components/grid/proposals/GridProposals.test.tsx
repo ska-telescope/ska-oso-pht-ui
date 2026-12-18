@@ -38,19 +38,19 @@ describe('<GridProposals /> data rendering', () => {
   test('renders correctly with mocking data', async () => {
     mockReviewable(MockProposalBackendList);
     wrapper(<GridProposals />);
-    expect(await screen.findAllByTestId('dataGridProposals')).toBeDefined();
+    expect(await screen.findAllByRole('grid')).toBeDefined();
   });
   vi.clearAllMocks();
   test('renders correctly with data error', async () => {
     mockReviewable('Error');
     wrapper(<GridProposals />);
-    expect(screen.queryByTestId('helpProposalsId')).toBeDefined();
+    expect(screen.queryByRole('alert')).toBeDefined();
   });
   vi.clearAllMocks();
   test('renders correctly with empty data', async () => {
     mockReviewable([]);
     wrapper(<GridProposals />);
-    expect(await screen.findAllByTestId('dataGridProposals')).toBeDefined();
+    expect(await screen.findAllByRole('grid')).toBeDefined();
   });
   vi.clearAllMocks();
 });
@@ -114,14 +114,14 @@ describe('<GridProposals /> showSelection', () => {
   test('renders correctly, showSelection true', async () => {
     mockReviewable(MockProposalBackendList);
     wrapper(<GridProposals showSelection />);
-    const checkboxes = await screen.findAllByTestId('linkedTickBox');
+    const checkboxes = await screen.findAllByRole('checkbox');
     expect(checkboxes.length).toBeGreaterThan(0);
   });
   vi.clearAllMocks();
   test('renders correctly, showSelection false', async () => {
     mockReviewable(MockProposalBackendList);
     wrapper(<GridProposals />);
-    const emptyCheckboxes = screen.queryAllByTestId('linkedTickBox');
+    const emptyCheckboxes = screen.queryAllByRole('checkbox');
     expect(emptyCheckboxes.length).toBe(0);
   });
   vi.clearAllMocks();
@@ -146,12 +146,12 @@ describe('<GridProposals /> showSearch', () => {
   test('renders correctly, showSearch true', () => {
     mockReviewable(MockProposalBackendList);
     wrapper(<GridProposals showSearch />);
-    expect(screen.queryByTestId('searchId')).toBeDefined();
+    expect(screen.getByRole('textbox', { name: 'search.label' })).toBeInTheDocument();
   });
   test('renders correctly, showSearch false', () => {
     mockReviewable(MockProposalBackendList);
     wrapper(<GridProposals />);
-    expect(screen.queryByTestId('searchId')).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'search.label' })).toBeNull();
   });
 });
 
@@ -159,12 +159,12 @@ describe('<GridProposals /> showTitle', () => {
   test('renders correctly, showTitle true', () => {
     mockReviewable(MockProposalBackendList);
     wrapper(<GridProposals showTitle />);
-    expect(screen.queryByTestId('pageTitle')).toBeDefined();
+    expect(screen.getByText('proposals.label')).toBeInTheDocument();
   });
   test('renders correctly, showTitle false', () => {
     mockReviewable(MockProposalBackendList);
     wrapper(<GridProposals />);
-    expect(screen.queryByTestId('pageTitle')).toBeNull();
+    expect(screen.queryByText('proposals.label')).toBeNull();
   });
 });
 

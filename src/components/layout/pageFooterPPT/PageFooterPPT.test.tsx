@@ -100,6 +100,12 @@ beforeEach(() => {
     }) as any;
 });
 
+// The footer has a previous page button on the left, when there is a previous page, and a next
+// page button on the right. Both are named after the page they lead to.
+const footerButtons = () => screen.queryAllByRole('button');
+const nextButton = () => footerButtons()[footerButtons().length - 1];
+const previousButton = () => (footerButtons().length > 1 ? footerButtons()[0] : null);
+
 // The form of the last render, to check what the component left in it
 let currentForm: UseFormReturn<ProposalType>;
 
@@ -137,23 +143,23 @@ const wrapper = (
 describe('PageFooterPPT', () => {
   it('renders next button on a normal page', () => {
     wrapper(<PageFooterPPT pageNo={1} />);
-    expect(screen.getByTestId('nextButtonTestId')).toBeInTheDocument();
+    expect(nextButton()).toBeInTheDocument();
   });
 
   it('hides previous button on first page', () => {
     wrapper(<PageFooterPPT pageNo={0} />);
-    expect(screen.queryByTestId('prevButtonTestId')).not.toBeInTheDocument();
+    expect(previousButton()).toBeNull();
   });
 
   it('disables next button when buttonDisabled is true', () => {
     wrapper(<PageFooterPPT pageNo={1} buttonDisabled />);
-    expect(screen.getByTestId('nextButtonTestId')).toBeDisabled();
+    expect(nextButton()).toBeDisabled();
   });
 
   it('allows creating a proposal from Title before the required abstract is filled', async () => {
     wrapper(<PageFooterPPT pageNo={-1} />);
-    await waitFor(() => expect(screen.getByTestId('nextButtonTestId')).toBeEnabled());
-    fireEvent.click(screen.getByTestId('nextButtonTestId'));
+    await waitFor(() => expect(nextButton()).toBeEnabled());
+    fireEvent.click(nextButton());
 
     await waitFor(() => {
       expect(mockCreateInOda).toHaveBeenCalled();
@@ -169,8 +175,8 @@ describe('PageFooterPPT', () => {
       cycle: 'CYCLE-1',
       proposalType: { type: PROPOSAL_TYPE.SCIENCE_VERIFICATION, subTypes: [] }
     });
-    await waitFor(() => expect(screen.getByTestId('nextButtonTestId')).toBeEnabled());
-    fireEvent.click(screen.getByTestId('nextButtonTestId'));
+    await waitFor(() => expect(nextButton()).toBeEnabled());
+    fireEvent.click(nextButton());
 
     await waitFor(() => {
       expect(mockCreateInOda).toHaveBeenCalledWith(
@@ -193,8 +199,8 @@ describe('PageFooterPPT', () => {
       wrapper(<PageFooterPPT pageNo={-1} />, newProposal.title, {
         proposalType: { type, subTypes: [] }
       });
-      await waitFor(() => expect(screen.getByTestId('nextButtonTestId')).toBeEnabled());
-      fireEvent.click(screen.getByTestId('nextButtonTestId'));
+      await waitFor(() => expect(nextButton()).toBeEnabled());
+      fireEvent.click(nextButton());
       await waitFor(() => expect(mockCreateInOda).toHaveBeenCalled());
       return mockCreateInOda.mock.calls[0][0] as ProposalType;
     };
@@ -229,8 +235,8 @@ describe('PageFooterPPT', () => {
 
   it('disables Create when the title has RHF validation errors', async () => {
     wrapper(<PageFooterPPT pageNo={-1} />, 'Invalid @ title');
-    await waitFor(() => expect(screen.getByTestId('nextButtonTestId')).toBeDisabled());
-    fireEvent.click(screen.getByTestId('nextButtonTestId'));
+    await waitFor(() => expect(nextButton()).toBeDisabled());
+    fireEvent.click(nextButton());
 
     expect(mockCreateInOda).not.toHaveBeenCalled();
     expect(mockNotifyError).not.toHaveBeenCalled();
@@ -240,8 +246,8 @@ describe('PageFooterPPT', () => {
     wrapper(<PageFooterPPT pageNo={-1} />, 'Edited title', {
       proposalType: { type: PROPOSAL_TYPE.KEY_SCIENCE, subTypes: [PROPOSAL_SUBTYPE.JOINT] }
     });
-    await waitFor(() => expect(screen.getByTestId('nextButtonTestId')).toBeEnabled());
-    fireEvent.click(screen.getByTestId('nextButtonTestId'));
+    await waitFor(() => expect(nextButton()).toBeEnabled());
+    fireEvent.click(nextButton());
 
     await waitFor(() =>
       expect(mockCreateInOda).toHaveBeenCalledWith(
@@ -258,16 +264,16 @@ describe('PageFooterPPT', () => {
     wrapper(<PageFooterPPT pageNo={-1} />, mockProposal.title, {
       proposalType: { type: null, subTypes: [] }
     });
-    await waitFor(() => expect(screen.getByTestId('nextButtonTestId')).toBeDisabled());
-    fireEvent.click(screen.getByTestId('nextButtonTestId'));
+    await waitFor(() => expect(nextButton()).toBeDisabled());
+    fireEvent.click(nextButton());
 
     expect(mockCreateInOda).not.toHaveBeenCalled();
   });
 
   it('opens the Team page once the proposal is created', async () => {
     wrapper(<PageFooterPPT pageNo={-1} />, 'Created title', { prslId: 'prsl-created' });
-    await waitFor(() => expect(screen.getByTestId('nextButtonTestId')).toBeEnabled());
-    fireEvent.click(screen.getByTestId('nextButtonTestId'));
+    await waitFor(() => expect(nextButton()).toBeEnabled());
+    fireEvent.click(nextButton());
 
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith(NAV[1]));
     expect(mockCreateInOda).toHaveBeenCalledWith(
@@ -278,8 +284,8 @@ describe('PageFooterPPT', () => {
   it('reports a failed create and stays on the Title page', async () => {
     mockCreateInOda.mockResolvedValue({ error: 'Create failed' });
     wrapper(<PageFooterPPT pageNo={-1} />);
-    await waitFor(() => expect(screen.getByTestId('nextButtonTestId')).toBeEnabled());
-    fireEvent.click(screen.getByTestId('nextButtonTestId'));
+    await waitFor(() => expect(nextButton()).toBeEnabled());
+    fireEvent.click(nextButton());
 
     await waitFor(() => expect(mockNotifyError).toHaveBeenCalledWith('Create failed'));
     expect(mockNavigate).not.toHaveBeenCalled();
@@ -287,7 +293,7 @@ describe('PageFooterPPT', () => {
 
   it('navigates to next page when next button clicked', async () => {
     wrapper(<PageFooterPPT pageNo={1} />);
-    fireEvent.click(screen.getByTestId('nextButtonTestId'));
+    fireEvent.click(nextButton());
 
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalled();
@@ -297,7 +303,7 @@ describe('PageFooterPPT', () => {
   it('moves on from the Target page of an SV proposal without a target', async () => {
     mockOSD.isSV = true;
     wrapper(<PageFooterPPT pageNo={PAGE_TARGET} />);
-    fireEvent.click(screen.getByTestId('nextButtonTestId'));
+    fireEvent.click(nextButton());
 
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith(NAV[PAGE_OBSERVATION]);
@@ -306,7 +312,7 @@ describe('PageFooterPPT', () => {
 
   it('navigates to previous page when prev button clicked', async () => {
     wrapper(<PageFooterPPT pageNo={2} />);
-    fireEvent.click(screen.getByTestId('prevButtonTestId'));
+    fireEvent.click(previousButton()!);
 
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalled();
@@ -315,11 +321,11 @@ describe('PageFooterPPT', () => {
 
   it('uses correct label for next button', () => {
     wrapper(<PageFooterPPT pageNo={2} />);
-    expect(screen.getByTestId('nextButtonTestId').textContent).toContain('page.');
+    expect(nextButton().textContent).toContain('page.');
   });
 
   it('uses correct label for prev button', () => {
     wrapper(<PageFooterPPT pageNo={2} />);
-    expect(screen.getByTestId('prevButtonTestId').textContent).toContain('page.');
+    expect(previousButton()!.textContent).toContain('page.');
   });
 });

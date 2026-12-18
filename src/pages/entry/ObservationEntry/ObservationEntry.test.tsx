@@ -55,8 +55,10 @@ vi.mock('@/components/layout/HelpShell/HelpShell', () => ({
 }));
 vi.mock('@/components/layout/pageBannerPPT/PageBannerPPT', () => ({ default: () => null }));
 vi.mock('@/components/button/Add/Add', () => ({
-  default: (props: { testId: string; action: () => void; disabled: boolean }) => (
-    <button data-testid={props.testId} onClick={props.action} disabled={props.disabled} />
+  default: (props: { title: string; action: () => void; disabled: boolean }) => (
+    <button onClick={props.action} disabled={props.disabled}>
+      {props.title}
+    </button>
   )
 }));
 
@@ -102,7 +104,7 @@ const select = (label: string, option: RegExp | string) => {
   fireEvent.mouseDown(screen.getByRole('combobox', { name: label }));
   fireEvent.click(screen.getByRole('option', { name: option }));
 };
-const addButton = () => screen.getByTestId('addObservationButtonEntry');
+const addButton = () => screen.getByRole('button', { name: 'addBtn.label' });
 
 const lowObservation = (id: string) => ({
   ...newSvObservation(OBSERVING_MODE.CONTINUUM, 15),
@@ -139,7 +141,7 @@ describe('<ObservationEntry />', () => {
     renderWithProposal(<ObservationEntry />, {
       observations: [lowObservation('obs-1'), lowObservation('obs-2')]
     });
-    const update = screen.getByTestId('updateObservationButtonEntry');
+    const update = screen.getByRole('button', { name: 'updateBtn.label' });
 
     fireEvent.change(numberField('sensitivityCalculatorResults.integrationTime'), {
       target: { value: '3' }
@@ -273,7 +275,7 @@ describe('the data products of an edited observation', () => {
       observations: [lowObservation('obs-1')],
       dataProducts: [image('obs-1')]
     });
-    const update = screen.getByTestId('updateObservationButtonEntry');
+    const update = screen.getByRole('button', { name: 'updateBtn.label' });
 
     await typeInto('centralFrequency.label', '249.609375');
     expect(formProbe.getValues('dataProducts')).toEqual([image('obs-1')]);
@@ -291,7 +293,7 @@ describe('the data products of an edited observation', () => {
       observations: [lowObservation('obs-1')],
       dataProducts: [image('obs-1')]
     });
-    const update = screen.getByTestId('updateObservationButtonEntry');
+    const update = screen.getByRole('button', { name: 'updateBtn.label' });
 
     await waitFor(() => expect(update).toBeEnabled());
     fireEvent.click(update);
@@ -330,7 +332,7 @@ describe('<ObservationInPlace />', () => {
       'aria-disabled',
       'true'
     );
-    expect(screen.queryByTestId('observationId')).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'observationId.label' })).toBeNull();
     expect(screen.queryByRole('combobox', { name: 'groupObservations.label' })).toBeNull();
     expect(screen.queryByLabelText('elevation.label', { exact: false })).toBeNull();
   });

@@ -62,8 +62,12 @@ describe('<SensCalcModalSingle />', () => {
       />
     );
 
-    expect(screen.getByTestId('field-continuumSensitivityWeighted')).toHaveTextContent('1');
-    expect(screen.getByTestId('field-spectralSensitivityWeighted')).toHaveTextContent('200');
+    expect(
+      screen.getByLabelText('sensitivityCalculatorResults.continuumSensitivityWeighted')
+    ).toHaveTextContent('1');
+    expect(
+      screen.getByLabelText('sensitivityCalculatorResults.spectralSensitivityWeighted')
+    ).toHaveTextContent('200');
   });
   test('renders correctly (error)', () => {
     wrapper(

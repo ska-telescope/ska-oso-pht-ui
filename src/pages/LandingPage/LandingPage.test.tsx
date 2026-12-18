@@ -40,7 +40,7 @@ vi.mock('react-router', () => ({
 
 vi.mock('@ska-telescope/ska-login-page', () => ({
   isLoggedIn: vi.fn(() => false),
-  ButtonLogin: (props: any) => <button data-testid={props.testId}>{props.label}</button>
+  ButtonLogin: (props: any) => <button>{props.label}</button>
 }));
 
 vi.mock('@azure/msal-react', () => ({
@@ -111,15 +111,9 @@ vi.mock('@/components/table/tableSubmissions/TableSubmissions', () => ({
   default: ({ cloneFunction, editFunction, viewFunction, data }: any) =>
     data.map((item: any) => (
       <div key={item.id}>
-        <button data-testid="viewIcon" onClick={() => viewFunction(item.id)}>
-          View
-        </button>
-        <button data-testid="cloneIcon" onClick={() => cloneFunction(item.id)}>
-          Clone
-        </button>
-        <button data-testid="editIcon" onClick={() => editFunction(item.id)}>
-          Edit
-        </button>
+        <button onClick={() => viewFunction(item.id)}>View</button>
+        <button onClick={() => cloneFunction(item.id)}>Clone</button>
+        <button onClick={() => editFunction(item.id)}>Edit</button>
       </div>
     ))
 }));
@@ -127,22 +121,14 @@ vi.mock('@/components/table/tableSubmissions/TableSubmissions', () => ({
 // Stub ProposalDisplay so the confirm button reliably calls onConfirm
 vi.mock('@/components/alerts/proposalDisplay/ProposalDisplay', () => ({
   default: ({ onConfirm, open, onConfirmLabel }: any) =>
-    open && onConfirmLabel ? (
-      <button data-testid="displayConfirmationButton" onClick={() => onConfirm()}>
-        Confirm
-      </button>
-    ) : null
+    open && onConfirmLabel ? <button onClick={() => onConfirm()}>Confirm</button> : null
 }));
 
 // Confirms the given cycle as soon as the dialog opens
 const mockPolicy = vi.hoisted(() => ({ current: {} as unknown }));
 vi.mock('@/components/alerts/cycleSelection/CycleSelection', () => ({
   default: ({ open, onConfirm }: any) =>
-    open ? (
-      <button data-testid="cycleConfirmationButton" onClick={() => onConfirm(mockPolicy.current)}>
-        Confirm
-      </button>
-    ) : null
+    open ? <button onClick={() => onConfirm(mockPolicy.current)}>Confirm</button> : null
 }));
 
 // ---- Helpers ----
@@ -181,12 +167,12 @@ describe('<LandingPage />', () => {
   test('does not show addSubmissionButton when not logged in', () => {
     wrapper(<LandingPage />);
     expect(isLoggedIn()).toBe(false);
-    expect(screen.queryByTestId('addSubmissionButton')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'addProposal.label' })).toBeNull();
   });
 
   test('shows the sign-in button when not logged in', () => {
     wrapper(<LandingPage />);
-    expect(screen.getByTestId('landingWelcomeLoginButton')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'landingWelcome.button' })).toBeInTheDocument();
   });
 });
 
@@ -327,7 +313,7 @@ describe('clone proposal', () => {
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     wrapper(<LandingPage />);
 
-    fireEvent.click(await screen.findByTestId('editIcon'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
 
     expect(mockNavigate).toHaveBeenCalledWith({
       pathname: NAV[0],
@@ -337,7 +323,7 @@ describe('clone proposal', () => {
     expect(scrollTo).toHaveBeenCalledWith(0, 0);
   });
 
-  test.each(['viewIcon', 'cloneIcon'])(
+  test.each(['View', 'Clone'])(
     'rejects overlapping proposal loads while %s is pending',
     async (firstAction) => {
       const secondProposal = { ...mockRichOriginalProposal, id: 'prp-2' };
@@ -353,10 +339,10 @@ describe('clone proposal', () => {
       vi.stubGlobal('alert', alert);
       wrapper(<LandingPage />);
 
-      fireEvent.click((await screen.findAllByTestId(firstAction))[0]);
-      fireEvent.click(screen.getAllByTestId('viewIcon')[1]);
-      fireEvent.click(screen.getAllByTestId('cloneIcon')[1]);
-      fireEvent.click(screen.getAllByTestId('editIcon')[1]);
+      fireEvent.click((await screen.findAllByRole('button', { name: firstAction }))[0]);
+      fireEvent.click(screen.getAllByRole('button', { name: 'View' })[1]);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Clone' })[1]);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[1]);
 
       expect(mockLoadFromOda).toHaveBeenCalledTimes(1);
       expect(mockLoadFromOda).toHaveBeenCalledWith(ORIGINAL_PROPOSAL_ID, expect.any(Function));
@@ -366,7 +352,7 @@ describe('clone proposal', () => {
       // The one load still completes, and its page statuses are set from it
       finishLoad({ data: originalValues() });
       await waitFor(() => expect(mockUpdateAppContent1).toHaveBeenCalled());
-      fireEvent.click(screen.getAllByTestId('editIcon')[1]);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[1]);
       expect(mockNavigate).toHaveBeenCalledWith({
         pathname: NAV[0],
         search: `?${PROPOSAL_ID_QUERY_PARAM}=prp-2`
@@ -384,7 +370,7 @@ describe('clone proposal', () => {
     );
     const { unmount } = wrapper(<LandingPage />);
 
-    fireEvent.click(await screen.findByTestId('viewIcon'));
+    fireEvent.click(await screen.findByRole('button', { name: 'View' }));
     await waitFor(() => expect(mockLoadFromOda).toHaveBeenCalledTimes(1));
     mockUpdateAppContent1.mockClear();
 
@@ -405,7 +391,7 @@ describe('clone proposal', () => {
     mockLoadFromOda.mockResolvedValue({ error: 'Unable to load proposal' });
     wrapper(<LandingPage />);
 
-    fireEvent.click(await screen.findByTestId('viewIcon'));
+    fireEvent.click(await screen.findByRole('button', { name: 'View' }));
 
     await waitFor(() => expect(alert).toHaveBeenCalled());
     expect(mockNavigate).not.toHaveBeenCalled();
@@ -423,18 +409,16 @@ describe('clone proposal', () => {
     vi.stubGlobal('alert', vi.fn());
     wrapper(<LandingPage />);
 
-    const viewButtons = await screen.findAllByTestId('viewIcon');
+    const viewButtons = await screen.findAllByRole('button', { name: 'View' });
     fireEvent.click(viewButtons[0]);
 
-    expect(await screen.findByTestId('axiosViewErrorTestId')).toHaveTextContent(
-      'Unable to load proposal'
-    );
-    expect(screen.getAllByTestId('viewIcon')).toHaveLength(2);
+    expect(await screen.findByText('Unable to load proposal')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'View' })).toHaveLength(2);
 
-    fireEvent.click(screen.getAllByTestId('viewIcon')[1]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'View' })[1]);
 
     await waitFor(() =>
-      expect(screen.queryByTestId('axiosViewErrorTestId')).not.toBeInTheDocument()
+      expect(screen.queryByText('Unable to load proposal')).not.toBeInTheDocument()
     );
     expect(mockLoadFromOda).toHaveBeenLastCalledWith('prp-2', expect.any(Function));
   });
@@ -442,13 +426,13 @@ describe('clone proposal', () => {
   const triggerCloneConfirm = async () => {
     wrapper(<LandingPage />);
 
-    fireEvent.click((await screen.findAllByTestId('cloneIcon'))[0]);
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Clone' }))[0]);
 
     await waitFor(() => {
-      expect(screen.getByTestId('displayConfirmationButton')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Confirm' })).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByTestId('displayConfirmationButton'));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
   };
 
   test('scrolls to the top when the cloned proposal opens', async () => {
@@ -505,8 +489,8 @@ describe('clone proposal', () => {
     await waitFor(() => expect(mockCreateInOda).toHaveBeenCalledOnce());
     const loads = mockLoadFromOda.mock.calls.length;
 
-    fireEvent.click(screen.getAllByTestId('viewIcon')[1]);
-    fireEvent.click(screen.getAllByTestId('editIcon')[1]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'View' })[1]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[1]);
     expect(mockLoadFromOda).toHaveBeenCalledTimes(loads);
     expect(mockNavigate).not.toHaveBeenCalled();
 
@@ -569,8 +553,8 @@ describe('starting a new proposal', () => {
 
   const startProposal = (type: string) => {
     mockPolicy.current = policy(type);
-    fireEvent.click(screen.getByTestId('addSubmissionButton'));
-    fireEvent.click(screen.getByTestId('cycleConfirmationButton'));
+    fireEvent.click(screen.getByRole('button', { name: 'addProposal.label' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
   };
 
   test('gives the new proposal its own ID and the selected cycle', () => {

@@ -205,7 +205,6 @@ export default function PageBannerPPT({
       <Grid>
         {loggedIn && !isNewProposal && pages.includes(pageNo) && (
           <SaveButton
-            testId={'saveBtn'}
             disabled={isDisableEndpoints()}
             action={handleSave}
             // No auto-save while submitting, as it would save the proposal back to draft

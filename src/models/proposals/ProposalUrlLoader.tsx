@@ -255,7 +255,6 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
             colorBG={theme.palette.secondary.main}
             colorFG={theme.palette.secondary.contrastText}
             loginRequest={buildLoginRequest()}
-            testId="proposalUrlLoginButton"
           />
         }
       >

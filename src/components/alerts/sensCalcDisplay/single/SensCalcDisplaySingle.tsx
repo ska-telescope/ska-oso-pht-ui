@@ -70,12 +70,11 @@ export default function SensCalcDisplaySingle({
           disabled={isDisabled()}
           text={''}
           onClick={isDisabled() ? undefined : IconClicked}
-          testId="statusId"
           toolTip={ariaStatusMessage()}
           level={level}
         />
       )}
-      {show && field !== 'icon' && <div data-testid={`field-${field}`}>{shownText()}</div>}
+      {show && field !== 'icon' && <div>{shownText()}</div>}
       {show && field === 'icon' && openDialog && (
         <SensCalcModalSingle
           open={openDialog}

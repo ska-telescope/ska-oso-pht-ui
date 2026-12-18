@@ -123,13 +123,7 @@ export default function CalibrationEntry({ data }: CalibrationEntryProps) {
 
   const nameField = (inLabel: string, cal: CalibratorInput | null) => {
     return fieldWrapper(
-      <TextEntry
-        testId="calibratorName"
-        value={cal ? cal.name : ''}
-        disabled={true}
-        label={t(inLabel)}
-        width="100%"
-      />
+      <TextEntry value={cal ? cal.name : ''} disabled={true} label={t(inLabel)} width="100%" />
     );
   };
   const name1Field = () => nameField('calibrator.calibratorStart', calibrators.beforeEachScan);
@@ -138,7 +132,6 @@ export default function CalibrationEntry({ data }: CalibrationEntryProps) {
   const durationField = (inLabel: string, cal: CalibratorInput | null) => {
     return fieldWrapper(
       <TextEntry
-        testId="duration"
         value={cal ? cal.durationSeconds / 60 : 0} // this is so we display the duration in minutes
         disabled={true}
         label={t(inLabel)}
@@ -152,12 +145,7 @@ export default function CalibrationEntry({ data }: CalibrationEntryProps) {
 
   const intentField = (inLabel: string, cal: CalibratorInput | null) => {
     return fieldWrapper(
-      <TextEntry
-        testId="intent"
-        value={cal ? cal.calibrationIntent : ''}
-        disabled={true}
-        label={t(inLabel)}
-      />
+      <TextEntry value={cal ? cal.calibrationIntent : ''} disabled={true} label={t(inLabel)} />
     );
   };
   const intent1Field = () => intentField('calibrator.intentStart', calibrators.beforeEachScan);
@@ -166,7 +154,6 @@ export default function CalibrationEntry({ data }: CalibrationEntryProps) {
   const targetField = () => {
     return fieldWrapper(
       <TextEntry
-        testId="target"
         value={target ? target.name : ''}
         disabled={true}
         label={t('calibrator.target')}
@@ -178,7 +165,6 @@ export default function CalibrationEntry({ data }: CalibrationEntryProps) {
   const integrationTimeField = () => {
     return fieldWrapper(
       <TextEntry
-        testId="integrationTime"
         value={observation?.integrationTime.value ?? ''}
         disabled={true}
         label={t('calibrator.integrationTime')}
@@ -195,7 +181,6 @@ export default function CalibrationEntry({ data }: CalibrationEntryProps) {
       <BorderedSection title={t('calibrator.comment.label')}>
         <TextEntry
           label=""
-          testId="commentId"
           rows={numRows}
           value={notes}
           setValue={setNotes}
@@ -249,11 +234,7 @@ export default function CalibrationEntry({ data }: CalibrationEntryProps) {
   };
 
   const ssoNotSupportedBox = () => (
-    <Alert
-      testId="alertCalibratorSSOId"
-      color={AlertColorTypes.Warning}
-      sx={{ textAlign: 'center', width: '100%' }}
-    >
+    <Alert color={AlertColorTypes.Warning} sx={{ textAlign: 'center', width: '100%' }}>
       <Typography
         sx={{
           p: GAP

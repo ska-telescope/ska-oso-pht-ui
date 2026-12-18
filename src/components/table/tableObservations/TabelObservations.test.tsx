@@ -22,12 +22,12 @@ vi.mock('@utils/storage/store', () => ({
 // Stub child components so we can assert they’re called
 vi.mock('./tableObservationsRow/TableObservationsRow', () => ({
   default: ({ observation }: { observation: ObservationInput }) => (
-    <div data-testid="row">Row for {observation.id}</div>
+    <div>Row for {observation.id}</div>
   )
 }));
 
 vi.mock('../tableContainer/TableContainer', () => ({
-  default: ({ children }: any) => <div data-testid="table-container">{children}</div>
+  default: ({ children }: any) => <section aria-label="table container">{children}</section>
 }));
 
 // --- Tests ---
@@ -41,7 +41,7 @@ describe('TableObservations', () => {
       />
     );
 
-    const rows = screen.getAllByTestId('row');
+    const rows = screen.getAllByText(/^Row for/);
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent('Row for obs-1');
     expect(rows[1]).toHaveTextContent('Row for obs-2');
@@ -50,11 +50,11 @@ describe('TableObservations', () => {
   it('renders inside TableContainer', () => {
     render(<TableObservations observations={[observation('obs-1')]} updateFunction={vi.fn()} />);
 
-    expect(screen.getByTestId('table-container')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'table container' })).toBeInTheDocument();
   });
 
   it('handles empty data gracefully', () => {
     render(<TableObservations observations={[]} updateFunction={vi.fn()} />);
-    expect(screen.queryByTestId('row')).toBeNull();
+    expect(screen.queryByText(/^Row for/)).toBeNull();
   });
 });

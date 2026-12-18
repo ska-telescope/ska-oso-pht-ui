@@ -164,13 +164,8 @@ export default function ReviewDecisionListPage() {
     });
   }, [rankedData, searchTerm]);
 
-  const searchEntryField = (testId: string) => (
-    <SearchEntry
-      label={t('search.label')}
-      testId={testId}
-      value={searchTerm}
-      setValue={setSearchTerm}
-    />
+  const searchEntryField = () => (
+    <SearchEntry label={t('search.label')} value={searchTerm} setValue={setSearchTerm} />
   );
 
   function handleExcludeAction(review: ProposalReview): void {
@@ -204,7 +199,7 @@ export default function ReviewDecisionListPage() {
             mt: -1
           }}
         >
-          {searchEntryField('searchId')}
+          {searchEntryField()}
         </Grid>
       </Grid>
       <Grid
