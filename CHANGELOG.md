@@ -6,6 +6,9 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 UNRELEASED
 ----------
+
+12.0.0
+----------
 * Refactor: Migrated proposal editor to use RHF and Zod validation
 * Added: Support for sharing proposals via IDs in the URL
 * Bugfix: Editing an observation keeps its data product settings, except that a PST mode change resets PST settings and a central frequency change recalculates image and pixel sizes.
