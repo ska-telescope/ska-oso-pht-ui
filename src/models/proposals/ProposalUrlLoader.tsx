@@ -10,6 +10,7 @@ import { clearProposalDraft, loadProposalDraft } from '@/utils/storage/storage';
 import { useProposalOda } from './useProposalOda';
 import { getProposalFormDefaults } from './useProposalForm';
 import { fitsProposalForm, ProposalType } from './proposal';
+import { PROPOSAL_TYPE } from '@/utils/constants';
 import { isNewProposal } from './newProposalRegistry';
 import { getProposal } from '@/services/api/proposalPreparation/proposals';
 import { useOSDAccessors } from '@/utils/osd/useOSDAccessors/useOSDAccessors';
@@ -198,6 +199,19 @@ export default function ProposalUrlLoader({ proposalId, children }: ProposalUrlL
   React.useEffect(() => {
     if (needsCycle) setSelectedPolicyByCycleId(cycle);
   }, [needsCycle, cycle]);
+
+  // SV users can't change the elevation, and the OSD's limits can change without a release, so set
+  // SV proposal's elevation to OSD's minimum elevation value to guarantee it is always valid.
+  const editorReady = osdReady && hasCyclePolicy && !needsCycle;
+  React.useEffect(() => {
+    if (!editorReady) return;
+    const { form } = latestRef.current;
+    const { proposalType, cycle, observations } = form.getValues();
+    if (proposalType.type !== PROPOSAL_TYPE.SCIENCE_VERIFICATION || !observations[0]) return;
+    const minElevation = osdPolicies.find((p) => p.cycleInformation?.cycleId === cycle)
+      ?.capabilities?.low?.basicCapabilities?.minElevationDeg;
+    if (minElevation != null) form.setValue('observations.0.minElevation', minElevation);
+  }, [editorReady, osdPolicies]);
 
   const translate = (message?: string) => (message?.startsWith('error.') ? t(message) : message);
   const errorBox = (message?: string) => (

@@ -208,7 +208,8 @@ export default function PageBannerPPT({
             testId={'saveBtn'}
             disabled={isDisableEndpoints()}
             action={handleSave}
-            autoSaveInterval={AUTO_SAVE_INTERVAL}
+            // No auto-save while submitting, as it would save the proposal back to draft
+            autoSaveInterval={openProposalDisplay ? 0 : AUTO_SAVE_INTERVAL}
           />
         )}
       </Grid>

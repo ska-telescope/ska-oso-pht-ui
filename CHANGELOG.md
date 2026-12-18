@@ -6,30 +6,26 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 UNRELEASED
 ----------
-* Changed: Add a display only spectral resolution to observations page.
-* Changed: Tidyup of a number of long standing typescript errors and warnings.
-* Changed: CI tag pipelines deploy their e2e tests to their own namespace, rather than the one their commit's branch pipeline used
-* Changed: Table Review has been made consistent. Submitting a row now sends the decisionRank. Scores are rounded to one decimal place before ranking, and proposals that previously had different scores can now tie.
-* Changed: e2e test auth moved into the test framework; Indigo token renewal uses a new `auth-callback.html` page (register `<app URL>auth-callback.html` as an Indigo redirect URI)
-* Added: Indigo smoke tests, a REQUEST_TIMEOUT_MS setting (default 20s, 60s for CI e2e deployments), and --clean-db for local e2e runs
-* Changed: CI runs the e2e tests as parallel jobs
-* Added: CI runs the Indigo smoke tests after dev, integration and staging deployments
-* Changed: CI now defaults to Cypress only being included for the e2e test and smoke test jobs which make use of it. For all other jobs the default is that it isn't downloaded.
+* Refactor: Migrated proposal editor to use RHF and Zod validation
+* Added: Support for sharing proposals via IDs in the URL
 * Bugfix: Editing an observation keeps its data product settings, except that a PST mode change resets PST settings and a central frequency change recalculates image and pixel sizes.
-* Refactor: Migrated Description, Targets, Linking and Calibrations to use RHF and Zod validation
-* Bugfix: Keep the automatic-save timer running when page renders update its callback
+* Bugfix: Fix auto-save timing logic on refresh
 * Bugfix: The edit target dialog cannot be confirmed while the velocity or redshift is invalid
 * Bugfix: Calibration notes edited while calibrators are being looked up are kept
+* Bugfix: Page now scrolls to top after proposal selection
 * Dependency update: Sensitivity Calculator v12.0.2
-* Library update: SKA GUI Components v4.1.0
+* Dependency update: OSO Services v18.1.0
+* Library update: SKA GUI Components v4.2.1
+* Changed: Add a display only spectral resolution to observations page.
 * Changed: Target name resolution error improved and shown in a pop-up
 * Changed: Do not allow duplicate target names when adding multiple targets
-* Bugfix: Page now scrolls to top after proposal selection
-* Changed: ska-oso-services dependency updated to v17.2.2
 * Changed: Improved validation summary output
 * Changed: Notify user of successful save when manually saving a proposal
-* Added: Support for sharing proposals via IDs in the URL
-
+* Changed: Tidyup of a number of long standing typescript errors and warnings.
+* Changed: Table Review has been made consistent
+* Changed: Don't save proposal when navigating within the editor
+* Testing: Various changes to e2e test configuration, including parallel test runs and test authentication improvements
+* Testing: CI runs the Indigo smoke tests after dev, integration and staging deployments
 
 11.1.1
 ----------

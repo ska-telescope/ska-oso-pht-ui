@@ -23,49 +23,49 @@ import type { PseudoRandomNoiseDiode } from './pseudo-random-noise-diode';
 /**
  * 
  * @export
- * @interface TargetSPFRxNoiseDiodeOptionsInner
+ * @interface NoiseDiodeOptionsInner
  */
-export interface TargetSPFRxNoiseDiodeOptionsInner {
+export interface NoiseDiodeOptionsInner {
     /**
      * 
      * @type {string}
-     * @memberof TargetSPFRxNoiseDiodeOptionsInner
+     * @memberof NoiseDiodeOptionsInner
      */
     'mode'?: string;
     /**
      * 
      * @type {number}
-     * @memberof TargetSPFRxNoiseDiodeOptionsInner
+     * @memberof NoiseDiodeOptionsInner
      */
     'period_ms': number;
     /**
      * 
      * @type {number}
-     * @memberof TargetSPFRxNoiseDiodeOptionsInner
+     * @memberof NoiseDiodeOptionsInner
      */
     'duty_cycle_ms': number;
     /**
      * 
      * @type {number}
-     * @memberof TargetSPFRxNoiseDiodeOptionsInner
+     * @memberof NoiseDiodeOptionsInner
      */
     'phase_shift_ms': number;
     /**
      * 
      * @type {number}
-     * @memberof TargetSPFRxNoiseDiodeOptionsInner
+     * @memberof NoiseDiodeOptionsInner
      */
     'binary_polynomial': number;
     /**
      * 
      * @type {number}
-     * @memberof TargetSPFRxNoiseDiodeOptionsInner
+     * @memberof NoiseDiodeOptionsInner
      */
     'seed': number;
     /**
      * 
      * @type {number}
-     * @memberof TargetSPFRxNoiseDiodeOptionsInner
+     * @memberof NoiseDiodeOptionsInner
      */
     'dwell_ms': number;
 }

@@ -15,38 +15,49 @@
 
 // May contain unused imports in some cases
 // @ts-ignore
+import type { CycleId } from './cycle-id';
+// May contain unused imports in some cases
+// @ts-ignore
 import type { CycleInformation } from './cycle-information';
+// May contain unused imports in some cases
+// @ts-ignore
+import type { CycleNumber } from './cycle-number';
 // May contain unused imports in some cases
 // @ts-ignore
 import type { CyclePolicies } from './cycle-policies';
 // May contain unused imports in some cases
 // @ts-ignore
 import type { TelescopeCapabilities } from './telescope-capabilities';
+// May contain unused imports in some cases
+// @ts-ignore
+import type { Type } from './type';
 
 /**
- * 
+ * The cycle, as the PHT UI reads it.
  * @export
  * @interface ObservatoryPolicy
  */
 export interface ObservatoryPolicy {
+    [key: string]: any;
+
     /**
      * 
-     * @type {number}
+     * @type {CycleNumber}
      * @memberof ObservatoryPolicy
      */
-    'cycle_number': number;
+    'cycle_number'?: CycleNumber;
     /**
      * 
-     * @type {string}
+     * @type {CycleId}
      * @memberof ObservatoryPolicy
      */
-    'cycle_id'?: string | null;
+    'cycle_id'?: CycleId;
     /**
      * 
-     * @type {string}
+     * @type {Type}
      * @memberof ObservatoryPolicy
      */
-    'type'?: string | null;
+    'type'?: Type;
     /**
      * 
      * @type {string}

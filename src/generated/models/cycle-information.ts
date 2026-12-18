@@ -15,11 +15,13 @@
 
 
 /**
- * 
+ * The cycle\'s ID and proposal window, as the PHT UI reads them.
  * @export
  * @interface CycleInformation
  */
 export interface CycleInformation {
+    [key: string]: any;
+
     /**
      * 
      * @type {string}

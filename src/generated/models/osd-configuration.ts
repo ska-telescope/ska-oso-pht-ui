@@ -21,7 +21,7 @@ import type { LowConfiguration } from './low-configuration';
 import type { MidConfiguration } from './mid-configuration';
 
 /**
- * 
+ * The ODT configuration: both telescopes\' bands, constraints, defaults and subarrays.
  * @export
  * @interface OsdConfiguration
  */

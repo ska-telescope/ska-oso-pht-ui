@@ -29,19 +29,19 @@ import type { Target } from './target';
 /**
  * 
  * @export
- * @interface GetCalibratorsOsoApiV17PhtCalibratorsPost200ResponseInner
+ * @interface GetCalibratorsOsoApiV18PhtCalibratorsPost200ResponseInner
  */
-export interface GetCalibratorsOsoApiV17PhtCalibratorsPost200ResponseInner {
+export interface GetCalibratorsOsoApiV18PhtCalibratorsPost200ResponseInner {
     /**
      * 
      * @type {Target}
-     * @memberof GetCalibratorsOsoApiV17PhtCalibratorsPost200ResponseInner
+     * @memberof GetCalibratorsOsoApiV18PhtCalibratorsPost200ResponseInner
      */
     'calibrator': Target;
     /**
      * 
      * @type {CalibrationWhen}
-     * @memberof GetCalibratorsOsoApiV17PhtCalibratorsPost200ResponseInner
+     * @memberof GetCalibratorsOsoApiV18PhtCalibratorsPost200ResponseInner
      */
     'when': CalibrationWhen;
 }

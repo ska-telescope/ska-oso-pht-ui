@@ -10,8 +10,8 @@ vi.mock('../client', () => ({
   osoApiBasePath: '',
   api: {
     proposals: {
-      getUserByEmailOsoApiV17PhtPrslsMemberEmailGet: mockFind,
-      sendEmailOsoApiV17PhtPrslsSendEmailPost: mockSend
+      getUserByEmailOsoApiV18PhtPrslsMemberEmailGet: mockFind,
+      sendEmailOsoApiV18PhtPrslsSendEmailPost: mockSend
     }
   }
 }));

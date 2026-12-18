@@ -5,7 +5,7 @@ import { api } from '../client';
 
 export const findUserByEmail = (email: string): Promise<ApiResult<Investigator>> =>
   callApi(
-    () => api.proposals.getUserByEmailOsoApiV17PhtPrslsMemberEmailGet(email),
+    () => api.proposals.getUserByEmailOsoApiV18PhtPrslsMemberEmailGet(email),
     (data) => {
       // The generated client types the user as any object
       if (typeof data !== 'object') {
@@ -16,4 +16,4 @@ export const findUserByEmail = (email: string): Promise<ApiResult<Investigator>>
   );
 
 export const sendInvite = (email: string, prslId: string): Promise<ApiResult<unknown>> =>
-  callApi(() => api.proposals.sendEmailOsoApiV17PhtPrslsSendEmailPost({ email, prsl_id: prslId }));
+  callApi(() => api.proposals.sendEmailOsoApiV18PhtPrslsSendEmailPost({ email, prsl_id: prslId }));

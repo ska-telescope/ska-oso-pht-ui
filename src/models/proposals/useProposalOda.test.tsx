@@ -38,10 +38,10 @@ vi.mock('@/services/api/auth', async (importOriginal) => ({
 vi.mock('@/generated', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/generated')>()),
   PPTAPIProposalPreparationApiFactory: () => ({
-    getProposalOsoApiV17PhtPrslsPrslIdGet: mockGet,
-    updateProposalOsoApiV17PhtPrslsPrslIdPut: mockPut,
-    createProposalOsoApiV17PhtPrslsCreatePost: mockCreate,
-    validateProposalOsoApiV17PhtPrslsValidatePost: mockValidate
+    getProposalOsoApiV18PhtPrslsPrslIdGet: mockGet,
+    updateProposalOsoApiV18PhtPrslsPrslIdPut: mockPut,
+    createProposalOsoApiV18PhtPrslsCreatePost: mockCreate,
+    validateProposalOsoApiV18PhtPrslsValidatePost: mockValidate
   })
 }));
 

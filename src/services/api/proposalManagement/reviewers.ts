@@ -11,7 +11,7 @@ interface ReviewersResponseData {
 
 export const listReviewers = (): Promise<ApiResult<Reviewer[]>> =>
   callApi(
-    () => api.reviewers.getReviewersOsoApiV17PhtReviewersGet(),
+    () => api.reviewers.getReviewersOsoApiV18PhtReviewersGet(),
     (data) => {
       const response = data as unknown as ReviewersResponseData;
       if (!Array.isArray(response.sci_reviewers) || !Array.isArray(response.tech_reviewers)) {

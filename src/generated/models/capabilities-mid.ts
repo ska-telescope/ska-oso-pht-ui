@@ -15,18 +15,22 @@
 
 // May contain unused imports in some cases
 // @ts-ignore
-import type { PeriodicNoiseDiodeConfig } from './periodic-noise-diode-config';
+import type { BasicCapabilitiesMid } from './basic-capabilities-mid';
 // May contain unused imports in some cases
 // @ts-ignore
-import type { PseudoRandomNoiseDiodeConfig } from './pseudo-random-noise-diode-config';
-// May contain unused imports in some cases
-// @ts-ignore
-import type { SPFRxNoiseDiodeDurationQuantity } from './spfrx-noise-diode-duration-quantity';
+import type { Mid } from './mid';
 
 /**
- * @type TargetSPFRxNoiseDiode
+ * 
  * @export
+ * @interface CapabilitiesMid
  */
-export type TargetSPFRxNoiseDiode = { mode: 'periodic' } & PeriodicNoiseDiodeConfig | { mode: 'pseudo_random' } & PseudoRandomNoiseDiodeConfig;
-
+export interface CapabilitiesMid {
+    /**
+     * 
+     * @type {BasicCapabilitiesMid}
+     * @memberof CapabilitiesMid
+     */
+    'basic_capabilities': BasicCapabilitiesMid;
+}
 

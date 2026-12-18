@@ -14,8 +14,8 @@ vi.mock('../client', () => ({
   osoApiBasePath: '',
   api: {
     panelDecisions: {
-      getPanelDecisionsForUserOsoApiV17PhtPanelDecisionGet: mockList,
-      updatePanelDecisionOsoApiV17PhtPanelDecisionDecisionIdPut: mockUpdate
+      getPanelDecisionsForUserOsoApiV18PhtPanelDecisionGet: mockList,
+      updatePanelDecisionOsoApiV18PhtPanelDecisionDecisionIdPut: mockUpdate
     }
   }
 }));

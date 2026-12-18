@@ -21,10 +21,10 @@ import type { Constraints } from './constraints';
 import type { MidFrequencyBand } from './mid-frequency-band';
 // May contain unused imports in some cases
 // @ts-ignore
-import type { SPFRxParameters } from './spfrx-parameters';
+import type { MidSubarray } from './mid-subarray';
 // May contain unused imports in some cases
 // @ts-ignore
-import type { Subarray } from './subarray';
+import type { SPFRxParameters } from './spfrx-parameters';
 
 /**
  * 
@@ -48,10 +48,10 @@ export interface MidConfiguration {
     'constraints': Constraints;
     /**
      * 
-     * @type {Array<Subarray>}
+     * @type {Array<MidSubarray>}
      * @memberof MidConfiguration
      */
-    'subarrays': Array<Subarray>;
+    'subarrays': Array<MidSubarray>;
     /**
      * 
      * @type {SPFRxParameters}

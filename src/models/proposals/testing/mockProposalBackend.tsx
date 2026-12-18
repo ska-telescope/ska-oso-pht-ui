@@ -33,12 +33,11 @@ export const MockProposalBackend = {
         target_id: 'target-123',
         name: 'target',
         pointing_pattern: {
-          active: 'SinglePointParameters',
+          active: 'PointedMosaicParameters',
           parameters: [
             {
-              kind: 'SinglePointParameters',
-              offset_x_arcsec: 0.5,
-              offset_y_arcsec: 0.5
+              kind: 'PointedMosaicParameters',
+              offsets: [{ x: 0.0, y: 0.0 }]
             }
           ]
         },

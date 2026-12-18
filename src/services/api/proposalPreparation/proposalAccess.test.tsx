@@ -20,10 +20,10 @@ vi.mock('../client', () => ({
   osoApiBasePath: '',
   api: {
     access: {
-      getAccessForUserOsoApiV17PhtProposalAccessUserGet: mockForUser,
-      getAccessByPrslIdOsoApiV17PhtProposalAccessPrslIdGet: mockForProposal,
-      postCreateAccessOsoApiV17PhtProposalAccessCreatePost: mockCreate,
-      updateAccessOsoApiV17PhtProposalAccessUserAccessIdPut: mockUpdate
+      getAccessForUserOsoApiV18PhtProposalAccessUserGet: mockForUser,
+      getAccessByPrslIdOsoApiV18PhtProposalAccessPrslIdGet: mockForProposal,
+      postCreateAccessOsoApiV18PhtProposalAccessCreatePost: mockCreate,
+      updateAccessOsoApiV18PhtProposalAccessUserAccessIdPut: mockUpdate
     }
   }
 }));

@@ -213,32 +213,12 @@ describe('<PHT />', () => {
     expect(screen.getByText('Test notification message')).toBeInTheDocument();
   });
 
-  test('auto-saves when navigating between proposal pages', async () => {
+  test('does not save when moving between proposal pages', async () => {
     renderPHT();
     await goTo(NAV[1]);
     await goTo(NAV[2]);
 
-    await waitFor(() => {
-      expect(saveValuesToOda).toHaveBeenCalledWith(
-        {
-          prslId: 'prp-123',
-          cycle: '',
-          title: '',
-          proposalType: { type: null, subTypes: [] },
-          abstract: '',
-          scienceCategory: null,
-          investigators: [],
-          targets: [],
-          targetObservation: [],
-          calibrationStrategy: [],
-          sciencePDF: null,
-          technicalPDF: null,
-          dataProducts: [],
-          observations: []
-        },
-        PROPOSAL_STATUS.DRAFT
-      );
-    });
+    expect(saveValuesToOda).not.toHaveBeenCalled();
   });
 
   test('auto-saves when navigating from proposal page to home', async () => {
@@ -297,7 +277,7 @@ describe('<PHT />', () => {
   });
 
   test.each(['Latest summary before blur', '', 'word '.repeat(251).trim()])(
-    'saves the current RHF abstract on navigation without blur: %s',
+    'saves the current RHF abstract on leaving the editor without blur: %s',
     async (abstract) => {
       mockOpenProposal.current = { prslId: 'prp-123', abstract: 'Saved summary' };
       renderPHT();
@@ -306,7 +286,7 @@ describe('<PHT />', () => {
         currentForm().setValue('abstract', abstract);
       });
 
-      await goTo(NAV[1]);
+      await goTo(PATH[0]);
 
       await waitFor(() => {
         expect(saveValuesToOda).toHaveBeenCalledWith(

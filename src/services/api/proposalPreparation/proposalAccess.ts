@@ -11,23 +11,23 @@ const accessFromList = (data: Parameters<typeof proposalAccessFromPdm>[0][]) => 
 };
 
 export const listAccessForUser = (): Promise<ApiResult<ProposalAccess[]>> =>
-  callApi(() => api.access.getAccessForUserOsoApiV17PhtProposalAccessUserGet(), accessFromList);
+  callApi(() => api.access.getAccessForUserOsoApiV18PhtProposalAccessUserGet(), accessFromList);
 
 export const listAccessForProposal = (prslId: string): Promise<ApiResult<ProposalAccess[]>> =>
   callApi(
-    () => api.access.getAccessByPrslIdOsoApiV17PhtProposalAccessPrslIdGet(prslId),
+    () => api.access.getAccessByPrslIdOsoApiV18PhtProposalAccessPrslIdGet(prslId),
     accessFromList
   );
 
 export const createAccess = (access: ProposalAccess): Promise<ApiResult<string>> =>
   callApi(() =>
-    api.access.postCreateAccessOsoApiV17PhtProposalAccessCreatePost(proposalAccessToPdm(access))
+    api.access.postCreateAccessOsoApiV18PhtProposalAccessCreatePost(proposalAccessToPdm(access))
   );
 
 export const updateAccess = (access: ProposalAccess): Promise<ApiResult<ProposalAccess>> =>
   callApi(
     () =>
-      api.access.updateAccessOsoApiV17PhtProposalAccessUserAccessIdPut(
+      api.access.updateAccessOsoApiV18PhtProposalAccessUserAccessIdPut(
         access.id,
         proposalAccessToPdm(access)
       ),

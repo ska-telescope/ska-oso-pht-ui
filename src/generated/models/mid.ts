@@ -21,22 +21,18 @@ import type { AA2MID } from './aa2-mid';
 import type { BasicCapabilitiesMid } from './basic-capabilities-mid';
 
 /**
- * 
+ * Mid\'s basic capabilities, and the capabilities a cycle offers, under the policy\'s name.
  * @export
  * @interface Mid
  */
 export interface Mid {
+    [key: string]: AA2MID | any;
+
     /**
      * 
      * @type {BasicCapabilitiesMid}
      * @memberof Mid
      */
     'basic_capabilities': BasicCapabilitiesMid;
-    /**
-     * 
-     * @type {AA2MID}
-     * @memberof Mid
-     */
-    'AA2': AA2MID;
 }
 

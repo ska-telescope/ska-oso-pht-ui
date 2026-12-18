@@ -17,13 +17,13 @@
 /**
  * 
  * @export
- * @interface BodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost
+ * @interface BodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost
  */
-export interface BodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost {
+export interface BodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost {
     /**
      * List of proposal IDs
      * @type {Array<string>}
-     * @memberof BodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost
+     * @memberof BodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost
      */
     'prsl_ids': Array<string>;
 }

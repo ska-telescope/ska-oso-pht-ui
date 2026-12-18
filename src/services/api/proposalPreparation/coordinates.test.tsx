@@ -13,7 +13,7 @@ const { mockResolve } = vi.hoisted(() => ({ mockResolve: vi.fn() }));
 vi.mock('../client', () => ({
   osoApiBasePath: '',
   publicApi: {
-    common: { getSystemcoordinatesOsoApiV17CoordinatesIdentifierReferenceFrameGet: mockResolve }
+    common: { getSystemcoordinatesOsoApiV18CoordinatesIdentifierReferenceFrameGet: mockResolve }
   }
 }));
 

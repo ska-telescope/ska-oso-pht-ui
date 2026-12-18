@@ -17,7 +17,7 @@ const mockObservation = { ...newSvObservation(OBSERVING_MODE.CONTINUUM, 15), id:
 const { mockGetCalibrators } = vi.hoisted(() => ({ mockGetCalibrators: vi.fn() }));
 vi.mock('@/services/api/client', () => ({
   osoApiBasePath: '',
-  api: { proposals: { getCalibratorsOsoApiV17PhtCalibratorsPost: mockGetCalibrators } }
+  api: { proposals: { getCalibratorsOsoApiV18PhtCalibratorsPost: mockGetCalibrators } }
 }));
 
 const strategy = (

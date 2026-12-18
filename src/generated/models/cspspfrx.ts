@@ -23,6 +23,8 @@ import type { SyncPPS } from './sync-pps';
  * @interface CSPSPFRx
  */
 export interface CSPSPFRx {
+    [key: string]: any;
+
     /**
      * 
      * @type {SyncPPS}

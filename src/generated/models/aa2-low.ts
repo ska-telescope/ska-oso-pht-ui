@@ -13,13 +13,18 @@
  */
 
 
+// May contain unused imports in some cases
+// @ts-ignore
+import type { ChannelWidthHz } from './channel-width-hz';
 
 /**
- * 
+ * Any one of Low\'s array assemblies, with a policy\'s applied if one is given; ska-oso-services named the model after the first it served.
  * @export
  * @interface AA2LOW
  */
 export interface AA2LOW {
+    [key: string]: any;
+
     /**
      * 
      * @type {number}
@@ -52,10 +57,10 @@ export interface AA2LOW {
     'available_bandwidth_hz': number;
     /**
      * 
-     * @type {number}
+     * @type {ChannelWidthHz}
      * @memberof AA2LOW
      */
-    'channel_width_hz'?: number | null;
+    'channel_width_hz'?: ChannelWidthHz;
     /**
      * 
      * @type {Array<string>}

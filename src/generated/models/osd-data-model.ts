@@ -21,11 +21,13 @@ import type { Capabilities } from './capabilities';
 import type { ObservatoryPolicy } from './observatory-policy';
 
 /**
- * 
+ * The OSD data the PHT UI reads for one cycle: the cycle and what it offers.
  * @export
  * @interface OsdDataModel
  */
 export interface OsdDataModel {
+    [key: string]: any;
+
     /**
      * 
      * @type {ObservatoryPolicy}

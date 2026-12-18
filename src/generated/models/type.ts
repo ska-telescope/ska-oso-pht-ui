@@ -13,15 +13,12 @@
  */
 
 
-// May contain unused imports in some cases
-// @ts-ignore
-import type { PanelAssignResponse } from './panel-assign-response';
 
 /**
  * 
  * @export
- * @interface ResponseAutoAssignToPanelOsoApiV17PhtPanelsAssignmentsPost
+ * @interface Type
  */
-export interface ResponseAutoAssignToPanelOsoApiV17PhtPanelsAssignmentsPost {
+export interface Type {
 }
 

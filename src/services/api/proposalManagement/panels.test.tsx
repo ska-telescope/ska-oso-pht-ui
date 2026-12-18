@@ -16,10 +16,10 @@ vi.mock('../client', () => ({
   osoApiBasePath: '',
   api: {
     panels: {
-      getPanelsOsoApiV17PhtPanelsGet: mockList,
-      updatePanelOsoApiV17PhtPanelsPanelIdPut: mockUpdate,
-      autoCreatePanelOsoApiV17PhtPanelsGeneratePost: mockGenerate,
-      autoAssignToPanelOsoApiV17PhtPanelsAssignmentsPost: mockAssign
+      getPanelsOsoApiV18PhtPanelsGet: mockList,
+      updatePanelOsoApiV18PhtPanelsPanelIdPut: mockUpdate,
+      autoCreatePanelOsoApiV18PhtPanelsGeneratePost: mockGenerate,
+      autoAssignToPanelOsoApiV18PhtPanelsAssignmentsPost: mockAssign
     }
   }
 }));

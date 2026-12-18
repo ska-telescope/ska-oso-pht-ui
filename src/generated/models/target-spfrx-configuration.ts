@@ -15,7 +15,7 @@
 
 // May contain unused imports in some cases
 // @ts-ignore
-import type { TargetSPFRxNoiseDiode } from './target-spfrx-noise-diode';
+import type { TargetSPFRxConfigurationNoiseDiode } from './target-spfrx-configuration-noise-diode';
 
 /**
  * TargetSPFRxConfiguration holds dish-level SPFRx (Single-Pixel Feed Receiver) settings carried on the target configuration for SKA-Mid.  :param attenuation_1_x: optional attenuation for receptor 1, X polarisation, dB,     0.0-31.75 :param attenuation_1_y: optional attenuation for receptor 1, Y polarisation, dB,     0.0-31.75 :param attenuation_2_x: optional attenuation for receptor 2, X polarisation, dB,     0.0-31.75 :param attenuation_2_y: optional attenuation for receptor 2, Y polarisation, dB,     0.0-31.75 :param noise_diode: optional noise diode configuration
@@ -49,9 +49,9 @@ export interface TargetSPFRxConfiguration {
     'attenuation_2_y'?: number | null;
     /**
      * 
-     * @type {TargetSPFRxNoiseDiode}
+     * @type {TargetSPFRxConfigurationNoiseDiode}
      * @memberof TargetSPFRxConfiguration
      */
-    'noise_diode'?: TargetSPFRxNoiseDiode | null;
+    'noise_diode'?: TargetSPFRxConfigurationNoiseDiode | null;
 }
 
