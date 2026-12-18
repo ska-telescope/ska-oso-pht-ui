@@ -6,9 +6,9 @@ copyright = '2023, SKAO'
 author = 'SKAO, Stargazer'
 
 # The short X.Y version
-version = '11.1.1'
+version = '12.0.0'
 # The full version, including alpha/beta/rc tags
-release = '11.1.1'
+release = '12.0.0'
 
 
 rst_prolog = r"""
