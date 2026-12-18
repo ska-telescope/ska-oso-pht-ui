@@ -20,19 +20,19 @@ import type { PanelBatchCreateResult } from './panel-batch-create-result';
 /**
  * 
  * @export
- * @interface ResponseAutoCreatePanelOsoApiV17PhtPanelsGeneratePost
+ * @interface ResponseAutoCreatePanelOsoApiV18PhtPanelsGeneratePost
  */
-export interface ResponseAutoCreatePanelOsoApiV17PhtPanelsGeneratePost {
+export interface ResponseAutoCreatePanelOsoApiV18PhtPanelsGeneratePost {
     /**
      * 
      * @type {number}
-     * @memberof ResponseAutoCreatePanelOsoApiV17PhtPanelsGeneratePost
+     * @memberof ResponseAutoCreatePanelOsoApiV18PhtPanelsGeneratePost
      */
     'created_count': number;
     /**
      * 
      * @type {Array<string>}
-     * @memberof ResponseAutoCreatePanelOsoApiV17PhtPanelsGeneratePost
+     * @memberof ResponseAutoCreatePanelOsoApiV18PhtPanelsGeneratePost
      */
     'created_names': Array<string>;
 }

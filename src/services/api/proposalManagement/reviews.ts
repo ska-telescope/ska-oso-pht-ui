@@ -10,7 +10,7 @@ import { api } from '../client';
 
 export const listMyReviews = (): Promise<ApiResult<ProposalReview[]>> =>
   callApi(
-    () => api.reviews.getReviewsForUserOsoApiV17PhtReviewsUsersReviewsGet(),
+    () => api.reviews.getReviewsForUserOsoApiV18PhtReviewsUsersReviewsGet(),
     (data) => {
       if (!Array.isArray(data)) {
         throw new Error(UNKNOWN_API_ERROR);
@@ -23,7 +23,7 @@ export const listMyReviews = (): Promise<ApiResult<ProposalReview[]>> =>
 // stamped as submitted now.
 export const createReview = (review: ProposalReview, cycleId: string): Promise<ApiResult<string>> =>
   callApi(() =>
-    api.reviews.createReviewOsoApiV17PhtReviewsCreatePost(
+    api.reviews.createReviewOsoApiV18PhtReviewsCreatePost(
       reviewToPdm(
         { ...review, submittedOn: review.submittedBy ? new Date().toISOString() : null },
         cycleId
@@ -34,6 +34,6 @@ export const createReview = (review: ProposalReview, cycleId: string): Promise<A
 // Unlike createReview, submittedOn is sent unchanged
 export const updateReview = (review: ProposalReview): Promise<ApiResult<ProposalReview>> =>
   callApi(
-    () => api.reviews.updateReviewOsoApiV17PhtReviewsReviewIdPut(review.id, reviewToPdm(review)),
+    () => api.reviews.updateReviewOsoApiV18PhtReviewsReviewIdPut(review.id, reviewToPdm(review)),
     (data) => reviewFromPdm(data as ReviewPDM)
   );

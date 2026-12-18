@@ -22,13 +22,13 @@ import { DUMMY_BASE_URL, assertParamExists, setApiKeyToObject, setBasicAuthToObj
 // @ts-ignore
 import { BASE_PATH, COLLECTION_FORMATS, type RequestArgs, BaseAPI, RequiredError, operationServerMap } from '../base';
 // @ts-ignore
-import type { BodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost } from '../models';
+import type { BodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost } from '../models';
 // @ts-ignore
 import type { CalibratorChoice } from '../models';
 // @ts-ignore
 import type { EmailRequest } from '../models';
 // @ts-ignore
-import type { GetCalibratorsOsoApiV17PhtCalibratorsPost200ResponseInner } from '../models';
+import type { GetCalibratorsOsoApiV18PhtCalibratorsPost200ResponseInner } from '../models';
 // @ts-ignore
 import type { HTTPValidationError } from '../models';
 // @ts-ignore
@@ -55,10 +55,10 @@ export const PPTAPIProposalPreparationApiAxiosParamCreator = function (configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        createDeletePdfUrlOsoApiV17PhtPrslsSignedUrlDeleteFilenamePost: async (filename: string, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        createDeletePdfUrlOsoApiV18PhtPrslsSignedUrlDeleteFilenamePost: async (filename: string, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'filename' is not null or undefined
-            assertParamExists('createDeletePdfUrlOsoApiV17PhtPrslsSignedUrlDeleteFilenamePost', 'filename', filename)
-            const localVarPath = `/oso/api/v17/pht/prsls/signed-url/delete/{filename}`
+            assertParamExists('createDeletePdfUrlOsoApiV18PhtPrslsSignedUrlDeleteFilenamePost', 'filename', filename)
+            const localVarPath = `/oso/api/v18/pht/prsls/signed-url/delete/{filename}`
                 .replace(`{${"filename"}}`, encodeURIComponent(String(filename)));
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -97,10 +97,10 @@ export const PPTAPIProposalPreparationApiAxiosParamCreator = function (configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        createDownloadPdfUrlOsoApiV17PhtPrslsSignedUrlDownloadFilenamePost: async (filename: string, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        createDownloadPdfUrlOsoApiV18PhtPrslsSignedUrlDownloadFilenamePost: async (filename: string, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'filename' is not null or undefined
-            assertParamExists('createDownloadPdfUrlOsoApiV17PhtPrslsSignedUrlDownloadFilenamePost', 'filename', filename)
-            const localVarPath = `/oso/api/v17/pht/prsls/signed-url/download/{filename}`
+            assertParamExists('createDownloadPdfUrlOsoApiV18PhtPrslsSignedUrlDownloadFilenamePost', 'filename', filename)
+            const localVarPath = `/oso/api/v18/pht/prsls/signed-url/download/{filename}`
                 .replace(`{${"filename"}}`, encodeURIComponent(String(filename)));
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -139,10 +139,10 @@ export const PPTAPIProposalPreparationApiAxiosParamCreator = function (configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        createProposalOsoApiV17PhtPrslsCreatePost: async (proposal: Proposal, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        createProposalOsoApiV18PhtPrslsCreatePost: async (proposal: Proposal, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'proposal' is not null or undefined
-            assertParamExists('createProposalOsoApiV17PhtPrslsCreatePost', 'proposal', proposal)
-            const localVarPath = `/oso/api/v17/pht/prsls/create`;
+            assertParamExists('createProposalOsoApiV18PhtPrslsCreatePost', 'proposal', proposal)
+            const localVarPath = `/oso/api/v18/pht/prsls/create`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
             let baseOptions;
@@ -183,10 +183,10 @@ export const PPTAPIProposalPreparationApiAxiosParamCreator = function (configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        createUploadPdfUrlOsoApiV17PhtPrslsSignedUrlUploadFilenamePost: async (filename: string, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        createUploadPdfUrlOsoApiV18PhtPrslsSignedUrlUploadFilenamePost: async (filename: string, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'filename' is not null or undefined
-            assertParamExists('createUploadPdfUrlOsoApiV17PhtPrslsSignedUrlUploadFilenamePost', 'filename', filename)
-            const localVarPath = `/oso/api/v17/pht/prsls/signed-url/upload/{filename}`
+            assertParamExists('createUploadPdfUrlOsoApiV18PhtPrslsSignedUrlUploadFilenamePost', 'filename', filename)
+            const localVarPath = `/oso/api/v18/pht/prsls/signed-url/upload/{filename}`
                 .replace(`{${"filename"}}`, encodeURIComponent(String(filename)));
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -218,13 +218,13 @@ export const PPTAPIProposalPreparationApiAxiosParamCreator = function (configura
             };
         },
         /**
-         * This queries the OSD data for all available cycles.  This data is made available for the PHT UI.  Returns:     list[OsdDataModel]: a list of the OSD data for all cycles.
+         * This queries the OSD data for all available cycles, in order of cycle ID.  This data is made available for the PHT UI.  Returns:     list[OsdDataModel]: a list of the OSD data for all cycles.
          * @summary Retrieve OSD data for all available cycles
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getAllOsdCyclesOsoApiV17PhtPrslsOsdCyclesGet: async (options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
-            const localVarPath = `/oso/api/v17/pht/prsls/osd/cycles`;
+        getAllOsdCyclesOsoApiV18PhtPrslsOsdCyclesGet: async (options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/oso/api/v18/pht/prsls/osd/cycles`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
             let baseOptions;
@@ -258,14 +258,14 @@ export const PPTAPIProposalPreparationApiAxiosParamCreator = function (configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getCalibratorsOsoApiV17PhtCalibratorsPost: async (telescope: TelescopeType, scanDurationMs: number, target: Target, strategy?: CalibratorChoice, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        getCalibratorsOsoApiV18PhtCalibratorsPost: async (telescope: TelescopeType, scanDurationMs: number, target: Target, strategy?: CalibratorChoice, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'telescope' is not null or undefined
-            assertParamExists('getCalibratorsOsoApiV17PhtCalibratorsPost', 'telescope', telescope)
+            assertParamExists('getCalibratorsOsoApiV18PhtCalibratorsPost', 'telescope', telescope)
             // verify required parameter 'scanDurationMs' is not null or undefined
-            assertParamExists('getCalibratorsOsoApiV17PhtCalibratorsPost', 'scanDurationMs', scanDurationMs)
+            assertParamExists('getCalibratorsOsoApiV18PhtCalibratorsPost', 'scanDurationMs', scanDurationMs)
             // verify required parameter 'target' is not null or undefined
-            assertParamExists('getCalibratorsOsoApiV17PhtCalibratorsPost', 'target', target)
-            const localVarPath = `/oso/api/v17/pht/calibrators`;
+            assertParamExists('getCalibratorsOsoApiV18PhtCalibratorsPost', 'target', target)
+            const localVarPath = `/oso/api/v18/pht/calibrators`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
             let baseOptions;
@@ -311,17 +311,17 @@ export const PPTAPIProposalPreparationApiAxiosParamCreator = function (configura
             };
         },
         /**
-         * This queries the OSD data by cycle id.  This data is made available for the PHT UI.  Returns:     OsdDataModel: The OSD data validated against the defined schema.
+         * This queries the OSD data by cycle ID, e.g. TEST_SKAO_2027_Low_AA2_SV.  This data is made available for the PHT UI.  Returns:     OsdDataModel: The OSD data validated against the defined schema.
          * @summary Retrieve OSD data for a given cycle
-         * @param {number} cycle 
+         * @param {string} cycleId 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getOsdByCycleOsoApiV17PhtPrslsOsdCycleGet: async (cycle: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
-            // verify required parameter 'cycle' is not null or undefined
-            assertParamExists('getOsdByCycleOsoApiV17PhtPrslsOsdCycleGet', 'cycle', cycle)
-            const localVarPath = `/oso/api/v17/pht/prsls/osd/{cycle}`
-                .replace(`{${"cycle"}}`, encodeURIComponent(String(cycle)));
+        getOsdByCycleOsoApiV18PhtPrslsOsdCycleIdGet: async (cycleId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'cycleId' is not null or undefined
+            assertParamExists('getOsdByCycleOsoApiV18PhtPrslsOsdCycleIdGet', 'cycleId', cycleId)
+            const localVarPath = `/oso/api/v18/pht/prsls/osd/{cycle_id}`
+                .replace(`{${"cycle_id"}}`, encodeURIComponent(String(cycleId)));
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
             let baseOptions;
@@ -352,10 +352,10 @@ export const PPTAPIProposalPreparationApiAxiosParamCreator = function (configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getProposalOsoApiV17PhtPrslsPrslIdGet: async (prslId: string, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        getProposalOsoApiV18PhtPrslsPrslIdGet: async (prslId: string, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'prslId' is not null or undefined
-            assertParamExists('getProposalOsoApiV17PhtPrslsPrslIdGet', 'prslId', prslId)
-            const localVarPath = `/oso/api/v17/pht/prsls/{prsl_id}`
+            assertParamExists('getProposalOsoApiV18PhtPrslsPrslIdGet', 'prslId', prslId)
+            const localVarPath = `/oso/api/v18/pht/prsls/{prsl_id}`
                 .replace(`{${"prsl_id"}}`, encodeURIComponent(String(prslId)));
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -389,15 +389,15 @@ export const PPTAPIProposalPreparationApiAxiosParamCreator = function (configura
         /**
          * Batch retrieves proposals by accepting a list of proposal ids and returning the proposals for those ids.
          * @summary Retrieve multiple proposals in batch
-         * @param {BodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost} bodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost 
+         * @param {BodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost} bodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost 
          * @param {string | null} [xRequestID] 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getProposalsBatchOsoApiV17PhtPrslsBatchPost: async (bodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost: BodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
-            // verify required parameter 'bodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost' is not null or undefined
-            assertParamExists('getProposalsBatchOsoApiV17PhtPrslsBatchPost', 'bodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost', bodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost)
-            const localVarPath = `/oso/api/v17/pht/prsls/batch`;
+        getProposalsBatchOsoApiV18PhtPrslsBatchPost: async (bodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost: BodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'bodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost' is not null or undefined
+            assertParamExists('getProposalsBatchOsoApiV18PhtPrslsBatchPost', 'bodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost', bodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost)
+            const localVarPath = `/oso/api/v18/pht/prsls/batch`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
             let baseOptions;
@@ -423,7 +423,7 @@ export const PPTAPIProposalPreparationApiAxiosParamCreator = function (configura
             setSearchParams(localVarUrlObj, localVarQueryParameter);
             let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
             localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
-            localVarRequestOptions.data = serializeDataIfNeeded(bodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost, localVarRequestOptions, configuration)
+            localVarRequestOptions.data = serializeDataIfNeeded(bodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost, localVarRequestOptions, configuration)
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -437,8 +437,8 @@ export const PPTAPIProposalPreparationApiAxiosParamCreator = function (configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getProposalsByStatusOsoApiV17PhtPrslsReviewableGet: async (xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
-            const localVarPath = `/oso/api/v17/pht/prsls/reviewable`;
+        getProposalsByStatusOsoApiV18PhtPrslsReviewableGet: async (xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/oso/api/v18/pht/prsls/reviewable`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
             let baseOptions;
@@ -475,8 +475,8 @@ export const PPTAPIProposalPreparationApiAxiosParamCreator = function (configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getProposalsForUserOsoApiV17PhtPrslsMineGet: async (xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
-            const localVarPath = `/oso/api/v17/pht/prsls/mine`;
+        getProposalsForUserOsoApiV18PhtPrslsMineGet: async (xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/oso/api/v18/pht/prsls/mine`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
             let baseOptions;
@@ -514,10 +514,10 @@ export const PPTAPIProposalPreparationApiAxiosParamCreator = function (configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getReviewsForProposalOsoApiV17PhtPrslsReviewsPrslIdGet: async (prslId: string, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        getReviewsForProposalOsoApiV18PhtPrslsReviewsPrslIdGet: async (prslId: string, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'prslId' is not null or undefined
-            assertParamExists('getReviewsForProposalOsoApiV17PhtPrslsReviewsPrslIdGet', 'prslId', prslId)
-            const localVarPath = `/oso/api/v17/pht/prsls/reviews/{prsl_id}`
+            assertParamExists('getReviewsForProposalOsoApiV18PhtPrslsReviewsPrslIdGet', 'prslId', prslId)
+            const localVarPath = `/oso/api/v18/pht/prsls/reviews/{prsl_id}`
                 .replace(`{${"prsl_id"}}`, encodeURIComponent(String(prslId)));
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -556,10 +556,10 @@ export const PPTAPIProposalPreparationApiAxiosParamCreator = function (configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getUserByEmailOsoApiV17PhtPrslsMemberEmailGet: async (email: string, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        getUserByEmailOsoApiV18PhtPrslsMemberEmailGet: async (email: string, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'email' is not null or undefined
-            assertParamExists('getUserByEmailOsoApiV17PhtPrslsMemberEmailGet', 'email', email)
-            const localVarPath = `/oso/api/v17/pht/prsls/member/{email}`
+            assertParamExists('getUserByEmailOsoApiV18PhtPrslsMemberEmailGet', 'email', email)
+            const localVarPath = `/oso/api/v18/pht/prsls/member/{email}`
                 .replace(`{${"email"}}`, encodeURIComponent(String(email)));
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -598,10 +598,10 @@ export const PPTAPIProposalPreparationApiAxiosParamCreator = function (configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        sendEmailOsoApiV17PhtPrslsSendEmailPost: async (emailRequest: EmailRequest, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        sendEmailOsoApiV18PhtPrslsSendEmailPost: async (emailRequest: EmailRequest, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'emailRequest' is not null or undefined
-            assertParamExists('sendEmailOsoApiV17PhtPrslsSendEmailPost', 'emailRequest', emailRequest)
-            const localVarPath = `/oso/api/v17/pht/prsls/send-email/`;
+            assertParamExists('sendEmailOsoApiV18PhtPrslsSendEmailPost', 'emailRequest', emailRequest)
+            const localVarPath = `/oso/api/v18/pht/prsls/send-email/`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
             let baseOptions;
@@ -643,12 +643,12 @@ export const PPTAPIProposalPreparationApiAxiosParamCreator = function (configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        updateProposalOsoApiV17PhtPrslsPrslIdPut: async (prslId: string, proposal: Proposal, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        updateProposalOsoApiV18PhtPrslsPrslIdPut: async (prslId: string, proposal: Proposal, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'prslId' is not null or undefined
-            assertParamExists('updateProposalOsoApiV17PhtPrslsPrslIdPut', 'prslId', prslId)
+            assertParamExists('updateProposalOsoApiV18PhtPrslsPrslIdPut', 'prslId', prslId)
             // verify required parameter 'proposal' is not null or undefined
-            assertParamExists('updateProposalOsoApiV17PhtPrslsPrslIdPut', 'proposal', proposal)
-            const localVarPath = `/oso/api/v17/pht/prsls/{prsl_id}`
+            assertParamExists('updateProposalOsoApiV18PhtPrslsPrslIdPut', 'proposal', proposal)
+            const localVarPath = `/oso/api/v18/pht/prsls/{prsl_id}`
                 .replace(`{${"prsl_id"}}`, encodeURIComponent(String(prslId)));
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -690,10 +690,10 @@ export const PPTAPIProposalPreparationApiAxiosParamCreator = function (configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        validateProposalOsoApiV17PhtPrslsValidatePost: async (proposal: Proposal, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        validateProposalOsoApiV18PhtPrslsValidatePost: async (proposal: Proposal, xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'proposal' is not null or undefined
-            assertParamExists('validateProposalOsoApiV17PhtPrslsValidatePost', 'proposal', proposal)
-            const localVarPath = `/oso/api/v17/pht/prsls/validate`;
+            assertParamExists('validateProposalOsoApiV18PhtPrslsValidatePost', 'proposal', proposal)
+            const localVarPath = `/oso/api/v18/pht/prsls/validate`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
             let baseOptions;
@@ -744,10 +744,10 @@ export const PPTAPIProposalPreparationApiFp = function(configuration?: Configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async createDeletePdfUrlOsoApiV17PhtPrslsSignedUrlDeleteFilenamePost(filename: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.createDeletePdfUrlOsoApiV17PhtPrslsSignedUrlDeleteFilenamePost(filename, xRequestID, options);
+        async createDeletePdfUrlOsoApiV18PhtPrslsSignedUrlDeleteFilenamePost(filename: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.createDeletePdfUrlOsoApiV18PhtPrslsSignedUrlDeleteFilenamePost(filename, xRequestID, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.createDeletePdfUrlOsoApiV17PhtPrslsSignedUrlDeleteFilenamePost']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.createDeletePdfUrlOsoApiV18PhtPrslsSignedUrlDeleteFilenamePost']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -758,10 +758,10 @@ export const PPTAPIProposalPreparationApiFp = function(configuration?: Configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async createDownloadPdfUrlOsoApiV17PhtPrslsSignedUrlDownloadFilenamePost(filename: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.createDownloadPdfUrlOsoApiV17PhtPrslsSignedUrlDownloadFilenamePost(filename, xRequestID, options);
+        async createDownloadPdfUrlOsoApiV18PhtPrslsSignedUrlDownloadFilenamePost(filename: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.createDownloadPdfUrlOsoApiV18PhtPrslsSignedUrlDownloadFilenamePost(filename, xRequestID, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.createDownloadPdfUrlOsoApiV17PhtPrslsSignedUrlDownloadFilenamePost']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.createDownloadPdfUrlOsoApiV18PhtPrslsSignedUrlDownloadFilenamePost']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -772,10 +772,10 @@ export const PPTAPIProposalPreparationApiFp = function(configuration?: Configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async createProposalOsoApiV17PhtPrslsCreatePost(proposal: Proposal, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Proposal>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.createProposalOsoApiV17PhtPrslsCreatePost(proposal, xRequestID, options);
+        async createProposalOsoApiV18PhtPrslsCreatePost(proposal: Proposal, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Proposal>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.createProposalOsoApiV18PhtPrslsCreatePost(proposal, xRequestID, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.createProposalOsoApiV17PhtPrslsCreatePost']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.createProposalOsoApiV18PhtPrslsCreatePost']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -786,22 +786,22 @@ export const PPTAPIProposalPreparationApiFp = function(configuration?: Configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async createUploadPdfUrlOsoApiV17PhtPrslsSignedUrlUploadFilenamePost(filename: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.createUploadPdfUrlOsoApiV17PhtPrslsSignedUrlUploadFilenamePost(filename, xRequestID, options);
+        async createUploadPdfUrlOsoApiV18PhtPrslsSignedUrlUploadFilenamePost(filename: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.createUploadPdfUrlOsoApiV18PhtPrslsSignedUrlUploadFilenamePost(filename, xRequestID, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.createUploadPdfUrlOsoApiV17PhtPrslsSignedUrlUploadFilenamePost']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.createUploadPdfUrlOsoApiV18PhtPrslsSignedUrlUploadFilenamePost']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * This queries the OSD data for all available cycles.  This data is made available for the PHT UI.  Returns:     list[OsdDataModel]: a list of the OSD data for all cycles.
+         * This queries the OSD data for all available cycles, in order of cycle ID.  This data is made available for the PHT UI.  Returns:     list[OsdDataModel]: a list of the OSD data for all cycles.
          * @summary Retrieve OSD data for all available cycles
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async getAllOsdCyclesOsoApiV17PhtPrslsOsdCyclesGet(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<OsdDataModel>>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.getAllOsdCyclesOsoApiV17PhtPrslsOsdCyclesGet(options);
+        async getAllOsdCyclesOsoApiV18PhtPrslsOsdCyclesGet(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<OsdDataModel>>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getAllOsdCyclesOsoApiV18PhtPrslsOsdCyclesGet(options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.getAllOsdCyclesOsoApiV17PhtPrslsOsdCyclesGet']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.getAllOsdCyclesOsoApiV18PhtPrslsOsdCyclesGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -815,23 +815,23 @@ export const PPTAPIProposalPreparationApiFp = function(configuration?: Configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async getCalibratorsOsoApiV17PhtCalibratorsPost(telescope: TelescopeType, scanDurationMs: number, target: Target, strategy?: CalibratorChoice, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<GetCalibratorsOsoApiV17PhtCalibratorsPost200ResponseInner>>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.getCalibratorsOsoApiV17PhtCalibratorsPost(telescope, scanDurationMs, target, strategy, xRequestID, options);
+        async getCalibratorsOsoApiV18PhtCalibratorsPost(telescope: TelescopeType, scanDurationMs: number, target: Target, strategy?: CalibratorChoice, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<GetCalibratorsOsoApiV18PhtCalibratorsPost200ResponseInner>>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getCalibratorsOsoApiV18PhtCalibratorsPost(telescope, scanDurationMs, target, strategy, xRequestID, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.getCalibratorsOsoApiV17PhtCalibratorsPost']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.getCalibratorsOsoApiV18PhtCalibratorsPost']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * This queries the OSD data by cycle id.  This data is made available for the PHT UI.  Returns:     OsdDataModel: The OSD data validated against the defined schema.
+         * This queries the OSD data by cycle ID, e.g. TEST_SKAO_2027_Low_AA2_SV.  This data is made available for the PHT UI.  Returns:     OsdDataModel: The OSD data validated against the defined schema.
          * @summary Retrieve OSD data for a given cycle
-         * @param {number} cycle 
+         * @param {string} cycleId 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async getOsdByCycleOsoApiV17PhtPrslsOsdCycleGet(cycle: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<OsdDataModel>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.getOsdByCycleOsoApiV17PhtPrslsOsdCycleGet(cycle, options);
+        async getOsdByCycleOsoApiV18PhtPrslsOsdCycleIdGet(cycleId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<OsdDataModel>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getOsdByCycleOsoApiV18PhtPrslsOsdCycleIdGet(cycleId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.getOsdByCycleOsoApiV17PhtPrslsOsdCycleGet']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.getOsdByCycleOsoApiV18PhtPrslsOsdCycleIdGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -842,24 +842,24 @@ export const PPTAPIProposalPreparationApiFp = function(configuration?: Configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async getProposalOsoApiV17PhtPrslsPrslIdGet(prslId: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Proposal>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.getProposalOsoApiV17PhtPrslsPrslIdGet(prslId, xRequestID, options);
+        async getProposalOsoApiV18PhtPrslsPrslIdGet(prslId: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Proposal>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getProposalOsoApiV18PhtPrslsPrslIdGet(prslId, xRequestID, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.getProposalOsoApiV17PhtPrslsPrslIdGet']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.getProposalOsoApiV18PhtPrslsPrslIdGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
          * Batch retrieves proposals by accepting a list of proposal ids and returning the proposals for those ids.
          * @summary Retrieve multiple proposals in batch
-         * @param {BodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost} bodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost 
+         * @param {BodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost} bodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost 
          * @param {string | null} [xRequestID] 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async getProposalsBatchOsoApiV17PhtPrslsBatchPost(bodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost: BodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<Proposal>>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.getProposalsBatchOsoApiV17PhtPrslsBatchPost(bodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost, xRequestID, options);
+        async getProposalsBatchOsoApiV18PhtPrslsBatchPost(bodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost: BodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<Proposal>>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getProposalsBatchOsoApiV18PhtPrslsBatchPost(bodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost, xRequestID, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.getProposalsBatchOsoApiV17PhtPrslsBatchPost']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.getProposalsBatchOsoApiV18PhtPrslsBatchPost']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -869,10 +869,10 @@ export const PPTAPIProposalPreparationApiFp = function(configuration?: Configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async getProposalsByStatusOsoApiV17PhtPrslsReviewableGet(xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<Proposal>>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.getProposalsByStatusOsoApiV17PhtPrslsReviewableGet(xRequestID, options);
+        async getProposalsByStatusOsoApiV18PhtPrslsReviewableGet(xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<Proposal>>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getProposalsByStatusOsoApiV18PhtPrslsReviewableGet(xRequestID, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.getProposalsByStatusOsoApiV17PhtPrslsReviewableGet']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.getProposalsByStatusOsoApiV18PhtPrslsReviewableGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -882,10 +882,10 @@ export const PPTAPIProposalPreparationApiFp = function(configuration?: Configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async getProposalsForUserOsoApiV17PhtPrslsMineGet(xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<Proposal>>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.getProposalsForUserOsoApiV17PhtPrslsMineGet(xRequestID, options);
+        async getProposalsForUserOsoApiV18PhtPrslsMineGet(xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<Proposal>>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getProposalsForUserOsoApiV18PhtPrslsMineGet(xRequestID, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.getProposalsForUserOsoApiV17PhtPrslsMineGet']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.getProposalsForUserOsoApiV18PhtPrslsMineGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -896,10 +896,10 @@ export const PPTAPIProposalPreparationApiFp = function(configuration?: Configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async getReviewsForProposalOsoApiV17PhtPrslsReviewsPrslIdGet(prslId: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<PanelReview>>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.getReviewsForProposalOsoApiV17PhtPrslsReviewsPrslIdGet(prslId, xRequestID, options);
+        async getReviewsForProposalOsoApiV18PhtPrslsReviewsPrslIdGet(prslId: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<PanelReview>>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getReviewsForProposalOsoApiV18PhtPrslsReviewsPrslIdGet(prslId, xRequestID, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.getReviewsForProposalOsoApiV17PhtPrslsReviewsPrslIdGet']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.getReviewsForProposalOsoApiV18PhtPrslsReviewsPrslIdGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -910,10 +910,10 @@ export const PPTAPIProposalPreparationApiFp = function(configuration?: Configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async getUserByEmailOsoApiV17PhtPrslsMemberEmailGet(email: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<{ [key: string]: any; }>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.getUserByEmailOsoApiV17PhtPrslsMemberEmailGet(email, xRequestID, options);
+        async getUserByEmailOsoApiV18PhtPrslsMemberEmailGet(email: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<{ [key: string]: any; }>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getUserByEmailOsoApiV18PhtPrslsMemberEmailGet(email, xRequestID, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.getUserByEmailOsoApiV17PhtPrslsMemberEmailGet']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.getUserByEmailOsoApiV18PhtPrslsMemberEmailGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -924,10 +924,10 @@ export const PPTAPIProposalPreparationApiFp = function(configuration?: Configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async sendEmailOsoApiV17PhtPrslsSendEmailPost(emailRequest: EmailRequest, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<any>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.sendEmailOsoApiV17PhtPrslsSendEmailPost(emailRequest, xRequestID, options);
+        async sendEmailOsoApiV18PhtPrslsSendEmailPost(emailRequest: EmailRequest, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<any>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.sendEmailOsoApiV18PhtPrslsSendEmailPost(emailRequest, xRequestID, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.sendEmailOsoApiV17PhtPrslsSendEmailPost']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.sendEmailOsoApiV18PhtPrslsSendEmailPost']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -939,10 +939,10 @@ export const PPTAPIProposalPreparationApiFp = function(configuration?: Configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async updateProposalOsoApiV17PhtPrslsPrslIdPut(prslId: string, proposal: Proposal, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Proposal>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.updateProposalOsoApiV17PhtPrslsPrslIdPut(prslId, proposal, xRequestID, options);
+        async updateProposalOsoApiV18PhtPrslsPrslIdPut(prslId: string, proposal: Proposal, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Proposal>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.updateProposalOsoApiV18PhtPrslsPrslIdPut(prslId, proposal, xRequestID, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.updateProposalOsoApiV17PhtPrslsPrslIdPut']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.updateProposalOsoApiV18PhtPrslsPrslIdPut']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -953,10 +953,10 @@ export const PPTAPIProposalPreparationApiFp = function(configuration?: Configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async validateProposalOsoApiV17PhtPrslsValidatePost(proposal: Proposal, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<{ [key: string]: any; }>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.validateProposalOsoApiV17PhtPrslsValidatePost(proposal, xRequestID, options);
+        async validateProposalOsoApiV18PhtPrslsValidatePost(proposal: Proposal, xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<{ [key: string]: any; }>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.validateProposalOsoApiV18PhtPrslsValidatePost(proposal, xRequestID, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.validateProposalOsoApiV17PhtPrslsValidatePost']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['PPTAPIProposalPreparationApi.validateProposalOsoApiV18PhtPrslsValidatePost']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
     }
@@ -977,8 +977,8 @@ export const PPTAPIProposalPreparationApiFactory = function (configuration?: Con
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        createDeletePdfUrlOsoApiV17PhtPrslsSignedUrlDeleteFilenamePost(filename: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.createDeletePdfUrlOsoApiV17PhtPrslsSignedUrlDeleteFilenamePost(filename, xRequestID, options).then((request) => request(axios, basePath));
+        createDeletePdfUrlOsoApiV18PhtPrslsSignedUrlDeleteFilenamePost(filename: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<string> {
+            return localVarFp.createDeletePdfUrlOsoApiV18PhtPrslsSignedUrlDeleteFilenamePost(filename, xRequestID, options).then((request) => request(axios, basePath));
         },
         /**
          * Generate a presigned S3 download URL for the given filename.
@@ -988,8 +988,8 @@ export const PPTAPIProposalPreparationApiFactory = function (configuration?: Con
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        createDownloadPdfUrlOsoApiV17PhtPrslsSignedUrlDownloadFilenamePost(filename: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.createDownloadPdfUrlOsoApiV17PhtPrslsSignedUrlDownloadFilenamePost(filename, xRequestID, options).then((request) => request(axios, basePath));
+        createDownloadPdfUrlOsoApiV18PhtPrslsSignedUrlDownloadFilenamePost(filename: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<string> {
+            return localVarFp.createDownloadPdfUrlOsoApiV18PhtPrslsSignedUrlDownloadFilenamePost(filename, xRequestID, options).then((request) => request(axios, basePath));
         },
         /**
          * Creates a new proposal in the ODA.
@@ -999,8 +999,8 @@ export const PPTAPIProposalPreparationApiFactory = function (configuration?: Con
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        createProposalOsoApiV17PhtPrslsCreatePost(proposal: Proposal, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<Proposal> {
-            return localVarFp.createProposalOsoApiV17PhtPrslsCreatePost(proposal, xRequestID, options).then((request) => request(axios, basePath));
+        createProposalOsoApiV18PhtPrslsCreatePost(proposal: Proposal, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<Proposal> {
+            return localVarFp.createProposalOsoApiV18PhtPrslsCreatePost(proposal, xRequestID, options).then((request) => request(axios, basePath));
         },
         /**
          * Generate a presigned S3 upload URL for the given filename.
@@ -1010,17 +1010,17 @@ export const PPTAPIProposalPreparationApiFactory = function (configuration?: Con
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        createUploadPdfUrlOsoApiV17PhtPrslsSignedUrlUploadFilenamePost(filename: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.createUploadPdfUrlOsoApiV17PhtPrslsSignedUrlUploadFilenamePost(filename, xRequestID, options).then((request) => request(axios, basePath));
+        createUploadPdfUrlOsoApiV18PhtPrslsSignedUrlUploadFilenamePost(filename: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<string> {
+            return localVarFp.createUploadPdfUrlOsoApiV18PhtPrslsSignedUrlUploadFilenamePost(filename, xRequestID, options).then((request) => request(axios, basePath));
         },
         /**
-         * This queries the OSD data for all available cycles.  This data is made available for the PHT UI.  Returns:     list[OsdDataModel]: a list of the OSD data for all cycles.
+         * This queries the OSD data for all available cycles, in order of cycle ID.  This data is made available for the PHT UI.  Returns:     list[OsdDataModel]: a list of the OSD data for all cycles.
          * @summary Retrieve OSD data for all available cycles
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getAllOsdCyclesOsoApiV17PhtPrslsOsdCyclesGet(options?: RawAxiosRequestConfig): AxiosPromise<Array<OsdDataModel>> {
-            return localVarFp.getAllOsdCyclesOsoApiV17PhtPrslsOsdCyclesGet(options).then((request) => request(axios, basePath));
+        getAllOsdCyclesOsoApiV18PhtPrslsOsdCyclesGet(options?: RawAxiosRequestConfig): AxiosPromise<Array<OsdDataModel>> {
+            return localVarFp.getAllOsdCyclesOsoApiV18PhtPrslsOsdCyclesGet(options).then((request) => request(axios, basePath));
         },
         /**
          * returns a list of Calibrator objects from a
@@ -1033,18 +1033,18 @@ export const PPTAPIProposalPreparationApiFactory = function (configuration?: Con
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getCalibratorsOsoApiV17PhtCalibratorsPost(telescope: TelescopeType, scanDurationMs: number, target: Target, strategy?: CalibratorChoice, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<Array<GetCalibratorsOsoApiV17PhtCalibratorsPost200ResponseInner>> {
-            return localVarFp.getCalibratorsOsoApiV17PhtCalibratorsPost(telescope, scanDurationMs, target, strategy, xRequestID, options).then((request) => request(axios, basePath));
+        getCalibratorsOsoApiV18PhtCalibratorsPost(telescope: TelescopeType, scanDurationMs: number, target: Target, strategy?: CalibratorChoice, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<Array<GetCalibratorsOsoApiV18PhtCalibratorsPost200ResponseInner>> {
+            return localVarFp.getCalibratorsOsoApiV18PhtCalibratorsPost(telescope, scanDurationMs, target, strategy, xRequestID, options).then((request) => request(axios, basePath));
         },
         /**
-         * This queries the OSD data by cycle id.  This data is made available for the PHT UI.  Returns:     OsdDataModel: The OSD data validated against the defined schema.
+         * This queries the OSD data by cycle ID, e.g. TEST_SKAO_2027_Low_AA2_SV.  This data is made available for the PHT UI.  Returns:     OsdDataModel: The OSD data validated against the defined schema.
          * @summary Retrieve OSD data for a given cycle
-         * @param {number} cycle 
+         * @param {string} cycleId 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getOsdByCycleOsoApiV17PhtPrslsOsdCycleGet(cycle: number, options?: RawAxiosRequestConfig): AxiosPromise<OsdDataModel> {
-            return localVarFp.getOsdByCycleOsoApiV17PhtPrslsOsdCycleGet(cycle, options).then((request) => request(axios, basePath));
+        getOsdByCycleOsoApiV18PhtPrslsOsdCycleIdGet(cycleId: string, options?: RawAxiosRequestConfig): AxiosPromise<OsdDataModel> {
+            return localVarFp.getOsdByCycleOsoApiV18PhtPrslsOsdCycleIdGet(cycleId, options).then((request) => request(axios, basePath));
         },
         /**
          * Retrieves the latest proposal by prsl_id. 1.) Check that the authenticated user has the permission to access the proposal.  Returns:     Proposal: Returns the latest version of the proposal for the supplied prsl_id,             including the metadata.
@@ -1054,19 +1054,19 @@ export const PPTAPIProposalPreparationApiFactory = function (configuration?: Con
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getProposalOsoApiV17PhtPrslsPrslIdGet(prslId: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<Proposal> {
-            return localVarFp.getProposalOsoApiV17PhtPrslsPrslIdGet(prslId, xRequestID, options).then((request) => request(axios, basePath));
+        getProposalOsoApiV18PhtPrslsPrslIdGet(prslId: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<Proposal> {
+            return localVarFp.getProposalOsoApiV18PhtPrslsPrslIdGet(prslId, xRequestID, options).then((request) => request(axios, basePath));
         },
         /**
          * Batch retrieves proposals by accepting a list of proposal ids and returning the proposals for those ids.
          * @summary Retrieve multiple proposals in batch
-         * @param {BodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost} bodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost 
+         * @param {BodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost} bodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost 
          * @param {string | null} [xRequestID] 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getProposalsBatchOsoApiV17PhtPrslsBatchPost(bodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost: BodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<Array<Proposal>> {
-            return localVarFp.getProposalsBatchOsoApiV17PhtPrslsBatchPost(bodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost, xRequestID, options).then((request) => request(axios, basePath));
+        getProposalsBatchOsoApiV18PhtPrslsBatchPost(bodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost: BodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<Array<Proposal>> {
+            return localVarFp.getProposalsBatchOsoApiV18PhtPrslsBatchPost(bodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost, xRequestID, options).then((request) => request(axios, basePath));
         },
         /**
          * Function that requests to GET /prsls/reviewable are mapped to.  Retrieves the Proposals from the underlying data store based on the role/group, if available Return proposals, preferring UNDER_REVIEW over SUBMITTED. One latest proposal per prsl_id.  Returns:     list[Proposal]
@@ -1075,8 +1075,8 @@ export const PPTAPIProposalPreparationApiFactory = function (configuration?: Con
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getProposalsByStatusOsoApiV17PhtPrslsReviewableGet(xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<Array<Proposal>> {
-            return localVarFp.getProposalsByStatusOsoApiV17PhtPrslsReviewableGet(xRequestID, options).then((request) => request(axios, basePath));
+        getProposalsByStatusOsoApiV18PhtPrslsReviewableGet(xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<Array<Proposal>> {
+            return localVarFp.getProposalsByStatusOsoApiV18PhtPrslsReviewableGet(xRequestID, options).then((request) => request(axios, basePath));
         },
         /**
          * List all proposals accessible to the authenticated user.  The proposals are determined from the underlying data store by: 1.) Resolving accessible proposal IDs via, list_accessible_proposal_ids:     - This queries the proposal_acces table to see if there is a proposal     associated with the user_id.     Note: Once a proposal is created, an access is created and once Co-Is are added,     access is created as well. 2.) Fetching each proposal by ID and 3.) Returning the proposals as a list (empty if none are found).  Returns:     list[Proposal]: Proposals accessible to the current user.
@@ -1085,8 +1085,8 @@ export const PPTAPIProposalPreparationApiFactory = function (configuration?: Con
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getProposalsForUserOsoApiV17PhtPrslsMineGet(xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<Array<Proposal>> {
-            return localVarFp.getProposalsForUserOsoApiV17PhtPrslsMineGet(xRequestID, options).then((request) => request(axios, basePath));
+        getProposalsForUserOsoApiV18PhtPrslsMineGet(xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<Array<Proposal>> {
+            return localVarFp.getProposalsForUserOsoApiV18PhtPrslsMineGet(xRequestID, options).then((request) => request(axios, basePath));
         },
         /**
          * Function that requests to GET /reviews/{prsl_id} are mapped to.  Get reviews for a given proposal ID from the underlying data store, if available.  Returns:     list[PanelReview]
@@ -1096,8 +1096,8 @@ export const PPTAPIProposalPreparationApiFactory = function (configuration?: Con
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getReviewsForProposalOsoApiV17PhtPrslsReviewsPrslIdGet(prslId: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<Array<PanelReview>> {
-            return localVarFp.getReviewsForProposalOsoApiV17PhtPrslsReviewsPrslIdGet(prslId, xRequestID, options).then((request) => request(axios, basePath));
+        getReviewsForProposalOsoApiV18PhtPrslsReviewsPrslIdGet(prslId: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<Array<PanelReview>> {
+            return localVarFp.getReviewsForProposalOsoApiV18PhtPrslsReviewsPrslIdGet(prslId, xRequestID, options).then((request) => request(axios, basePath));
         },
         /**
          * Returns an MS Entra user by email from MS Graph.  Returns:     dict
@@ -1107,8 +1107,8 @@ export const PPTAPIProposalPreparationApiFactory = function (configuration?: Con
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getUserByEmailOsoApiV17PhtPrslsMemberEmailGet(email: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<{ [key: string]: any; }> {
-            return localVarFp.getUserByEmailOsoApiV17PhtPrslsMemberEmailGet(email, xRequestID, options).then((request) => request(axios, basePath));
+        getUserByEmailOsoApiV18PhtPrslsMemberEmailGet(email: string, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<{ [key: string]: any; }> {
+            return localVarFp.getUserByEmailOsoApiV18PhtPrslsMemberEmailGet(email, xRequestID, options).then((request) => request(axios, basePath));
         },
         /**
          * Endpoint to send SKAO email asynchronously via SMTP.
@@ -1118,8 +1118,8 @@ export const PPTAPIProposalPreparationApiFactory = function (configuration?: Con
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        sendEmailOsoApiV17PhtPrslsSendEmailPost(emailRequest: EmailRequest, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<any> {
-            return localVarFp.sendEmailOsoApiV17PhtPrslsSendEmailPost(emailRequest, xRequestID, options).then((request) => request(axios, basePath));
+        sendEmailOsoApiV18PhtPrslsSendEmailPost(emailRequest: EmailRequest, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<any> {
+            return localVarFp.sendEmailOsoApiV18PhtPrslsSendEmailPost(emailRequest, xRequestID, options).then((request) => request(axios, basePath));
         },
         /**
          * Updates a proposal in the underlying data store.
@@ -1130,8 +1130,8 @@ export const PPTAPIProposalPreparationApiFactory = function (configuration?: Con
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        updateProposalOsoApiV17PhtPrslsPrslIdPut(prslId: string, proposal: Proposal, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<Proposal> {
-            return localVarFp.updateProposalOsoApiV17PhtPrslsPrslIdPut(prslId, proposal, xRequestID, options).then((request) => request(axios, basePath));
+        updateProposalOsoApiV18PhtPrslsPrslIdPut(prslId: string, proposal: Proposal, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<Proposal> {
+            return localVarFp.updateProposalOsoApiV18PhtPrslsPrslIdPut(prslId, proposal, xRequestID, options).then((request) => request(axios, basePath));
         },
         /**
          * Validates a submitted proposal via POST.  Returns:     dict: {         \"result\": bool,         \"validation_errors\": list[str]}.
@@ -1141,8 +1141,8 @@ export const PPTAPIProposalPreparationApiFactory = function (configuration?: Con
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        validateProposalOsoApiV17PhtPrslsValidatePost(proposal: Proposal, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<{ [key: string]: any; }> {
-            return localVarFp.validateProposalOsoApiV17PhtPrslsValidatePost(proposal, xRequestID, options).then((request) => request(axios, basePath));
+        validateProposalOsoApiV18PhtPrslsValidatePost(proposal: Proposal, xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<{ [key: string]: any; }> {
+            return localVarFp.validateProposalOsoApiV18PhtPrslsValidatePost(proposal, xRequestID, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -1163,8 +1163,8 @@ export class PPTAPIProposalPreparationApi extends BaseAPI {
      * @throws {RequiredError}
      * @memberof PPTAPIProposalPreparationApi
      */
-    public createDeletePdfUrlOsoApiV17PhtPrslsSignedUrlDeleteFilenamePost(filename: string, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
-        return PPTAPIProposalPreparationApiFp(this.configuration).createDeletePdfUrlOsoApiV17PhtPrslsSignedUrlDeleteFilenamePost(filename, xRequestID, options).then((request) => request(this.axios, this.basePath));
+    public createDeletePdfUrlOsoApiV18PhtPrslsSignedUrlDeleteFilenamePost(filename: string, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
+        return PPTAPIProposalPreparationApiFp(this.configuration).createDeletePdfUrlOsoApiV18PhtPrslsSignedUrlDeleteFilenamePost(filename, xRequestID, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -1176,8 +1176,8 @@ export class PPTAPIProposalPreparationApi extends BaseAPI {
      * @throws {RequiredError}
      * @memberof PPTAPIProposalPreparationApi
      */
-    public createDownloadPdfUrlOsoApiV17PhtPrslsSignedUrlDownloadFilenamePost(filename: string, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
-        return PPTAPIProposalPreparationApiFp(this.configuration).createDownloadPdfUrlOsoApiV17PhtPrslsSignedUrlDownloadFilenamePost(filename, xRequestID, options).then((request) => request(this.axios, this.basePath));
+    public createDownloadPdfUrlOsoApiV18PhtPrslsSignedUrlDownloadFilenamePost(filename: string, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
+        return PPTAPIProposalPreparationApiFp(this.configuration).createDownloadPdfUrlOsoApiV18PhtPrslsSignedUrlDownloadFilenamePost(filename, xRequestID, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -1189,8 +1189,8 @@ export class PPTAPIProposalPreparationApi extends BaseAPI {
      * @throws {RequiredError}
      * @memberof PPTAPIProposalPreparationApi
      */
-    public createProposalOsoApiV17PhtPrslsCreatePost(proposal: Proposal, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
-        return PPTAPIProposalPreparationApiFp(this.configuration).createProposalOsoApiV17PhtPrslsCreatePost(proposal, xRequestID, options).then((request) => request(this.axios, this.basePath));
+    public createProposalOsoApiV18PhtPrslsCreatePost(proposal: Proposal, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
+        return PPTAPIProposalPreparationApiFp(this.configuration).createProposalOsoApiV18PhtPrslsCreatePost(proposal, xRequestID, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -1202,19 +1202,19 @@ export class PPTAPIProposalPreparationApi extends BaseAPI {
      * @throws {RequiredError}
      * @memberof PPTAPIProposalPreparationApi
      */
-    public createUploadPdfUrlOsoApiV17PhtPrslsSignedUrlUploadFilenamePost(filename: string, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
-        return PPTAPIProposalPreparationApiFp(this.configuration).createUploadPdfUrlOsoApiV17PhtPrslsSignedUrlUploadFilenamePost(filename, xRequestID, options).then((request) => request(this.axios, this.basePath));
+    public createUploadPdfUrlOsoApiV18PhtPrslsSignedUrlUploadFilenamePost(filename: string, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
+        return PPTAPIProposalPreparationApiFp(this.configuration).createUploadPdfUrlOsoApiV18PhtPrslsSignedUrlUploadFilenamePost(filename, xRequestID, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
-     * This queries the OSD data for all available cycles.  This data is made available for the PHT UI.  Returns:     list[OsdDataModel]: a list of the OSD data for all cycles.
+     * This queries the OSD data for all available cycles, in order of cycle ID.  This data is made available for the PHT UI.  Returns:     list[OsdDataModel]: a list of the OSD data for all cycles.
      * @summary Retrieve OSD data for all available cycles
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof PPTAPIProposalPreparationApi
      */
-    public getAllOsdCyclesOsoApiV17PhtPrslsOsdCyclesGet(options?: RawAxiosRequestConfig) {
-        return PPTAPIProposalPreparationApiFp(this.configuration).getAllOsdCyclesOsoApiV17PhtPrslsOsdCyclesGet(options).then((request) => request(this.axios, this.basePath));
+    public getAllOsdCyclesOsoApiV18PhtPrslsOsdCyclesGet(options?: RawAxiosRequestConfig) {
+        return PPTAPIProposalPreparationApiFp(this.configuration).getAllOsdCyclesOsoApiV18PhtPrslsOsdCyclesGet(options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -1229,20 +1229,20 @@ export class PPTAPIProposalPreparationApi extends BaseAPI {
      * @throws {RequiredError}
      * @memberof PPTAPIProposalPreparationApi
      */
-    public getCalibratorsOsoApiV17PhtCalibratorsPost(telescope: TelescopeType, scanDurationMs: number, target: Target, strategy?: CalibratorChoice, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
-        return PPTAPIProposalPreparationApiFp(this.configuration).getCalibratorsOsoApiV17PhtCalibratorsPost(telescope, scanDurationMs, target, strategy, xRequestID, options).then((request) => request(this.axios, this.basePath));
+    public getCalibratorsOsoApiV18PhtCalibratorsPost(telescope: TelescopeType, scanDurationMs: number, target: Target, strategy?: CalibratorChoice, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
+        return PPTAPIProposalPreparationApiFp(this.configuration).getCalibratorsOsoApiV18PhtCalibratorsPost(telescope, scanDurationMs, target, strategy, xRequestID, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
-     * This queries the OSD data by cycle id.  This data is made available for the PHT UI.  Returns:     OsdDataModel: The OSD data validated against the defined schema.
+     * This queries the OSD data by cycle ID, e.g. TEST_SKAO_2027_Low_AA2_SV.  This data is made available for the PHT UI.  Returns:     OsdDataModel: The OSD data validated against the defined schema.
      * @summary Retrieve OSD data for a given cycle
-     * @param {number} cycle 
+     * @param {string} cycleId 
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof PPTAPIProposalPreparationApi
      */
-    public getOsdByCycleOsoApiV17PhtPrslsOsdCycleGet(cycle: number, options?: RawAxiosRequestConfig) {
-        return PPTAPIProposalPreparationApiFp(this.configuration).getOsdByCycleOsoApiV17PhtPrslsOsdCycleGet(cycle, options).then((request) => request(this.axios, this.basePath));
+    public getOsdByCycleOsoApiV18PhtPrslsOsdCycleIdGet(cycleId: string, options?: RawAxiosRequestConfig) {
+        return PPTAPIProposalPreparationApiFp(this.configuration).getOsdByCycleOsoApiV18PhtPrslsOsdCycleIdGet(cycleId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -1254,21 +1254,21 @@ export class PPTAPIProposalPreparationApi extends BaseAPI {
      * @throws {RequiredError}
      * @memberof PPTAPIProposalPreparationApi
      */
-    public getProposalOsoApiV17PhtPrslsPrslIdGet(prslId: string, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
-        return PPTAPIProposalPreparationApiFp(this.configuration).getProposalOsoApiV17PhtPrslsPrslIdGet(prslId, xRequestID, options).then((request) => request(this.axios, this.basePath));
+    public getProposalOsoApiV18PhtPrslsPrslIdGet(prslId: string, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
+        return PPTAPIProposalPreparationApiFp(this.configuration).getProposalOsoApiV18PhtPrslsPrslIdGet(prslId, xRequestID, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
      * Batch retrieves proposals by accepting a list of proposal ids and returning the proposals for those ids.
      * @summary Retrieve multiple proposals in batch
-     * @param {BodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost} bodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost 
+     * @param {BodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost} bodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost 
      * @param {string | null} [xRequestID] 
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof PPTAPIProposalPreparationApi
      */
-    public getProposalsBatchOsoApiV17PhtPrslsBatchPost(bodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost: BodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
-        return PPTAPIProposalPreparationApiFp(this.configuration).getProposalsBatchOsoApiV17PhtPrslsBatchPost(bodyGetProposalsBatchOsoApiV17PhtPrslsBatchPost, xRequestID, options).then((request) => request(this.axios, this.basePath));
+    public getProposalsBatchOsoApiV18PhtPrslsBatchPost(bodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost: BodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
+        return PPTAPIProposalPreparationApiFp(this.configuration).getProposalsBatchOsoApiV18PhtPrslsBatchPost(bodyGetProposalsBatchOsoApiV18PhtPrslsBatchPost, xRequestID, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -1279,8 +1279,8 @@ export class PPTAPIProposalPreparationApi extends BaseAPI {
      * @throws {RequiredError}
      * @memberof PPTAPIProposalPreparationApi
      */
-    public getProposalsByStatusOsoApiV17PhtPrslsReviewableGet(xRequestID?: string | null, options?: RawAxiosRequestConfig) {
-        return PPTAPIProposalPreparationApiFp(this.configuration).getProposalsByStatusOsoApiV17PhtPrslsReviewableGet(xRequestID, options).then((request) => request(this.axios, this.basePath));
+    public getProposalsByStatusOsoApiV18PhtPrslsReviewableGet(xRequestID?: string | null, options?: RawAxiosRequestConfig) {
+        return PPTAPIProposalPreparationApiFp(this.configuration).getProposalsByStatusOsoApiV18PhtPrslsReviewableGet(xRequestID, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -1291,8 +1291,8 @@ export class PPTAPIProposalPreparationApi extends BaseAPI {
      * @throws {RequiredError}
      * @memberof PPTAPIProposalPreparationApi
      */
-    public getProposalsForUserOsoApiV17PhtPrslsMineGet(xRequestID?: string | null, options?: RawAxiosRequestConfig) {
-        return PPTAPIProposalPreparationApiFp(this.configuration).getProposalsForUserOsoApiV17PhtPrslsMineGet(xRequestID, options).then((request) => request(this.axios, this.basePath));
+    public getProposalsForUserOsoApiV18PhtPrslsMineGet(xRequestID?: string | null, options?: RawAxiosRequestConfig) {
+        return PPTAPIProposalPreparationApiFp(this.configuration).getProposalsForUserOsoApiV18PhtPrslsMineGet(xRequestID, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -1304,8 +1304,8 @@ export class PPTAPIProposalPreparationApi extends BaseAPI {
      * @throws {RequiredError}
      * @memberof PPTAPIProposalPreparationApi
      */
-    public getReviewsForProposalOsoApiV17PhtPrslsReviewsPrslIdGet(prslId: string, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
-        return PPTAPIProposalPreparationApiFp(this.configuration).getReviewsForProposalOsoApiV17PhtPrslsReviewsPrslIdGet(prslId, xRequestID, options).then((request) => request(this.axios, this.basePath));
+    public getReviewsForProposalOsoApiV18PhtPrslsReviewsPrslIdGet(prslId: string, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
+        return PPTAPIProposalPreparationApiFp(this.configuration).getReviewsForProposalOsoApiV18PhtPrslsReviewsPrslIdGet(prslId, xRequestID, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -1317,8 +1317,8 @@ export class PPTAPIProposalPreparationApi extends BaseAPI {
      * @throws {RequiredError}
      * @memberof PPTAPIProposalPreparationApi
      */
-    public getUserByEmailOsoApiV17PhtPrslsMemberEmailGet(email: string, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
-        return PPTAPIProposalPreparationApiFp(this.configuration).getUserByEmailOsoApiV17PhtPrslsMemberEmailGet(email, xRequestID, options).then((request) => request(this.axios, this.basePath));
+    public getUserByEmailOsoApiV18PhtPrslsMemberEmailGet(email: string, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
+        return PPTAPIProposalPreparationApiFp(this.configuration).getUserByEmailOsoApiV18PhtPrslsMemberEmailGet(email, xRequestID, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -1330,8 +1330,8 @@ export class PPTAPIProposalPreparationApi extends BaseAPI {
      * @throws {RequiredError}
      * @memberof PPTAPIProposalPreparationApi
      */
-    public sendEmailOsoApiV17PhtPrslsSendEmailPost(emailRequest: EmailRequest, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
-        return PPTAPIProposalPreparationApiFp(this.configuration).sendEmailOsoApiV17PhtPrslsSendEmailPost(emailRequest, xRequestID, options).then((request) => request(this.axios, this.basePath));
+    public sendEmailOsoApiV18PhtPrslsSendEmailPost(emailRequest: EmailRequest, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
+        return PPTAPIProposalPreparationApiFp(this.configuration).sendEmailOsoApiV18PhtPrslsSendEmailPost(emailRequest, xRequestID, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -1344,8 +1344,8 @@ export class PPTAPIProposalPreparationApi extends BaseAPI {
      * @throws {RequiredError}
      * @memberof PPTAPIProposalPreparationApi
      */
-    public updateProposalOsoApiV17PhtPrslsPrslIdPut(prslId: string, proposal: Proposal, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
-        return PPTAPIProposalPreparationApiFp(this.configuration).updateProposalOsoApiV17PhtPrslsPrslIdPut(prslId, proposal, xRequestID, options).then((request) => request(this.axios, this.basePath));
+    public updateProposalOsoApiV18PhtPrslsPrslIdPut(prslId: string, proposal: Proposal, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
+        return PPTAPIProposalPreparationApiFp(this.configuration).updateProposalOsoApiV18PhtPrslsPrslIdPut(prslId, proposal, xRequestID, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -1357,8 +1357,8 @@ export class PPTAPIProposalPreparationApi extends BaseAPI {
      * @throws {RequiredError}
      * @memberof PPTAPIProposalPreparationApi
      */
-    public validateProposalOsoApiV17PhtPrslsValidatePost(proposal: Proposal, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
-        return PPTAPIProposalPreparationApiFp(this.configuration).validateProposalOsoApiV17PhtPrslsValidatePost(proposal, xRequestID, options).then((request) => request(this.axios, this.basePath));
+    public validateProposalOsoApiV18PhtPrslsValidatePost(proposal: Proposal, xRequestID?: string | null, options?: RawAxiosRequestConfig) {
+        return PPTAPIProposalPreparationApiFp(this.configuration).validateProposalOsoApiV18PhtPrslsValidatePost(proposal, xRequestID, options).then((request) => request(this.axios, this.basePath));
     }
 }
 

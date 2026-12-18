@@ -13,17 +13,17 @@ const s3Axios = axios.create();
 
 export const getUploadUrl = (filename: string): Promise<ApiResult<string>> =>
   callApi(() =>
-    api.proposals.createUploadPdfUrlOsoApiV17PhtPrslsSignedUrlUploadFilenamePost(filename)
+    api.proposals.createUploadPdfUrlOsoApiV18PhtPrslsSignedUrlUploadFilenamePost(filename)
   );
 
 export const getDownloadUrl = (filename: string): Promise<ApiResult<string>> =>
   callApi(() =>
-    api.proposals.createDownloadPdfUrlOsoApiV17PhtPrslsSignedUrlDownloadFilenamePost(filename)
+    api.proposals.createDownloadPdfUrlOsoApiV18PhtPrslsSignedUrlDownloadFilenamePost(filename)
   );
 
 export const getDeleteUrl = (filename: string): Promise<ApiResult<string>> =>
   callApi(() =>
-    api.proposals.createDeletePdfUrlOsoApiV17PhtPrslsSignedUrlDeleteFilenamePost(filename)
+    api.proposals.createDeletePdfUrlOsoApiV18PhtPrslsSignedUrlDeleteFilenamePost(filename)
   );
 
 // No Content-Type: the browser sets it from the file

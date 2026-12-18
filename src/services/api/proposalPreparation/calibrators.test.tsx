@@ -26,7 +26,7 @@ const { mockGetCalibrators } = vi.hoisted(() => ({ mockGetCalibrators: vi.fn() }
 
 vi.mock('../client', () => ({
   osoApiBasePath: '',
-  api: { proposals: { getCalibratorsOsoApiV17PhtCalibratorsPost: mockGetCalibrators } }
+  api: { proposals: { getCalibratorsOsoApiV18PhtCalibratorsPost: mockGetCalibrators } }
 }));
 
 const target: TargetInput = {

@@ -23,6 +23,8 @@ import type { LowCBFMetrics } from './low-cbfmetrics';
  * @interface LowQualityAttributeMetrics
  */
 export interface LowQualityAttributeMetrics {
+    [key: string]: any;
+
     /**
      * 
      * @type {LowCBFMetrics}

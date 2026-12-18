@@ -15,10 +15,19 @@
 
 // May contain unused imports in some cases
 // @ts-ignore
-import type { TargetSPFRxNoiseDiode } from './target-spfrx-noise-diode';
+import type { Attenuation1X } from './attenuation1-x';
 // May contain unused imports in some cases
 // @ts-ignore
-import type { TargetSPFRxNoiseDiodeOptionsInner } from './target-spfrx-noise-diode-options-inner';
+import type { Attenuation1Y } from './attenuation1-y';
+// May contain unused imports in some cases
+// @ts-ignore
+import type { Attenuation2X } from './attenuation2-x';
+// May contain unused imports in some cases
+// @ts-ignore
+import type { Attenuation2Y } from './attenuation2-y';
+// May contain unused imports in some cases
+// @ts-ignore
+import type { NoiseDiodeOptionsInner } from './noise-diode-options-inner';
 
 /**
  * 
@@ -26,42 +35,38 @@ import type { TargetSPFRxNoiseDiodeOptionsInner } from './target-spfrx-noise-dio
  * @interface TargetSPFRx
  */
 export interface TargetSPFRx {
+    [key: string]: any;
+
     /**
      * 
-     * @type {number}
+     * @type {Attenuation1X}
      * @memberof TargetSPFRx
      */
-    'attenuation_1_x'?: number | null;
+    'attenuation_1_x'?: Attenuation1X;
     /**
      * 
-     * @type {number}
+     * @type {Attenuation1Y}
      * @memberof TargetSPFRx
      */
-    'attenuation_1_y'?: number | null;
+    'attenuation_1_y'?: Attenuation1Y;
     /**
      * 
-     * @type {number}
+     * @type {Attenuation2X}
      * @memberof TargetSPFRx
      */
-    'attenuation_2_x'?: number | null;
+    'attenuation_2_x'?: Attenuation2X;
     /**
      * 
-     * @type {number}
+     * @type {Attenuation2Y}
      * @memberof TargetSPFRx
      */
-    'attenuation_2_y'?: number | null;
+    'attenuation_2_y'?: Attenuation2Y;
     /**
      * 
-     * @type {TargetSPFRxNoiseDiode}
+     * @type {Array<NoiseDiodeOptionsInner>}
      * @memberof TargetSPFRx
      */
-    'noise_diode'?: TargetSPFRxNoiseDiode | null;
-    /**
-     * 
-     * @type {Array<TargetSPFRxNoiseDiodeOptionsInner>}
-     * @memberof TargetSPFRx
-     */
-    'noise_diode_options': Array<TargetSPFRxNoiseDiodeOptionsInner>;
+    'noise_diode_options': Array<NoiseDiodeOptionsInner>;
     /**
      * 
      * @type {string}

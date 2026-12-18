@@ -17,37 +17,39 @@
 /**
  * 
  * @export
- * @interface SkaOsoServicesCommonOsdmapperBand5bSubband
+ * @interface SkaOstOsdOsdViewsOdtBand5bSubband
  */
-export interface SkaOsoServicesCommonOsdmapperBand5bSubband {
+export interface SkaOstOsdOsdViewsOdtBand5bSubband {
+    [key: string]: any;
+
     /**
      * 
      * @type {number}
-     * @memberof SkaOsoServicesCommonOsdmapperBand5bSubband
+     * @memberof SkaOstOsdOsdViewsOdtBand5bSubband
      */
     'sub_band': number;
     /**
      * 
      * @type {number}
-     * @memberof SkaOsoServicesCommonOsdmapperBand5bSubband
+     * @memberof SkaOstOsdOsdViewsOdtBand5bSubband
      */
     'max_frequency_hz': number;
     /**
      * 
      * @type {number}
-     * @memberof SkaOsoServicesCommonOsdmapperBand5bSubband
+     * @memberof SkaOstOsdOsdViewsOdtBand5bSubband
      */
     'min_frequency_hz': number;
     /**
      * 
      * @type {number}
-     * @memberof SkaOsoServicesCommonOsdmapperBand5bSubband
+     * @memberof SkaOstOsdOsdViewsOdtBand5bSubband
      */
     'lo_frequency_hz': number;
     /**
      * 
      * @type {string}
-     * @memberof SkaOsoServicesCommonOsdmapperBand5bSubband
+     * @memberof SkaOstOsdOsdViewsOdtBand5bSubband
      */
     'sideband': string;
 }

@@ -20,6 +20,8 @@
  * @interface PeriodicNoiseDiode
  */
 export interface PeriodicNoiseDiode {
+    [key: string]: any;
+
     /**
      * 
      * @type {string}

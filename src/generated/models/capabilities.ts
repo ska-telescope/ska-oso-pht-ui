@@ -15,28 +15,30 @@
 
 // May contain unused imports in some cases
 // @ts-ignore
-import type { Low } from './low';
+import type { CapabilitiesLow } from './capabilities-low';
 // May contain unused imports in some cases
 // @ts-ignore
-import type { Mid } from './mid';
+import type { CapabilitiesMid } from './capabilities-mid';
 
 /**
- * 
+ * The telescopes a cycle offers; None for one it does not.
  * @export
  * @interface Capabilities
  */
 export interface Capabilities {
+    [key: string]: any;
+
     /**
      * 
-     * @type {Mid}
+     * @type {CapabilitiesMid}
      * @memberof Capabilities
      */
-    'mid'?: Mid | null;
+    'mid'?: CapabilitiesMid;
     /**
      * 
-     * @type {Low}
+     * @type {CapabilitiesLow}
      * @memberof Capabilities
      */
-    'low'?: Low | null;
+    'low'?: CapabilitiesLow;
 }
 

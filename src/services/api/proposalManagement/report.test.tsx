@@ -10,7 +10,7 @@ const { mockGet } = vi.hoisted(() => ({ mockGet: vi.fn() }));
 
 vi.mock('../client', () => ({
   osoApiBasePath: '',
-  api: { report: { getReportOsoApiV17PhtReportGet: mockGet } }
+  api: { report: { getReportOsoApiV18PhtReportGet: mockGet } }
 }));
 
 beforeEach(() => {

@@ -13,13 +13,18 @@
  */
 
 
+// May contain unused imports in some cases
+// @ts-ignore
+import type { NumberChannels } from './number-channels';
 
 /**
- * 
+ * Any one of Mid\'s array assemblies, with a policy\'s applied if one is given; ska-oso-services named the model after the first it served.
  * @export
  * @interface AA2MID
  */
 export interface AA2MID {
+    [key: string]: any;
+
     /**
      * 
      * @type {Array<number>}
@@ -38,6 +43,12 @@ export interface AA2MID {
      * @memberof AA2MID
      */
     'allowed_channel_width_values': Array<number>;
+    /**
+     * 
+     * @type {Array<number>}
+     * @memberof AA2MID
+     */
+    'allowed_channel_width_values_hz': Array<number>;
     /**
      * 
      * @type {Array<string>}
@@ -76,10 +87,10 @@ export interface AA2MID {
     'available_bandwidth_hz': number;
     /**
      * 
-     * @type {number}
+     * @type {NumberChannels}
      * @memberof AA2MID
      */
-    'number_channels'?: number | null;
+    'number_channels'?: NumberChannels;
     /**
      * 
      * @type {Array<string>}

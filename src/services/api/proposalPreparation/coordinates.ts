@@ -53,7 +53,7 @@ export const resolveCoordinates = async (
 ): Promise<ApiResult<ResolvedTarget> & { message?: string }> => {
   try {
     const response =
-      await publicApi.common.getSystemcoordinatesOsoApiV17CoordinatesIdentifierReferenceFrameGet(
+      await publicApi.common.getSystemcoordinatesOsoApiV18CoordinatesIdentifierReferenceFrameGet(
         targetName,
         REFERENCE_FRAMES[kind]
       );

@@ -231,14 +231,13 @@ export default function PHT({
       return;
     }
 
-    const isProposalPageTransition =
-      NAV.includes(previousPath) && (NAV.includes(currentPath) || currentPath === PATH[0]);
+    const isLeavingEditor = NAV.includes(previousPath) && currentPath === PATH[0];
     // A navigation that has just saved the proposal itself (e.g. after submitting it) asks for no
     // draft save, which would put a submitted proposal back to draft.
     // TODO remove along with this effect once the form flow moves to the URL
     const skipDraftSave =
       (location.state as { skipDraftSave?: boolean } | null)?.skipDraftSave === true;
-    if (isProposalPageTransition && !skipDraftSave) {
+    if (isLeavingEditor && !skipDraftSave) {
       const values = getValues();
       void (async () => {
         const { error } = await saveValuesToOda(values, PROPOSAL_STATUS.DRAFT);

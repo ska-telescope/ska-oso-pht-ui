@@ -36,8 +36,8 @@ export const PMTAPIReviewersApiAxiosParamCreator = function (configuration?: Con
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getReviewersOsoApiV17PhtReviewersGet: async (xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
-            const localVarPath = `/oso/api/v17/pht/reviewers`;
+        getReviewersOsoApiV18PhtReviewersGet: async (xRequestID?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/oso/api/v18/pht/reviewers`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
             let baseOptions;
@@ -84,10 +84,10 @@ export const PMTAPIReviewersApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async getReviewersOsoApiV17PhtReviewersGet(xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<{ [key: string]: any; }>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.getReviewersOsoApiV17PhtReviewersGet(xRequestID, options);
+        async getReviewersOsoApiV18PhtReviewersGet(xRequestID?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<{ [key: string]: any; }>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getReviewersOsoApiV18PhtReviewersGet(xRequestID, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['PMTAPIReviewersApi.getReviewersOsoApiV17PhtReviewersGet']?.[localVarOperationServerIndex]?.url;
+            const localVarOperationServerBasePath = operationServerMap['PMTAPIReviewersApi.getReviewersOsoApiV18PhtReviewersGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
     }
@@ -107,8 +107,8 @@ export const PMTAPIReviewersApiFactory = function (configuration?: Configuration
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getReviewersOsoApiV17PhtReviewersGet(xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<{ [key: string]: any; }> {
-            return localVarFp.getReviewersOsoApiV17PhtReviewersGet(xRequestID, options).then((request) => request(axios, basePath));
+        getReviewersOsoApiV18PhtReviewersGet(xRequestID?: string | null, options?: RawAxiosRequestConfig): AxiosPromise<{ [key: string]: any; }> {
+            return localVarFp.getReviewersOsoApiV18PhtReviewersGet(xRequestID, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -128,8 +128,8 @@ export class PMTAPIReviewersApi extends BaseAPI {
      * @throws {RequiredError}
      * @memberof PMTAPIReviewersApi
      */
-    public getReviewersOsoApiV17PhtReviewersGet(xRequestID?: string | null, options?: RawAxiosRequestConfig) {
-        return PMTAPIReviewersApiFp(this.configuration).getReviewersOsoApiV17PhtReviewersGet(xRequestID, options).then((request) => request(this.axios, this.basePath));
+    public getReviewersOsoApiV18PhtReviewersGet(xRequestID?: string | null, options?: RawAxiosRequestConfig) {
+        return PMTAPIReviewersApiFp(this.configuration).getReviewersOsoApiV18PhtReviewersGet(xRequestID, options).then((request) => request(this.axios, this.basePath));
     }
 }
 

@@ -208,8 +208,8 @@ describe('<ObservationEntry />', () => {
     const notWhole = 'Number of channels must be a whole number of at least 2';
     expect(await screen.findAllByText(notWhole)).toHaveLength(2);
 
-    // The bandwidth's up arrow steps to the next whole number of channels, which clears both
-    fireEvent.change(bandwidth(), { target: { value: '0.901' } });
+    // Set bandwidth to the next step value (imitate browser arrow functionality)
+    fireEvent.change(bandwidth(), { target: { value: '0.900607638888889' } });
     expect(channels().value).toBe('996');
     await waitFor(() => expect(screen.queryByText(notWhole)).toBeNull());
   });

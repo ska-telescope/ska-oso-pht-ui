@@ -3,31 +3,9 @@
 // The bordered section with the given title, e.g. "Array Setup"
 export const section = (title: string) => cy.findByRole('region', { name: title });
 
-// Replaces a field's value and leaves the field, so the app stores it.
-// Cypress's typed input events have no inputType, which ska-gui-components' number fields read
-// as a click on their arrows, so each key steps the value. Until the component tells them apart,
-// the value is entered in one go, with the input event a browser sends for typing.
-// TODO: Go back to typing once ControlledNumberField no longer steps on Cypress's input events (BTN-3671)
-//  and replace the full content of the enter function just with this line:
-//  field.type(`{selectall}${value}`).blur();
+// Replaces a field's value and leaves the field, so the app stores it
 export const enter = (field: Cypress.Chainable<JQuery>, value: string) =>
-  field
-    .focus()
-    .then(($input) => {
-      const input = $input[0] as HTMLInputElement | HTMLTextAreaElement;
-      // The app's own window, as events from the spec's window aren't the app's
-      const win = input.ownerDocument.defaultView as Window & typeof globalThis;
-      // React keeps track of the value it set, so the value is set past it for it to see a
-      // change: through the setter of the element's own type, an input or a textarea
-      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value')?.set?.call(
-        input,
-        value
-      );
-      input.dispatchEvent(
-        new win.InputEvent('input', { bubbles: true, inputType: 'insertText', data: value })
-      );
-    })
-    .blur();
+  field.type(`{selectall}${value}`).blur();
 
 const dropdown = (label: string) => cy.findByRole('combobox', { name: new RegExp(`^${label}`) });
 

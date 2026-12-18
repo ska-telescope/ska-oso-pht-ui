@@ -11,8 +11,8 @@ export const getCycles = async (): Promise<ApiResult<ObservatoryData>> => {
   //   which the data should not need to come from two endpoints.
   // callApi never throws, so one failed request can't reject the other
   const [cycles, odtConfig] = await Promise.all([
-    callApi(() => api.proposals.getAllOsdCyclesOsoApiV17PhtPrslsOsdCyclesGet()),
-    callApi(() => api.odt.configurationGetOsoApiV17OdtConfigurationGet())
+    callApi(() => api.proposals.getAllOsdCyclesOsoApiV18PhtPrslsOsdCyclesGet()),
+    callApi(() => api.odt.configurationGetOsoApiV18OdtConfigurationGet())
   ]);
   if (!cycles.data) {
     return { error: cycles.error ?? UNKNOWN_API_ERROR };

@@ -21,28 +21,18 @@ import type { AA2LOW } from './aa2-low';
 import type { BasicCapabilitiesLow } from './basic-capabilities-low';
 
 /**
- * 
+ * Low\'s basic capabilities, and the capabilities a cycle offers, under the policy\'s name.
  * @export
  * @interface Low
  */
 export interface Low {
+    [key: string]: AA2LOW | any;
+
     /**
      * 
      * @type {BasicCapabilitiesLow}
      * @memberof Low
      */
     'basic_capabilities': BasicCapabilitiesLow;
-    /**
-     * 
-     * @type {AA2LOW}
-     * @memberof Low
-     */
-    'AA2'?: AA2LOW | null;
-    /**
-     * 
-     * @type {AA2LOW}
-     * @memberof Low
-     */
-    'AA2_SV'?: AA2LOW | null;
 }
 

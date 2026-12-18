@@ -26,6 +26,8 @@ import type { TargetSPFRx } from './target-spfrx';
  * @interface SPFRxParameters
  */
 export interface SPFRxParameters {
+    [key: string]: any;
+
     /**
      * 
      * @type {TargetSPFRx}

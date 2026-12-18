@@ -13,13 +13,24 @@
  */
 
 
+// May contain unused imports in some cases
+// @ts-ignore
+import type { MaxDataProducts } from './max-data-products';
+// May contain unused imports in some cases
+// @ts-ignore
+import type { MaxObservationSetups } from './max-observation-setups';
+// May contain unused imports in some cases
+// @ts-ignore
+import type { MaxTargets } from './max-targets';
 
 /**
- * 
+ * The cycle\'s proposal policy, as the PHT UI reads it.
  * @export
  * @interface CyclePolicies
  */
 export interface CyclePolicies {
+    [key: string]: any;
+
     /**
      * 
      * @type {number}
@@ -28,21 +39,21 @@ export interface CyclePolicies {
     'normal_max_hours': number;
     /**
      * 
-     * @type {number}
+     * @type {MaxTargets}
      * @memberof CyclePolicies
      */
-    'max_targets'?: number | null;
+    'max_targets'?: MaxTargets;
     /**
      * 
-     * @type {number}
+     * @type {MaxObservationSetups}
      * @memberof CyclePolicies
      */
-    'max_observation_setups'?: number | null;
+    'max_observation_setups'?: MaxObservationSetups;
     /**
      * 
-     * @type {number}
+     * @type {MaxDataProducts}
      * @memberof CyclePolicies
      */
-    'max_data_products'?: number | null;
+    'max_data_products'?: MaxDataProducts;
 }
 

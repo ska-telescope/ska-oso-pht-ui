@@ -5,7 +5,7 @@ import { api } from '../client';
 
 export const getReviewDashboard = (): Promise<ApiResult<ReviewDashboard[]>> =>
   callApi(
-    () => api.report.getReportOsoApiV17PhtReportGet(),
+    () => api.report.getReportOsoApiV18PhtReportGet(),
     (data) => {
       if (!Array.isArray(data)) {
         throw new Error(UNKNOWN_API_ERROR);
