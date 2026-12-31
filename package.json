@@ -50,7 +50,7 @@
     "@azure/msal-react": "^5.7.2",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
-    "@hookform/resolvers": "^6.0.0",
+    "@hookform/resolvers": "^7.0.0",
     "@mui/icons-material": "^7.3.11",
     "@mui/material": "patch:@mui/material@npm%3A7.3.11#~/.yarn/patches/@mui-material-npm-7.3.11-4fadb3e7fe.patch",
     "@mui/system": "^7.3.11",
